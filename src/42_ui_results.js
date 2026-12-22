@@ -17,13 +17,13 @@ const FAIL_TIP = {
 };
 
 // ---- results: a payout you watch happen ----
-// A still of the last moment fills the screen. The handler's word on it comes first, typed out
-// next to their portrait. Then the verdict is stamped, each check lights in turn and its star
-// slams down, the credits and xp count up and the xp bar fills. A new rank takes the whole
+// A still of the last moment fills the screen. The shot comes first, in the largest type in the
+// game: how far, and what it hit. Then the stars land one by one as each check lights, the credits
+// count up and the xp bar fills, and the handler's word on it types itself out beside them. A new rank takes the whole
 // screen to show what it hands you and what it opens in the shop; new records get a badge and
 // any caches are left on the table to tap. A tap anywhere that is not a button jumps to the end.
 //
-// The verdict, the stars, the money and the two buttons sit on the left and never scroll; the
+// The shot, the stars, the money and the buttons sit on the left and never scroll; the
 // words and the details scroll on the right. The buttons work from the first moment.
 //
 // The result may carry, from the mission: score { total, parts: [{ label, pts }] }, seenBy
@@ -60,37 +60,39 @@ UI.results = function (M, res, last) {
   // a guided run says plainly what it did not earn, and what is still there to be earned
   const waiting = pay.held.length ? (pay.held.length === 2 ? 'The three-star cache and the challenge cache are' : pay.held[0] === 'stars' ? 'The three-star cache is' : 'The challenge cache is') + ' still waiting for a run without the guide.' : 'Stars, credits and xp count as normal.';
   const guideNote = guided && win ? `<div class="gnote rv" data-k="extra"><b>Guided run: no ${pay.caches.length ? 'star or challenge caches' : 'caches'} this time.</b><span>${waiting}</span></div>` : '';
-  const rewards = pay.lines.length ? `<div class="rew rv" data-k="extra"><div class="eyebrow">Earned</div>${pay.lines.map((l) => `<div class="rl"><span>${esc(l.label)}</span><b>${l.note ? esc(l.note) : (l.cr ? '+' + fmtCr(l.cr) + ' cr' : '') + (l.xp ? '<i>+' + l.xp + ' xp</i>' : '')}</b></div>`).join('')}
-    <div class="rl tot"><span>Total</span><b>+${fmtCr(pay.cr)} cr<i>+${pay.xp} xp</i></b></div></div>` : '';
+  const rewards = pay.lines.length ? `<div class="rew rv" data-k="extra"><h4>Earned</h4>${pay.lines.map((l) => `<div class="rl"><span>${esc(l.label)}</span><b>${l.note ? esc(l.note) : (l.cr ? '+' + fmtCr(l.cr) + ' cr' : '') + (l.xp ? '<i>+' + l.xp + ' xp</i>' : '')}</b></div>`).join('')}
+    <div class="rl tot"><span>Total</span><b>+${fmtCr(pay.cr)} cr${pay.xp ? `<i>+${pay.xp} xp</i>` : ''}</b></div></div>` : '';
   const nC = pay.caches.length, topTier = ['vault', 'sealed', 'field'].find((k) => pay.caches.indexOf(k) >= 0) || 'field';
-  const cachebox = nC ? `<button class="cachebox has crate rv" data-k="cache" data-a="caches" data-snd="riser"><span class="cb-case"><canvas data-case="${topTier}" data-live="1"></canvas></span><div class="cb-t"><b>${nC} ${nC === 1 ? 'cache' : 'caches'} earned</b><i>Left on the table for you. Tap to open ${nC === 1 ? 'it' : 'them'}.</i></div></button>` : '';
-  const scoreCard = score ? `<div class="rew scorecard rv" data-k="extra"><div class="eyebrow">Score</div>${(score.parts || []).map((p) => `<div class="rl"><span>${esc(p.label)}</span><b>${p.pts > 0 ? '+' : ''}${fmtCr(p.pts)}</b></div>`).join('')}<div class="rl tot"><span>Total</span><b>${fmtCr(score.total)}</b></div></div>` : '';
-  const medalRow = medals.length ? `<div class="rs-medals rv" data-k="medals"><div class="eyebrow">${medals.length === 1 ? 'Medal' : medals.length + ' medals'}</div><div class="mdrow">${medals.map((m) => `<div class="md t${m.tier} ${m.tiers === 1 ? 'once' : ''}"><canvas data-medal="${m.id}" data-tier="${m.tier}"></canvas><div><b>${esc(m.name)}</b><i class="mdt">${m.tiers > 1 ? MEDAL_TIER_NAME[m.tier] : 'Earned once'}</i><span>${esc(m.payText)}</span></div></div>`).join('')}</div></div>` : '';
-  const mastRow = mastery && mastery.ups.length ? `<div class="rs-mast rv" data-k="medals"><div class="eyebrow">Rifle mastery  ·  ${esc(GUN_BY_ID[last.opts.gun] ? GUN_BY_ID[last.opts.gun].name : '')} level ${CB.Mastery.level(last.opts.gun)}</div>${mastery.ups.map((u) => `<div class="rl"><span>${esc(u.text.replace(/^[^:]*: /, ''))}</span><b>${esc(u.pay || '')}</b></div>`).join('')}${mastery.skins.length ? `<div class="mskins">${mastery.skins.map((id) => `<span class="mskin own"><span class="ms-pic bed"><canvas data-gun="${last.opts.gun}" ${uiCfgAttr(Object.assign({}, gunCfg(last.opts.gun), { skin: id }))}></canvas></span><b>${esc(SKIN_BY_ID[id].name)}</b><i>New skin, this rifle only</i></span>`).join('')}</div>` : ''}</div>` : '';
+  const cachebox = nC ? `<button class="cachebox has crate rv" data-k="cache" data-a="caches" data-snd="riser"><span class="cb-case"><canvas data-case="${topTier}" data-live="1"></canvas></span><div class="cb-t"><b>${nC} ${nC === 1 ? 'cache' : 'caches'} earned</b><i>Tap to open ${nC === 1 ? 'it' : 'them'}</i></div></button>` : '';
+  const scoreCard = score ? `<div class="rew scorecard rv" data-k="extra"><h4>Score</h4>${(score.parts || []).map((p) => `<div class="rl"><span>${esc(p.label)}</span><b>${p.pts > 0 ? '+' : ''}${fmtCr(p.pts)}</b></div>`).join('')}<div class="rl tot"><span>Total</span><b>${fmtCr(score.total)}</b></div></div>` : '';
+  const medalRow = medals.length ? `<div class="rs-medals rv" data-k="medals"><div class="mdrow">${medals.map((m) => `<div class="md t${m.tier} ${m.tiers === 1 ? 'once' : ''}"><canvas data-medal="${m.id}" data-tier="${m.tier}"></canvas><div><b>${esc(m.name)}</b><i class="mdt">${m.tiers > 1 ? MEDAL_TIER_NAME[m.tier] : 'Earned once'}</i><span>${esc(m.payText)}</span></div></div>`).join('')}</div></div>` : '';
+  const mastRow = mastery && mastery.ups.length ? `<div class="rs-mast rv" data-k="medals"><h4>${esc(GUN_BY_ID[last.opts.gun] ? GUN_BY_ID[last.opts.gun].name : '')}: mastery ${CB.Mastery.level(last.opts.gun)} of 12</h4>${mastery.ups.map((u) => `<div class="rl"><span>${esc(u.text.replace(/^[^:]*: /, ''))}</span><b>${esc(u.pay || '')}</b></div>`).join('')}${mastery.skins.length ? `<div class="mskins">${mastery.skins.map((id) => `<span class="mskin own"><span class="ms-pic bed"><canvas data-gun="${last.opts.gun}" ${uiCfgAttr(Object.assign({}, gunCfg(last.opts.gun), { skin: id }))}></canvas></span><b>${esc(SKIN_BY_ID[id].name)}</b><i>New skin, this rifle only</i></span>`).join('')}</div>` : ''}</div>` : '';
   const choiceNote = win && res.outcome && res.outcome.set ? `<div class="decision rv" data-k="extra"><span class="dstamp">Decision recorded</span><span>${pay.outcomeNew ? 'A new way this has gone. ' : ''}This choice changes later contracts. The dossier keeps every way it has gone; play it again to choose differently.</span></div>` : '';
   const nextLabel = pay.storyEnd ? 'The ending' : next ? (pay.chapterDone ? 'Continue' : 'Next contract') : 'Contracts';
+  // the shot itself: the longest of this run, and where it landed
+  const far = win ? Math.round(stats.longest || 0) : 0, how = (res.kills || []).filter((k) => k.how === 'shot'), nHead = stats.heads || 0;
+  const hit = nHead > 1 ? nHead + ' headshots' : nHead ? 'Headshot' : how.length > 1 ? how.length + ' down' : far ? 'On target' : 'Done without a shot';
+  const offer = !win && Game.coachOffer ? Game.coachOffer(M) : null, retry = !M.practice && last.log && res.retryAt !== null && res.retryAt !== undefined;
   const R0 = rankOf(pay.xpFrom), xpTo = pay.xpFrom + pay.xp;
-  const chN = MISSIONS.filter((m) => m.ch === M.ch).indexOf(M) + 1;
-  UI.render(`<div class="scr results pay ${win ? 'win' : 'lose'}">
+  UI.render(`<div class="scr results ${win ? 'win' : 'lose'}">
     <canvas class="rs-bg"></canvas><div class="rs-shade"></div>
     <div class="split">
       <div class="side">
-        <div class="rs-head"><div class="eyebrow">${esc(M.title)}  ·  ${ROMAN[M.ch]}.${chN}${guided ? '  ·  guided run' : ''}</div>
-          <div class="stamp-wrap"><div class="stamp ${win ? '' : 'bad'}"><h1><span>Contract</span> ${win ? 'complete' : 'failed'}</h1></div></div>
-          ${win ? '<div class="starline"><div class="bigstars">' + starsHtml(0, 'big pay') + '</div>' + (res.ghost ? '<span class="ghostb rv" data-k="recs">Ghost<i>Nobody heard a shot</i></span>' : '') + '</div>' : `<div class="nexttime rv" data-k="tip"><div class="eyebrow">Next time</div><p>${esc(FAIL_TIP[res.fail && res.fail.code] || 'Watch the scene for a full cycle before you commit. Most people repeat themselves.')}</p></div>`}</div>
+        <div class="rs-head"><h1 class="rs-t">${esc(M.title)}<span>${win ? 'complete' : ''}${guided ? (win ? ', guided run' : 'guided run') : ''}</span></h1>
+          ${win ? `<div class="rs-shot">${far ? `<b data-to="${far}">0</b><i>m</i>` : ''}<span>${hit}${res.ghost ? '<em>Nobody heard a shot</em>' : ''}</span></div>
+          <div class="bigstars">${starsHtml(0, 'big')}</div>` : `<div class="rs-bad"><b>Failed</b><p class="nexttime rv" data-k="tip">${esc(FAIL_TIP[res.fail && res.fail.code] || 'Watch the scene for a full cycle before you commit. Most people repeat themselves.')}</p></div>`}</div>
         ${win || pay.xp ? `<div class="rs-pay">
-          ${score ? `<div class="rs-score"><span>Score</span><b data-to="${score.total}">0</b>${recs.some((r) => r.k === 'score') ? '<em class="newrec rv" data-k="recs">New best</em>' : ''}</div>` : ''}
-          <div class="rp-row"><span class="rp-cr"><b data-to="${pay.cr}" data-pre="+" data-suf=" cr">+0 cr</b></span><span class="rp-xp"><b data-to="${pay.xp}" data-pre="+" data-suf=" xp">+0 xp</b></span></div>
-          <div class="rp-rank"><canvas class="rp-ins" data-insignia="${R0.n}" data-pres="${d.prestige || 0}"></canvas><div class="rp-bar"><div class="rp-lab"><b class="rp-name">${esc(R0.name)}</b></div><div class="xpbar"><i style="width:${UI.xpPct(pay.xpFrom).toFixed(1)}%"></i></div><i class="rp-num">${UI.xpLabel(pay.xpFrom)}</i></div></div>
+          <div class="rp-row"><b class="rp-cr" data-to="${pay.cr}" data-pre="+" data-suf=" cr">+0 cr</b><b class="rp-xp" data-to="${pay.xp}" data-pre="+" data-suf=" xp">+0 xp</b>${score ? `<span class="rs-score"><b data-to="${score.total}">0</b> points</span>` : ''}</div>
+          <div class="rp-rank"><canvas class="rp-ins" data-insignia="${R0.n}" data-pres="${d.prestige || 0}"></canvas><div class="rp-bar"><b class="rp-name">${esc(R0.name)}</b><i class="rp-num">${UI.xpLabel(pay.xpFrom)}</i><div class="xpbar"><i style="width:${UI.xpPct(pay.xpFrom).toFixed(1)}%"></i></div></div></div>
         </div>` : ''}
+        ${!win && (retry || offer) ? `<div class="rs-help">${retry ? `<button class="btn ghost" data-a="retryShot" data-snd="go"><span>Retry the shot</span></button>` : ''}${offer ? `<button class="btn ghost" data-a="coachTier"><span>${esc(offer.label)}</span></button>` : ''}</div>` : ''}
         <div class="cta two">
-          <button class="btn ghost" data-a="again">${guided && win ? 'Try it yourself' : win ? 'Play again' : 'Try again'}</button>
-          ${win ? `<button class="btn pri" data-a="next" data-snd="go">${nextLabel}</button>` : '<button class="btn pri" data-a="hub">Contracts</button>'}
+          ${win ? `<button class="btn ghost" data-a="again">${guided ? 'Try it yourself' : 'Play again'}</button><button class="btn pri" data-a="next" data-snd="go">${nextLabel}</button>` : '<button class="btn ghost" data-a="hub">Contracts</button><button class="btn pri" data-a="again" data-snd="go">Try again</button>'}
         </div>
       </div>
       <div class="main scroll">
-        ${story ? `<div class="say after radio rv" data-k="say">${pkey ? `<canvas class="sp-face" data-portrait="${pkey}" data-mood="${win ? 'talk' : 'grim'}"></canvas>` : ''}<div class="sp-t"><b>${esc(who)}</b><p class="tw">${esc(story)}</p></div></div>` : ''}
-        ${recs.length ? `<div class="recrow rv" data-k="recs">${recs.map((r) => `<span class="newrec">New record<i>${esc(r.text)}</i></span>`).join('')}</div>` : ''}
+        ${story ? `<div class="say after rv" data-k="say">${pkey ? `<canvas class="sp-face" data-portrait="${pkey}" data-mood="${win ? 'talk' : 'grim'}"></canvas>` : ''}<div class="sp-t"><b>${esc(who)}</b><p class="tw">${esc(story)}</p></div></div>` : ''}
+        ${recs.length ? `<div class="recrow rv" data-k="recs">${recs.map((r) => `<p class="newrec"><b>New record.</b> ${esc(r.text)}</p>`).join('')}</div>` : ''}
         ${cachebox}
         ${win ? `<div class="chks">
           ${check('c1', true, 'Completed')}
@@ -103,6 +105,7 @@ UI.results = function (M, res, last) {
         ${choiceNote}${guideNote}${medalRow}${mastRow}
         ${pay.unlocked.map((u) => `<div class="banner got rv" data-k="extra">Unlocked: ${esc(u.text)}</div>`).join('')}
         ${scoreCard}${rewards}
+        ${win && retry ? '<button class="lnk" data-a="retryShot" data-snd="go"><span>Retry the shot</span></button>' : ''}
       </div>
     </div></div>`, {
     // after a guided win, "Try it yourself" plays the same contract without the guide
@@ -123,8 +126,8 @@ UI.results = function (M, res, last) {
   let t = 0.15;
   const sayEl = q('.say.after');
   const quiet = () => { const f = sayEl && sayEl.querySelector('.sp-face'); if (f && f.dataset.mood === 'talk') { f.dataset.mood = 'calm'; UI.paintJob(f._job || UI.jobFor(f), 0); } };
-  if (sayEl) { S.push([t, () => { show(sayEl); Sfx.ui('radio'); UI.typeIn(sayEl.querySelector('.tw'), 85, quiet); }]); t += Math.min(1.0, 0.4 + story.length / 220); }
-  S.push([t, () => { const s = q('.stamp-wrap'); s.classList.add('in'); Sfx.ui(win ? 'go' : 'deny'); }]); t += 0.45;
+  // the shot lands first
+  S.push([t, () => { const s = q('.rs-shot') || q('.rs-bad'); s.classList.add('in'); const n = s.querySelector('[data-to]'); if (n) count(n, +n.dataset.to, 0.5); Sfx.ui(win ? 'go' : 'deny'); }]); t += win ? 0.7 : 0.35;
   if (!win) { S.push([t, () => show(q('.nexttime'))]); t += 0.3; }
   if (win) {
     const lit = [true, clean, res.precise];
@@ -132,7 +135,8 @@ UI.results = function (M, res, last) {
     S.push([t, () => lightCheck('c4')]); t += 0.14;
     if (pay.duckNew) { S.push([t, () => lightCheck('c5')]); t += 0.14; }
   } else if (pay.duckNew) { S.push([t, () => lightCheck('c5')]); t += 0.2; }
-  S.push([t, () => { all('[data-to]').forEach((e) => count(e, +e.dataset.to, 0.95)); if (pay.xp) xpRun(); }]);
+  if (sayEl) S.push([t, () => { show(sayEl); Sfx.ui('radio'); UI.typeIn(sayEl.querySelector('.tw'), 85, quiet); }]);
+  S.push([t, () => { all('.rs-pay [data-to]').forEach((e) => count(e, +e.dataset.to, 0.95)); if (pay.xp) xpRun(); }]);
   t += pay.xp ? 1.15 : 0.6;
   S.push([t, () => { all('.rv[data-k="recs"], .rv[data-k="medals"]').forEach(show); if (recs.length || medals.length) Sfx.ui('buy'); }]); t += 0.25;
   S.push([t, () => { const c = q('.cachebox'); if (c) { show(c); c.classList.add('drop'); } all('.rv[data-k="extra"]').forEach(show); }]); t += 0.3;
@@ -168,11 +172,11 @@ UI.results = function (M, res, last) {
     if (P.done) return true;
     P.t += dt;
     while (P.i < P.S.length && P.S[P.i][0] <= P.t) P.S[P.i++][1]();
-    P.counters = P.counters.filter((c) => { const u = clamp((P.t - c.t0) / c.dur, 0, 1), v = c.to * easeOut(u); c.e.textContent = c.pre + fmtCr(v) + c.suf; const tk = Math.floor(u * 7); if (tk > c.ticks && c.to > 0 && c.e.closest('.rp-cr')) { c.ticks = tk; Sfx.ui('tick'); } return u < 1; });
+    P.counters = P.counters.filter((c) => { const u = clamp((P.t - c.t0) / c.dur, 0, 1), v = c.to * easeOut(u); c.e.textContent = c.pre + fmtCr(v) + c.suf; const tk = Math.floor(u * 7); if (tk > c.ticks && c.to > 0 && c.e.classList.contains('rp-cr')) { c.ticks = tk; Sfx.ui('tick'); } return u < 1; });
     if (P.xp) { const u = clamp((P.t - P.xp.t0) / P.xp.dur, 0, 1); xpAt(lerp(P.xp.from, P.xp.to, easeOut(u))); if (u >= 1) P.xp = null; }
     return true;
   };
-  UI.anim(P.tick);
+  UI.anim(P.tick); if (UI.calm()) end(); // less movement: everything is simply there
   // a tap on the picture or the words (not a button) jumps to the end
   root.addEventListener('click', (e) => { if (e.target.closest('[data-a]') || P.done) return; end(); });
 };
@@ -189,7 +193,7 @@ UI.payNext = function (P) {
 };
 // The experience bar: how far through the current rank, and the numbers under it.
 UI.xpPct = function (x) { const r = rankOf(x), n = nextRank(x); return n ? clamp(((x - r.xp) / (n.xp - r.xp)) * 100, 0, 100) : 100; };
-UI.xpLabel = function (x) { const n = nextRank(x); return n ? fmtCr(Math.floor(x)) + ' / ' + fmtCr(n.xp) + ' xp' : fmtCr(Math.floor(x)) + ' xp  ·  top rank'; };
+UI.xpLabel = function (x) { const n = nextRank(x); return n ? fmtCr(Math.floor(x)) + ' / ' + fmtCr(n.xp) + ' xp' : fmtCr(Math.floor(x)) + ' xp, top rank'; };
 // Type a paragraph out, the rest of it already laid out (invisible), so nothing jumps.
 UI.typeIn = function (p, cps, done) {
   if (!p) return;
@@ -259,10 +263,9 @@ UI.rankUp = function (pay) {
   UI.takeover(`<div class="tk-in">
       <div class="tk-badge"><canvas data-insignia="${R.n}" data-pres="${d.prestige || 0}"></canvas></div>
       <div class="tk-t">
-        <div class="eyebrow">${ups.length > 1 ? ups.length + ' ranks up' : 'Rank up'}</div>
-        <h2>Rank ${R.n}</h2><h3>${esc(R.name)}</h3>
+        <h2>${esc(R.name)}</h2><p>${ups.length > 1 ? ups.length + ' ranks up, now rank ' : 'Rank '}${R.n}</p>
         ${rewards.length ? `<div class="tk-rew">${rewards.map(UI.rewardChip).join('')}</div>` : ''}
-        ${guns.length || more ? `<div class="tk-opens"><div class="eyebrow">Now for sale at Pip's</div>
+        ${guns.length || more ? `<div class="tk-opens"><p>Now for sale at Pip's</p>
           ${guns.length ? `<div class="tk-guns">${guns.slice(0, 3).map((g) => `<div class="tk-gun"><span class="plate dark"><canvas data-gun="${g.id}"></canvas></span><b>${esc(g.name)}</b><i>${fmtCr(g.price)} cr</i></div>`).join('')}</div>` : ''}
           ${more ? `<p class="tk-more">${more === 1 ? 'One new part' : more + ' new parts and scopes'}${guns.length > 3 ? ' and ' + (guns.length - 3) + ' more rifles' : ''} on the bench.</p>` : ''}</div>` : ''}
       </div></div>
@@ -278,9 +281,8 @@ UI.unbox = function (gunId, sub, onBench) {
   UI.takeover(`<div class="tk-in ub">
       <div class="ub-stage"><span class="ub-bed"></span><span class="ub-gun"><canvas data-gun="${gunId}" data-live="1" ${uiCfgAttr(cfg)}></canvas><span class="ub-sweep"></span></span></div>
       <div class="tk-t">
-        <div class="eyebrow">${esc(sub || 'New rifle')}  ·  ${esc(g.maker)}</div>
         <h2>${esc(g.name)}</h2>
-        <p class="ub-sub">${esc(g.calName)}  ·  ${ACTION_NAME[g.action].split(',')[0]}  ·  good to ${st.eff} m</p>
+        <p class="ub-sub">${esc(sub || 'New rifle')}. ${esc(g.calName)}, ${ACTION_NAME[g.action].split(',')[0].toLowerCase()}, reaches ${st.eff} m.</p>
         <div class="bars ub-bars">${best.map(([k, label]) => `<div class="sbar"><span>${label}<em>${Math.round(bars[k] * 100)}</em></span><i><i style="width:${Math.round(bars[k] * 100)}%"></i></i></div>`).join('')}</div>
         <div class="cta two">${onBench ? `<p class="ub-note">${d.equipped === gunId ? 'It is the rifle you carry now.' : ''} Its parts are on the bench.</p><button class="btn pri" data-a="close" data-snd="go">Continue</button>` : `<button class="btn ghost" data-a="bench">Fit parts</button><button class="btn pri" data-a="close" data-snd="go">Continue</button>`}</div>
       </div></div>`, {
@@ -347,23 +349,23 @@ UI.settings = function (fromTitle) {
   const body = `<div class="scroll">
     ${CB.Tester.on ? '<div class="tester-on">Tester mode is on. Switch it off under About, at the end of this page.</div>' : ''}
     <div class="setcols">
-    <div class="setgroup"><div class="eyebrow">Aiming</div>
+    <div class="setgroup"><h4>Aiming</h4>
       ${sld('sens', 'Drag speed', 0.25, 1.4, 0.05, 'How far the scope moves when you drag. Lower is finer.')}
       ${tog('invert', 'Reverse the drag', 'Off: the view follows your finger. On: the crosshair follows your finger.')}
       <div class="setrow col"><div><b>Help while aiming</b></div><div class="opts">${help.map((h) => `<button class="opt ${s.assist === h[0] ? 'on' : ''}" data-a="assist" data-v="${h[0]}"><b>${h[1]}</b><i>${h[2]}</i></button>`).join('')}</div></div>
     </div>
-    <div class="setgroup"><div class="eyebrow">The shot</div>
+    <div class="setgroup"><h4>The shot</h4>
       <div class="setrow col"><div><b>Kill camera</b><i>On the shot that finishes a contract, follow the bullet all the way in. A contract you have already won shows a short cut unless the shot is a notable one.</i></div><div class="opts">${[['always', 'Every time', 'Every contract-winning shot.'], ['notable', 'Notable shots', 'Headshots, long shots, moving targets, two at once, through glass or cover, and the end of a chapter.'], ['off', 'Off', 'Never. The scope stays on the target.']].map((o) => `<button class="opt ${(Game.killcamWhen ? Game.killcamWhen() : 'always') === o[0] ? 'on' : ''}" data-a="kcw" data-v="${o[0]}"><b>${o[1]}</b><i>${o[2]}</i></button>`).join('')}</div></div>
       ${tog('gore', 'Blood and X-ray detail', 'Turn off for a clean version of the kill camera and no blood in the scope.')}
     </div>
-    <div class="setgroup"><div class="eyebrow">Sound</div>${sld('sfx', 'Effects', 0, 1, 0.05)}${sld('music', 'Music', 0, 1, 0.05)}</div>
-    <div class="setgroup"><div class="eyebrow">Picture</div>${tog('lowRes', 'Lighter graphics', 'Draws the picture with fewer dots, which is easier on the phone. Try this if the scope feels choppy.')}</div>
-    <div class="setgroup"><div class="eyebrow">Your progress</div>
+    <div class="setgroup"><h4>Sound</h4>${sld('sfx', 'Effects', 0, 1, 0.05)}${sld('music', 'Music', 0, 1, 0.05)}</div>
+    <div class="setgroup"><h4>Picture</h4>${tog('lowRes', 'Lighter graphics', 'Draws the picture with fewer dots, which is easier on the phone. Try this if the scope feels choppy.')}</div>
+    <div class="setgroup"><h4>Your progress</h4>
       <button class="setrow" data-a="how"><div><b>How to play</b><i>Controls, the numbers under the scope, and how to run the game full screen.</i></div><span class="arrow">&rsaquo;</span></button>
       ${CB.Tester.on ? '<p class="dim">Backing up and erasing are switched off while tester mode is on, so they can only ever touch your real save.</p>' : `<button class="setrow" data-a="export"><div><b>Back up or move your save</b><i>Copy a code you can paste into this game on another phone or browser.</i></div><span class="arrow">&rsaquo;</span></button>
       <button class="setrow danger" data-a="reset"><div><b>Erase everything and start again</b></div><span class="arrow">&rsaquo;</span></button>`}
     </div>
-    <div class="setgroup about"><div class="eyebrow">About</div>
+    <div class="setgroup about"><h4>About</h4>
       <div class="setrow info"><div><b>Cold Bore</b><i>No ads, no real money, no accounts. Everything is earned by playing. Progress is stored only in this browser on this device${Save.ok ? '' : ' (this browser is currently refusing to store it, so it will be lost when the tab closes)'}.</i></div></div>
       <div class="setrow info"><div><b>Build</b><i class="bld">${BUILD}</i></div></div>
       ${tester}
@@ -402,9 +404,8 @@ UI.settings = function (fromTitle) {
       });
     },
   };
-  const eb = '<div class="eyebrow">Make it yours</div>';
-  if (fromTitle) UI.render(`<div class="scr settings"><div class="bar"><button class="ib" data-a="back" data-snd="back">${ICON.back}</button><div class="bar-t">${eb}<h2>Settings</h2></div></div>${body}</div>`, h, 'is-settings');
-  else UI.render(UI.shell(`<div class="hd">${eb}<h2>Settings</h2></div>`, body), UI.shellHandlers(h), 'is-settings');
+  if (fromTitle) UI.render(`<div class="scr settings"><div class="bar"><button class="ib" data-a="back" data-snd="back">${ICON.back}</button><div class="bar-t"><h2>Settings</h2></div></div>${body}</div>`, h, 'is-settings');
+  else UI.render(UI.shell(`<div class="hd"><h2>Settings</h2></div>`, body), UI.shellHandlers(h), 'is-settings');
   UI.root.querySelectorAll('input[type=range]').forEach((inp) => {
     inp.addEventListener('input', () => { s[inp.dataset.k] = +inp.value; Sfx.setVolumes(); });
     inp.addEventListener('change', () => { Save.write(); if (inp.dataset.k === 'sfx') Sfx.ui('tap'); });

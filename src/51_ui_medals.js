@@ -20,9 +20,8 @@ UI.medalsBody = function () {
     return `<div class="mgroup"><div class="rhead"><b>${esc(g.name)}</b><i>${n} of ${of}</i></div><div class="mgrid">${mine.map(card).join('')}</div></div>`;
   }).join('');
   return `<div class="scroll medals">
-    <div class="mtop"><div class="mt-n"><b>${have}</b><small>/ ${all}</small><span>medals</span></div><span class="mt-bar"><i style="width:${Math.round((have / all) * 100)}%"></i></span>
-      <p class="dim">Thirty come in bronze, silver and gold; nine are earned once. Every one pays credits and xp, gold pays a sealed cache too.</p></div>
-    ${close.length ? `<div class="eyebrow">Closest to the next one</div><div class="mgrid close">${close.map(card).join('')}</div>` : ''}
+    <div class="mtop"><div class="mt-n"><b>${have}</b><small>/ ${all}</small><span>medals</span></div><span class="mt-bar"><i style="width:${Math.round((have / all) * 100)}%"></i></span></div>
+    ${close.length ? `<h4>Closest</h4><div class="mgrid close">${close.map(card).join('')}</div>` : ''}
     ${groups}</div>`;
 };
 // Pay any medal reached outside a contract (caches opened, or an older save's record) and show it.

@@ -10,23 +10,18 @@ function uiGunNew(g) { const d = Save.data; return !d.guns[g.id] && !g.special &
 UI.armory = function () {
   const d = Save.data;
   if (d.newArmory) { d.newArmory = false; Save.write(); }
-  let nNew = 0, nCan = 0;
   const cards = GUNS.map((g) => {
-    const own = !!d.guns[g.id], cfg = own ? gunCfg(g.id) : defaultConfig(g.id), st = buildStats(g.id, cfg), open = gateOpen(g), fresh = uiGunNew(g), can = !own && !g.special && open && d.credits >= g.price;
-    if (fresh) nNew++; if (can) nCan++;
+    const own = !!d.guns[g.id], cfg = own ? gunCfg(g.id) : defaultConfig(g.id), st = buildStats(g.id, cfg), open = gateOpen(g), can = !own && !g.special && open && d.credits >= g.price;
     let tag;
-    if (own) tag = d.equipped === g.id ? '<span class="tag eq">In use</span>' : '<span class="tag own">Owned</span>';
-    else if (g.special) tag = '<span class="tag lock">' + ICON.lock + ' Story</span>';
-    else if (!open) tag = '<span class="tag lock">' + ICON.lock + ' Rank ' + gateRank(g).n + '</span>';
-    else tag = '<span class="tag buy ' + (can ? 'can' : '') + '">' + (can ? ICON.check : '') + fmtCr(g.price) + ' cr</span>';
-    const mb = own && CB.Mastery ? CB.Mastery.badge(g.id) : '';
-    return `<button class="acard ${own ? 'own' : ''} ${d.equipped === g.id ? 'eq' : ''} ${!own && (g.special || !open) ? 'shut' : ''} ${fresh ? 'fresh' : ''} ${can ? 'can' : ''}" data-a="gun" data-id="${g.id}">
-      <span class="ac-pic plate"><canvas data-gun="${g.id}" data-lazy ${uiCfgAttr(cfg)}></canvas>${tag}${fresh ? '<em class="newtag">New</em>' : ''}${mb}</span>
-      <span class="ac-t"><b>${esc(g.name)}</b><i>${esc(g.calName)}  ·  ${ACTION_NAME[g.action].split(',')[0]}  ·  ${st.eff} m</i></span></button>`;
+    if (own) tag = d.equipped === g.id ? '<span class="tag eq">Carried</span>' : '';
+    else if (g.special) tag = '<span class="tag lock">' + ICON.lock + 'From the story</span>';
+    else if (!open) tag = '<span class="tag lock">' + ICON.lock + 'Rank ' + gateRank(g).n + '</span>';
+    else tag = '<span class="tag buy ' + (can ? 'can' : '') + '">' + (uiGunNew(g) ? 'New, ' : '') + fmtCr(g.price) + ' cr</span>';
+    return `<button class="acard ${own ? 'own' : ''} ${d.equipped === g.id ? 'eq' : ''} ${!own && (g.special || !open) ? 'shut' : ''}" data-a="gun" data-id="${g.id}">
+      <span class="ac-pic"><canvas data-gun="${g.id}" data-lazy ${uiCfgAttr(cfg)}></canvas></span>
+      <span class="ac-t"><b>${esc(g.name)}</b>${own && CB.Mastery ? CB.Mastery.badge(g.id) : ''}${tag}<i>${esc(g.calName)}, reaches ${st.eff} m</i></span></button>`;
   }).join('');
-  const lead = nNew ? `<b>${nNew === 1 ? 'One rifle is' : nNew + ' rifles are'} new at Pip's.</b> ` : '';
-  UI.render(UI.shell('<div class="hd"><div class="eyebrow">Pip\'s bench</div><h2>Armory</h2></div><button class="btn ghost sm gr-in" data-a="gunroom">' + ICON.room + '<span>Gun room</span></button>',
-    `<div class="scroll"><p class="dim lead">${lead}Sixteen rifles, each its own way to shoot: how steady it sits, how fast the bullet flies, how far it falls, how loud it is.${nCan ? ' A tick on the price means you can buy it now.' : ''} Tap one to look closer and change its parts.</p><div class="alist">${cards}</div></div>`),
+  UI.render(UI.shell('<div class="hd"><h2>Armory</h2></div>', `<div class="scroll"><div class="alist">${cards}</div></div>`),
     UI.shellHandlers({ gun(ds) { UI.backTo = null; UI.bench(ds.id); } }), 'is-armory');
 };
 
@@ -51,7 +46,7 @@ function statDeltas(a, b) {
 }
 // What a rifle could have fitted in one slot.
 function uiSlotOptions(slot, g) { return slot === 'scope' ? SCOPES.filter((sc) => scopeFits(sc, g)) : PARTS.filter((p) => p.slot === slot && partFits(p, g)); }
-function uiScopeFacts(p) { return (p.zoom[0] === p.zoom[1] ? p.zoom[0] + 'x fixed' : p.zoom[0] + ' to ' + p.zoom[1] + 'x') + (p.turret ? '  ·  zero dial' : '') + (p.lrf ? '  ·  rangefinder' : '') + (p.nv ? '  ·  night vision' : '') + (p.smart ? '  ·  aim computer' : ''); }
+function uiScopeFacts(p) { return (p.zoom[0] === p.zoom[1] ? p.zoom[0] + 'x fixed' : p.zoom[0] + ' to ' + p.zoom[1] + 'x') + (p.turret ? ', zero dial' : '') + (p.lrf ? ', rangefinder' : '') + (p.nv ? ', night vision' : '') + (p.smart ? ', aim computer' : ''); }
 
 // The eight stat bars, each with its number out of 100. Given a second set (to), each bar shows
 // the change as a ghost: green for what it would gain, red for what it would lose.
@@ -65,45 +60,36 @@ UI.statBarsHtml = function (bars, to) {
 };
 
 // ---- the workbench ---------------------------------------------------------------------------
-// The rifle on the left with its numbers and the one button that matters; on the right a tile for
-// every slot, each showing a side view of what is fitted there.
+// The rifle across the whole screen, with its name over it and the one button that matters top
+// right. Under it every slot with what is fitted there; scroll on for the numbers, the mastery
+// ladders and the drop table. The rifle stays put while the rest scrolls.
 UI.bench = function (gunId) {
   const d = Save.data, g = GUN_BY_ID[gunId], own = !!d.guns[gunId], cfg = own ? gunCfg(gunId) : defaultConfig(gunId);
-  const st = buildStats(gunId, cfg), bars = statBars(st), rank = Progress.rankNow().n, cfgA = uiCfgAttr(cfg);
+  const st = buildStats(gunId, cfg), bars = statBars(st), cfgA = uiCfgAttr(cfg);
   if (gateOpen(g) && !(d.seenGuns || {})[gunId]) { if (!d.seenGuns) d.seenGuns = {}; d.seenGuns[gunId] = 1; Save.write(); }
-  const barsHtml = UI.statBarsHtml(bars);
-  const facts = `<div class="facts"><div><b>${Math.round(st.v0)}</b><i>m/s at the muzzle</i></div><div><b>${st.mag}</b><i>${st.mag === 1 ? 'round' : 'rounds'}</i></div><div><b>${fmt(st.cycle, 1)} s</b><i>between shots</i></div><div><b>${fmt(st.zoomMin, 0)}-${fmt(st.zoomMax, 0)}x</b><i>zoom</i></div><div><b>${st.silent ? 'Silent' : st.quiet ? 'Quiet' : 'Loud'}</b><i>${st.silent ? 'nobody hears it' : st.quiet ? 'bullet crack only' : 'heard to ' + Math.round(st.noise) + ' m'}</i></div><div><b>${st.pen >= 3 ? 'Walls' : st.pen >= 1.4 ? 'Thin cover' : st.pen >= 0.2 ? 'Glass' : 'Nothing'}</b><i>${st.pen >= 3 ? 'goes through one' : st.pen >= 1.4 ? 'and glass, cleanly' : st.pen >= 1 ? 'goes through cleanly' : st.pen >= 0.2 ? 'through, knocked off line' : 'glass stops it'}</i></div></div>`;
+  const fact = (v, l) => `<div><b>${v}</b><i>${l}</i></div>`;
+  const facts = `<div class="facts">${fact(Math.round(st.v0) + ' m/s', 'bullet speed')}${fact(st.mag, st.mag === 1 ? 'round' : 'rounds')}${fact(fmt(st.cycle, 1) + ' s', 'between shots')}${fact(st.zoomMin === st.zoomMax ? fmt(st.zoomMin, 0) + 'x' : fmt(st.zoomMin, 0) + '-' + fmt(st.zoomMax, 0) + 'x', 'zoom')}${fact(st.silent ? 'Silent' : st.quiet ? 'Quiet' : 'Loud', st.silent ? 'nobody hears it' : st.quiet ? 'only the bullet cracks' : 'heard to ' + Math.round(st.noise) + ' m')}${fact(st.pen >= 3 ? 'Walls' : st.pen >= 1.4 ? 'Thin cover' : st.pen >= 0.2 ? 'Glass' : 'Nothing', st.pen >= 0.2 ? 'it shoots through' : 'glass stops it')}</div>`;
   let action;
-  if (own) action = d.equipped === gunId ? '<div class="inuse">' + ICON.check + ' This is the rifle you carry</div>' : '<button class="btn pri wide" data-a="equip" data-snd="equip">Carry this rifle</button>';
-  else if (g.special) action = '<div class="lockmsg">' + ICON.lock + ' Not for sale. The story will put it in your hands.</div>';
-  else if (!gateOpen(g)) action = '<div class="lockmsg">' + ICON.lock + ' Needs rank ' + gateRank(g).n + ' (' + gateRank(g).name + '). You are rank ' + rank + '.</div>';
-  else action = '<button class="btn pri wide ' + (d.credits >= g.price ? '' : 'off') + '" data-a="buy" data-snd="buy">Buy for ' + fmtCr(g.price) + ' credits' + (d.credits >= g.price ? '' : ' (you have ' + fmtCr(d.credits) + ')') + '</button>';
+  if (own) action = d.equipped === gunId ? '<div class="inuse">' + ICON.check + 'You carry this</div>' : '<button class="btn pri" data-a="equip" data-snd="equip">Carry this rifle</button>';
+  else if (g.special) action = '<div class="lockmsg">' + ICON.lock + 'The story gives you this one</div>';
+  else if (!gateOpen(g)) action = '<div class="lockmsg">' + ICON.lock + 'Opens at rank ' + gateRank(g).n + ', ' + esc(gateRank(g).name) + '</div>';
+  else if (d.credits < g.price) action = '<div class="lockmsg">' + fmtCr(g.price) + ' cr, ' + fmtCr(g.price - d.credits) + ' short</div>';
+  else action = '<button class="btn pri" data-a="buy" data-snd="buy">Buy, ' + fmtCr(g.price) + ' cr</button>';
   const tile = (s) => {
     const fixed = uiSlotOptions(s.id, g).length <= 1, isScope = s.id === 'scope', id = isScope ? st.scope.id : uiFitted(gunId, cfg, s.id);
-    const inner = `<span class="sl-pic plate"><canvas data-part-slot="${s.id}" data-part-id="${id}" data-gun="${gunId}" ${cfgA}></canvas></span>
-      ${isScope ? `<canvas class="glass" data-glass="${id}" data-gun="${gunId}" ${cfgA}></canvas>` : ''}
-      <span class="sl-t"><span>${s.name}</span><b>${esc((isScope ? st.scope.name : (PART_BY_ID[id] || {}).name) || 'Standard')}</b>${isScope ? '<i>' + uiScopeFacts(st.scope) + '</i>' : ''}</span>`;
-    if (!own) return `<div class="slot fixed ${isScope ? 'scope' : ''}">${inner}</div>`;
-    return `<button class="slot ${fixed ? 'fixed' : ''} ${isScope ? 'scope' : ''}" data-a="slot" data-slot="${s.id}" ${fixed ? 'data-quiet="1"' : ''}>${inner}${fixed ? '<em>Fixed</em>' : ''}</button>`;
+    const inner = `<span class="sl-pic"><canvas data-part-slot="${s.id}" data-part-id="${id}" data-gun="${gunId}" ${cfgA}></canvas></span>
+      <span class="sl-t"><span>${s.name}</span><b>${esc((isScope ? st.scope.name : (PART_BY_ID[id] || {}).name) || 'Standard')}</b></span>`;
+    if (!own || fixed) return `<div class="slot fixed" data-slot="${s.id}">${inner}</div>`;
+    return `<button class="slot" data-a="slot" data-slot="${s.id}">${inner}</button>`;
   };
-  const skinTile = own ? `<button class="slot skin" data-a="slot" data-slot="skin"><span class="sl-pic"><canvas data-swatch="${cfg.skin || 'factory'}" data-gun="${gunId}" data-live="1"></canvas></span><span class="sl-t"><span>Skin</span><b>${esc(partName('skin', cfg))}</b><i>For looks only</i></span></button>` : '';
+  const skinTile = own ? `<button class="slot skin" data-a="slot" data-slot="skin"><span class="sl-pic"><canvas data-swatch="${cfg.skin || 'factory'}" data-gun="${gunId}" data-live="1"></canvas></span><span class="sl-t"><span>Skin</span><b>${esc(partName('skin', cfg))}</b></span></button>` : '';
   UI.render(`<div class="scr bench">
-    <div class="bar"><button class="ib" data-a="back" data-snd="back">${ICON.back}</button><div class="bar-t"><div class="eyebrow">${esc(g.maker)}</div><h2>${esc(g.name)}</h2></div><div class="cr"><b>${fmtCr(d.credits)}</b><small>credits</small></div></div>
-    <div class="split">
-      <div class="side">
-        <div class="stage plate"><canvas data-gun="${gunId}" data-live="1" ${cfgA}></canvas>${own ? CB.Mastery.badge(gunId) : ''}</div>
-        <div class="gsub">${esc(g.calName)}  ·  ${ACTION_NAME[g.action]}  ·  good to ${st.eff} m</div>
-        <div class="bars">${barsHtml}</div>
-        <div class="cta">${action}</div>
-      </div>
-      <div class="main scroll">
-        <div class="eyebrow">${own ? 'Tap a part to change it' : 'What it comes with'}</div>
-        <div class="slots">${SLOTS.map(tile).join('')}${skinTile}</div>
-        ${own ? CB.Mastery.panel(gunId) : ''}
-        <p class="blurb">${esc(g.blurb)}</p>
-        ${facts}
-        <button class="btn ghost wide" data-a="dope">Drop and wind table for this rifle</button>
-      </div>
+    <div class="bar"><button class="ib" data-a="back" data-snd="back" aria-label="Back">${ICON.back}</button><div class="bar-t"><h2>${esc(g.name)}</h2><p>${esc(g.calName)}, ${ACTION_NAME[g.action].split(',')[0].toLowerCase()}, reaches ${st.eff} m</p></div>${own ? CB.Mastery.badge(gunId) : ''}<div class="cta">${action}</div></div>
+    <div class="stage plate"><canvas data-gun="${gunId}" data-live="1" ${cfgA}></canvas></div>
+    <div class="main scroll">
+      <div class="slots">${SLOTS.map(tile).join('')}${skinTile}</div>
+      <div class="bcols"><div><p class="blurb">${esc(g.blurb)}</p>${facts}<button class="lnk" data-a="dope">Drop and wind table</button></div><div class="bars">${UI.statBarsHtml(bars)}</div></div>
+      ${own ? CB.Mastery.panel(gunId) : ''}
     </div></div>`, {
     back() { if (UI.backTo) { const f = UI.backTo; UI.backTo = null; f(); } else { UI.tab = 'armory'; UI.hub(); } },
     equip() { d.equipped = gunId; Save.write(); UI.keepScroll(); UI.bench(gunId); UI.toast(g.name + ' is now your rifle.'); },
@@ -133,9 +119,9 @@ UI.partPicker = function (gunId, slot) {
     const chips = (note ? `<span class="dchip fitfor">${note}</span>` : '') + dl.map((x) => `<span class="dchip ${x.dv > 0 ? 'up' : 'down'}">${x.label} ${x.dv > 0 ? '+' : ''}${x.dv}</span>`).join('') + extra;
     let btn;
     if (cur) btn = '<span class="st fitted">Fitted</span>';
-    else if (own) btn = '<span class="st fit">Owned  ·  fit</span>';
+    else if (own) btn = '<span class="st fit">Yours</span>';
     else if (locked) btn = '<span class="st lock">' + ICON.lock + ' Rank ' + gateRank(p).n + '</span>';
-    else btn = '<span class="st buy ' + (d.credits >= p.price ? 'can' : '') + '">' + (d.credits >= p.price ? 'Try  ·  ' : '') + fmtCr(p.price) + ' cr</span>';
+    else btn = '<span class="st buy ' + (d.credits >= p.price ? 'can' : '') + '">' + fmtCr(p.price) + ' cr</span>';
     return `<button class="prow ${cur ? 'on' : ''} ${locked ? 'locked' : ''} ${isScope ? 'scope' : ''}" data-a="pick" data-id="${p.id}">
       <span class="pr-pic plate"><canvas data-lazy data-part-slot="${slot}" data-part-id="${p.id}" data-gun="${gunId}" ${cfgA} ${locked ? 'data-dim="0.85"' : ''}></canvas></span>
       <span class="pr-b"><span class="pr-t"><b>${esc(p.name)}</b>${btn}</span><span class="pr-d">${esc(p.desc)}</span><span class="chipsrow">${chips || (cur ? '<span class="dchip">On the rifle now</span>' : '')}</span></span>
@@ -143,7 +129,7 @@ UI.partPicker = function (gunId, slot) {
     </button>`;
   }).join('');
   const title = (SLOTS.find((s) => s.id === slot) || {}).name;
-  UI.overlay(`<div class="sheet tall picker"><div class="sh-head"><div class="sh-t"><div class="eyebrow">${esc(g.name)}  ·  try one on before you buy it</div><h3>${esc(title)}</h3></div><div class="cr"><b>${fmtCr(d.credits)}</b><small>credits</small></div><button class="x" data-a="close">${ICON.cross}</button></div><div class="sh-body"><div class="pgrid ${isScope ? 'scopes' : ''}">${rows}</div></div></div>`, {
+  UI.overlay(`<div class="sheet tall picker"><div class="sh-head"><div class="sh-t"><h3>${esc(title)}</h3></div><div class="cr"><b>${fmtCr(d.credits)}</b><small>cr</small></div><button class="x" data-a="close">${ICON.cross}</button></div><div class="sh-body"><div class="pgrid ${isScope ? 'scopes' : ''}">${rows}</div></div></div>`, {
     close() { UI.closeOverlay(); },
     pick(ds) {
       const id = ds.id, own = isScope ? ownsScope(id) : ownsPart(id);
@@ -166,11 +152,11 @@ UI.partPreview = function (gunId, slot, id) {
   const note = isScope ? uiScopeFacts(p) : uiFitNote(p, g);
   let act;
   if (locked) act = `<div class="lockmsg">${ICON.lock} Needs rank ${gateRank(p).n} (${esc(gateRank(p).name)}).</div>`;
-  else act = `<button class="btn pri wide ${can ? '' : 'off'}" data-a="buy" data-snd="buy">${can ? 'Buy and fit  ·  ' + fmtCr(p.price) + ' cr' : 'Not enough credits: ' + fmtCr(p.price - d.credits) + ' short'}</button>`;
-  UI.overlay(`<div class="sheet tall picker preview"><div class="sh-head"><button class="ib" data-a="back" data-snd="back" aria-label="Back to the list">${ICON.back}</button><div class="sh-t"><div class="eyebrow">${esc(g.name)}  ·  trying a ${esc(title.toLowerCase())}</div><h3>${esc(p.name)}</h3></div><div class="cr"><b>${fmtCr(d.credits)}</b><small>credits</small></div></div>
+  else act = `<button class="btn pri wide ${can ? '' : 'off'}" data-a="buy" data-snd="buy">${can ? 'Buy and fit, ' + fmtCr(p.price) + ' cr' : 'Not enough credits: ' + fmtCr(p.price - d.credits) + ' short'}</button>`;
+  UI.overlay(`<div class="sheet tall picker preview"><div class="sh-head"><button class="ib" data-a="back" data-snd="back" aria-label="Back to the list">${ICON.back}</button><div class="sh-t"><h3>${esc(p.name)}</h3></div><div class="cr"><b>${fmtCr(d.credits)}</b><small>cr</small></div></div>
     <div class="sh-body split">
       <div class="side">
-        <div class="stage plate"><canvas data-gun="${gunId}" data-live="1" ${uiCfgAttr(c2)}></canvas><span class="pv-tag">Trying it on</span></div>
+        <div class="stage plate"><canvas data-gun="${gunId}" data-live="1" ${uiCfgAttr(c2)}></canvas></div>
         <div class="pv-part"><span class="pv-pic plate"><canvas data-part-slot="${slot}" data-part-id="${id}" data-gun="${gunId}" ${uiCfgAttr(c2)}></canvas></span><span class="pv-t">${note ? '<i>' + esc(note) + '</i>' : ''}<b>${fmtCr(p.price)} credits</b></span>${isScope ? `<canvas class="glass" data-glass="${id}" data-gun="${gunId}" ${uiCfgAttr(c2)}></canvas>` : ''}</div>
         <div class="cta col">${act}<button class="btn ghost wide" data-a="back" data-snd="back">Back to the list</button></div>
       </div>
@@ -242,7 +228,7 @@ function uiSkinSetLine(s) {
   const d = Save.data;
   return Progress.setOf(s.id).map((S) => {
     const n = S.skins.filter((id) => d.skins[id]).length, done = d.sets && d.sets[S.id];
-    return `<div class="sk-set ${done ? 'done' : ''}"><span>Set</span><b>${esc(S.name)}</b><i>${n} of ${S.skins.length}${done ? '  ·  complete' : ''}</i>${done ? '' : '<em>All of them pay ' + fmtCr(S.cr) + ' cr and a ' + esc(CACHE_NAME[S.cache].toLowerCase()) + '</em>'}</div>`;
+    return `<div class="sk-set ${done ? 'done' : ''}"><span>Set</span><b>${esc(S.name)}</b><i>${n} of ${S.skins.length}${done ? ', complete' : ''}</i>${done ? '' : '<em>All of them pay ' + fmtCr(S.cr) + ' cr and a ' + esc(CACHE_NAME[S.cache].toLowerCase()) + '</em>'}</div>`;
   }).join('');
 }
 // What a skin is, in the line above its name.
@@ -266,9 +252,9 @@ UI.skinShelves = function (o) {
   const cell = (s) => {
     const g = uiSkinGroup(s), own = !!d.skins[s.id] || s.id === 'factory', on = o.cur === s.id ? 'on' : o.peek === s.id ? 'peek' : '';
     const sub = s.mastery ? GUN_BY_ID[s.only].name : s.ex ? 'Trophy' : g.name;
-    if (!own) return `<button class="skcell ${g.cls} locked ${on}" data-a="skin" data-id="${s.id}"><span class="skpic"><canvas data-swatch="${s.id}" data-rifle data-lazy data-gun="${rifleFor(s)}"></canvas><span class="veil"></span><span class="lk">${ICON.lock}</span></span><b>${esc(s.name)}</b><i>${esc(sub)}  ·  locked</i></button>`;
+    if (!own) return `<button class="skcell ${g.cls} locked ${on}" data-a="skin" data-id="${s.id}"><span class="skpic"><canvas data-swatch="${s.id}" data-rifle data-lazy data-gun="${rifleFor(s)}"></canvas><span class="veil"></span><span class="lk">${ICON.lock}</span></span><b>${esc(s.name)}</b></button>`;
     const fresh = s.id !== 'factory' && !seen[s.id];
-    return `<button class="skcell ${g.cls} own ${on}" data-a="skin" data-id="${s.id}"><span class="skpic"><canvas data-swatch="${s.id}" data-rifle data-lazy data-gun="${rifleFor(s)}" ${fresh ? 'data-fresh' : ''}></canvas></span><b>${esc(s.name)}</b><i>${s.id === 'factory' ? 'Standard' : esc(sub)}</i>${fresh ? '<em class="new">New</em>' : ''}</button>`;
+    return `<button class="skcell ${g.cls} own ${on}" data-a="skin" data-id="${s.id}"><span class="skpic"><canvas data-swatch="${s.id}" data-rifle data-lazy data-gun="${rifleFor(s)}" ${fresh ? 'data-fresh' : ''}></canvas></span><b>${esc(s.name)}</b>${s.mastery ? '<i>' + esc(sub) + '</i>' : ''}${fresh ? '<em class="new">New</em>' : ''}</button>`;
   };
   const shelves = UI_SKIN_GROUPS.filter((g) => !f || f === g.k).map((g) => {
     const all = SKINS.filter((s) => g.has(s) && (s.id !== 'factory' || !o.all) && fits(s)), mine = (s) => d.skins[s.id] || s.id === 'factory';
@@ -277,7 +263,7 @@ UI.skinShelves = function (o) {
     if (!list.length) return '';
     return `<div class="rgroup ${g.cls}"><div class="rhead"><b>${g.name}</b><i>${own} of ${total}</i></div><div class="skgrid">${list.map(cell).join('')}</div></div>`;
   }).join('');
-  return `<div class="rtiles">${tiles}</div><p class="dim rhint">${f ? 'Showing one kind. Tap it again to see them all.' : 'Tap a kind above to show only those.'}</p>${shelves}`;
+  return `<div class="rtiles">${tiles}</div>${shelves}`;
 };
 
 // Choose a skin for one rifle. Tapping a skin you own fits it straight away; tapping a locked one shows it
@@ -290,15 +276,15 @@ UI.skinPicker = function (gunId) {
     if (peek) {
       const s = SKIN_BY_ID[peek], grp = uiSkinGroup(s);
       return `${uiLockedStage(gunId, cfg, s)}
-        <div class="sk-info ${grp.cls}"><div class="eyebrow">${uiSkinKind(s)}  ·  locked${uiSkinMoves(s) ? '  ·  it moves' : ''}</div><h3>${esc(s.name)}</h3>
+        <div class="sk-info ${grp.cls}"><div class="eyebrow">${uiSkinKind(s)}, locked${uiSkinMoves(s) ? ', it moves' : ''}</div><h3>${esc(s.name)}</h3>
         <p class="dim">${esc(uiSkinHow(s))} Until then it cannot be fitted.</p>${uiSkinSetLine(s)}</div>${done}`;
     }
     const s = SKIN_BY_ID[cfg.skin || 'factory'] || SKINS[0], grp = uiSkinGroup(s);
     return `<div class="stage plate"><canvas data-gun="${gunId}" data-live="1" ${uiCfgAttr(cfg)}></canvas>${uiLookBtn(s.id)}</div>
-      <div class="sk-info ${grp.cls}"><div class="eyebrow">${uiSkinKind(s)}${uiSkinMoves(s) ? '  ·  it moves' : ''}</div><h3>${esc(s.name)}</h3>
+      <div class="sk-info ${grp.cls}"><div class="eyebrow">${uiSkinKind(s)}${uiSkinMoves(s) ? ', it moves' : ''}</div><h3>${esc(s.name)}</h3>
       <p class="dim">${s.mastery ? 'Earned by mastering this rifle, and only it can wear it.' : 'For looks only. This rifle can wear ' + can.length + ' skins and you own ' + n + '.'}</p>${uiSkinSetLine(s)}</div>${done}`;
   };
-  UI.overlay(`<div class="sheet tall skins"><div class="sh-head"><div class="sh-t"><div class="eyebrow">${esc(g.name)}</div><h3>Skins</h3></div><button class="x" data-a="close">${ICON.cross}</button></div>
+  UI.overlay(`<div class="sheet tall skins"><div class="sh-head"><div class="sh-t"><h3>Skins for the ${esc(g.name)}</h3></div><button class="x" data-a="close">${ICON.cross}</button></div>
     <div class="sh-body split"><div class="side sk-side">${side()}</div><div class="main scroll">${UI.skinShelves({ all: false, gun: gunId, cur: gunCfg(gunId).skin || 'factory' })}</div></div></div>`, {
     close() { UI.closeOverlay(); UI.flushSeen(); UI.keepScroll(); UI.bench(gunId); },
     filter(ds) { UI.skinFilter = UI.skinFilter === ds.k ? null : ds.k; UI.skinPicker(gunId); },
@@ -324,7 +310,7 @@ UI.inspectSkin = function (skinId, gunId, back) {
   const cfg = Object.assign({}, gunCfg(gid), { skin: s.id });
   UI.overlay(`<div class="inspect ${grp.cls} ${own ? 'own' : 'locked'}">
     <span class="ins-glow"></span><canvas class="ins-cv"></canvas>
-    <div class="ins-top"><div class="ins-t"><div class="eyebrow">${uiSkinKind(s)}${own ? '' : '  ·  not yours yet'}${uiSkinMoves(s) ? '  ·  it moves' : ''}</div><h2>${esc(s.name)}</h2><i>${esc(GUN_BY_ID[gid].name)}</i></div><button class="x" data-a="close" aria-label="Close">${ICON.cross}</button></div>
+    <div class="ins-top"><div class="ins-t"><div class="eyebrow">${uiSkinKind(s)}${own ? '' : ', not yours yet'}${uiSkinMoves(s) ? ', it moves' : ''}</div><h2>${esc(s.name)}</h2><i>${esc(GUN_BY_ID[gid].name)}</i></div><button class="x" data-a="close" aria-label="Close">${ICON.cross}</button></div>
     <div class="ins-foot"><div class="ins-how">${own ? '<p class="dim">Drag to look along it. Tap to go close.</p>' : '<p class="dim">' + esc(uiSkinHow(s)) + '</p>'}${uiSkinSetLine(s)}</div><button class="btn pri" data-a="close" data-snd="back">Done</button></div>
   </div>`, { close() { UI.closeOverlay(); if (back) back(); } }, 'tk');
   const root = UI.over.querySelector('.inspect'), cv = root.querySelector('.ins-cv');
@@ -387,21 +373,20 @@ UI.collection = function () {
     buyshelf(ds) { UI.shelfBuy(ds); },
   };
   if (sub === 'caches') {
-    const blurb = { field: 'Also earned for three-star runs and challenges.', sealed: 'Also earned for new ranks, chapters and ducks.', vault: 'Only sold here. Never holds a common skin.' };
+    const blurb = { field: 'Three-star runs and challenges earn these.', sealed: 'New ranks, chapters and ducks earn these.', vault: 'Only sold here. Never a common skin.' };
     const cards = ['field', 'sealed', 'vault'].map((k) => {
       const have = d.caches.filter((c) => c === k).length, price = CACHE_PRICE[k], can = d.credits >= price, odds = CACHE_ODDS[k];
-      return `<div class="ccard t-${k}">
-        <div class="cc-h"><span class="cc-ic">${ICON.box}</span><span class="cc-t"><b>${CACHE_NAME[k]}</b><i>${blurb[k]}</i></span></div>
-        <div class="odds">${odds.map((p, r) => `<div class="od r${r}"><span>${RAR[r]}</span><i><i style="width:${p}%"></i></i><b>${p}%</b></div>`).join('')}</div>
-        <div class="cc-f ${have ? 'two' : ''}">${have ? `<button class="btn pri" data-a="open" data-t="${k}" data-snd="riser">Open  ·  ${have}</button>` : ''}<button class="btn ${have ? 'ghost' : 'pri'} ${can ? '' : 'off'}" data-a="buycache" data-t="${k}" data-quiet="1">Buy  ·  ${fmtCr(price)} cr</button></div>
-        <div class="cc-why ${can ? '' : 'no'}">${can ? (have ? 'You have ' + have + ' to open' : 'You have none of these') : 'Not enough credits: ' + fmtCr(price - d.credits) + ' short'}</div>
+      return `<div class="ccard t-${k} ${have ? 'have' : ''}">
+        <span class="cc-pic"><canvas data-case="${k}"></canvas>${have ? '<em>' + have + '</em>' : ''}</span>
+        <b class="cc-n">${CACHE_NAME[k]}</b><p class="cc-why ${can ? '' : 'no'}">${can ? blurb[k] : 'Not enough credits: ' + fmtCr(price - d.credits) + ' short'}</p>
+        <div class="cc-f">${have ? `<button class="btn pri" data-a="open" data-t="${k}" data-snd="riser">Open</button>` : ''}<button class="btn ghost ${can ? '' : 'off'}" data-a="buycache" data-t="${k}" data-quiet="1">${have ? '' : 'Buy, '}${fmtCr(price)} cr</button></div>
+        <div class="odds"><span class="ob">${odds.map((p, r) => p ? `<i class="r${r}" style="flex-grow:${p}"></i>` : '').join('')}</span>${odds.map((p, r) => p ? `<span class="r${r}"><b>${p}%</b> ${RAR[r].toLowerCase()}</span>` : '').join('')}</div>
       </div>`;
     }).join('');
     body = `<div class="scroll caches">
-      <div class="cachebox ${nC ? 'has' : ''}"><div class="cb-ic">${ICON.box}</div><div class="cb-t"><b>${nC ? nC + (nC === 1 ? ' cache' : ' caches') + ' to open' : 'No caches waiting'}</b><i>Each cache holds one rifle skin. Earn them by playing, or buy them here with the credits you earn in missions. There is no real money in this game.</i></div>${nC ? '<button class="btn pri" data-a="open" data-t="best" data-snd="riser">Open one</button>' : ''}</div>
       <div class="cgrid">${cards}</div>
       ${UI.shelfHtml ? UI.shelfHtml() : ''}
-      <p class="fine">The percentages are the chance of each kind of skin. Within a kind you get one you do not own yet, for as long as there is one left. Once you own a whole kind, a cache may give you a skin from the next kind up or down instead, or a duplicate, which is traded in for credits straight away: ${DUPE_CR.map((c, r) => RAR[r].toLowerCase() + ' ' + fmtCr(c)).join(', ')}.</p>
+      <p class="fine">Each cache holds one rifle skin. There is no real money in this game: caches are earned by playing, or bought with the credits you earn. The percentages are the chance of each kind of skin. Within a kind you get one you do not own yet, for as long as there is one left. Once you own a whole kind, a cache may give you a skin from the next kind up or down instead, or a duplicate, which is traded in for credits straight away: ${DUPE_CR.map((c, r) => RAR[r].toLowerCase() + ' ' + fmtCr(c)).join(', ')}.</p>
     </div>`;
   } else if (sub === 'medals' && UI.medalsBody) {
     if (UI.medalSweep) UI.medalSweep(); // anything reached and not yet paid is paid as the case opens
@@ -410,8 +395,8 @@ UI.collection = function () {
     const tile = (n, max, label) => `<div class="ptile ${n >= max ? 'full' : ''}"><b>${n}<small>/${max}</small></b><span>${label}</span><i><i style="width:${Math.round((n / max) * 100)}%"></i></i></div>`;
     body = `<div class="scroll">
       <div class="ptiles">${tile(t.stars, t.starsMax, 'Stars')}${tile(t.ch, t.missions, 'Challenges')}${tile(t.ducks, t.missions, 'Rubber ducks')}${tile(t.guns, t.gunsMax, 'Rifles')}${tile(t.parts, t.partsMax, 'Parts')}${tile(t.skins, t.skinsMax, 'Skins')}</div>
-      <div class="records"><div class="eyebrow">Records</div><div class="recs"><div><b>${d.stats.longest || 0} m</b><i>longest kill</i></div><div><b>${fmtCr(d.stats.shots)}</b><i>shots fired</i></div><div><b>${d.stats.heads}</b><i>headshots</i></div><div><b>${d.stats.wins}</b><i>contracts won</i></div><div><b>${d.stats.cachesOpened || 0}</b><i>caches opened</i></div></div></div>
-      <div class="eyebrow sets-h">Skin sets  ·  own every skin in a set and it pays once</div>
+      <div class="records"><div class="recs"><div><b>${d.stats.longest || 0} m</b><i>longest kill</i></div><div><b>${fmtCr(d.stats.shots)}</b><i>shots fired</i></div><div><b>${d.stats.heads}</b><i>headshots</i></div><div><b>${d.stats.wins}</b><i>contracts won</i></div><div><b>${d.stats.cachesOpened || 0}</b><i>caches opened</i></div></div></div>
+      <h4 class="sets-h">Skin sets</h4><p class="dim">Own every skin in a set and it pays once.</p>
       <div class="sets">${SKIN_SETS.map((S) => { const n = S.skins.filter((id) => d.skins[id]).length, done = d.sets && d.sets[S.id];
         return `<div class="set ${done ? 'done' : ''}"><div class="set-h"><b>${esc(S.name)}</b><i>${n} of ${S.skins.length}</i></div><div class="set-sw">${S.skins.map((id) => `<span class="${d.skins[id] ? 'have' : ''}" title="${esc(SKIN_BY_ID[id].name)}"><canvas data-swatch="${id}" data-lazy></canvas></span>`).join('')}</div><div class="set-rw">${done ? ICON.check + ' Paid: ' : 'Pays '}${fmtCr(S.cr)} cr and a ${esc(CACHE_NAME[S.cache].toLowerCase())}</div></div>`; }).join('')}</div>
       <p class="fine">Trophy skins: ${SKINS.filter((s) => s.ex && !s.mastery).map((s) => esc(s.name) + ' (' + esc(s.ex.toLowerCase()) + ')').join(', ')}. Mastery skins: three for every rifle (Engraved, Gilded and Master), earned by using that rifle, and only it can wear them.</p>
@@ -427,7 +412,7 @@ UI.collection = function () {
       else act = s.ex ? '<div class="lockmsg">' + ICON.lock + ' ' + (s.mastery ? 'Mastery' : 'Trophy') + ': ' + esc(s.ex.charAt(0).toLowerCase() + s.ex.slice(1)) + '.</div>' : '<button class="btn ghost wide" data-a="sub" data-t="caches">See the caches</button>';
       const stage = own ? `<div class="stage plate"><canvas data-gun="${gid}" data-live="1" ${uiCfgAttr(Object.assign({}, cfg, { skin: s.id }))}></canvas>${uiLookBtn(s.id)}</div>` : uiLockedStage(gid, cfg, s);
       return `${stage}
-        <div class="sk-info ${grp.cls}"><div class="eyebrow">${uiSkinKind(s)}${own ? '' : '  ·  locked'}${uiSkinMoves(s) ? '  ·  it moves' : ''}</div><h3>${esc(s.name)}</h3>
+        <div class="sk-info ${grp.cls}"><div class="eyebrow">${uiSkinKind(s)}${own ? '' : ', locked'}${uiSkinMoves(s) ? ', it moves' : ''}</div><h3>${esc(s.name)}</h3>
         <p class="dim">${own ? (s.mastery ? 'Earned by mastering the ' + esc(gg.name) + '. Only it can wear this.' : 'Shown on your ' + esc(gg.name) + '. Skins are for looks only and fit every rifle.') : esc(uiSkinHow(s))}</p>${uiSkinSetLine(s)}</div>
         <div class="cta">${act}</div>`;
     };
@@ -444,8 +429,7 @@ UI.collection = function () {
       const c = gunCfg(gid); c.skin = s.id; d.guns[gid].cfg = c; Save.write(); UI.toast(s.name + ' fitted to ' + GUN_BY_ID[gid].name + '.', 'good');
       const box = UI.root.querySelector('.sk-side'); box.innerHTML = side(); UI.paintIn(box, 'root');
     };
-    body = `${nC ? `<button class="cachestrip" data-a="open" data-t="best" data-snd="riser">${ICON.box}<b>${nC} ${nC === 1 ? 'cache' : 'caches'} to open</b><span>Open</span></button>` : ''}
-      <div class="split"><div class="side sk-side">${side()}</div><div class="main scroll">${UI.skinShelves({ all: true, gun: gunId, cur: UI.colSkin })}</div></div>`;
+    body = `<div class="split"><div class="side sk-side">${side()}</div><div class="main scroll">${UI.skinShelves({ all: true, gun: gunId, cur: UI.colSkin })}</div></div>`;
   }
   UI.render(UI.shell(seg, body, 'col-' + sub), UI.shellHandlers(h), 'is-collection');
 };
@@ -476,10 +460,10 @@ UI.openCache = function (tier) {
       <div class="co-leg">Legendary</div><div class="co-flash"></div>
     </div>
     <div class="co-bar">
-      <div class="co-info"><div class="co-rar">${RAR[s.r]}  ·  ${s.ex ? 'trophy' : 'from a ' + esc(kind.toLowerCase())}</div><h3>${esc(s.name)}</h3>
+      <div class="co-info"><div class="co-rar">${RAR[s.r]} skin</div><h3>${esc(s.name)}</h3>
         <p>${res.dupe ? 'You already own this one. Traded in for <b class="co-cr" data-to="' + res.cr + '">0</b> credits.' : 'New skin. It fits every rifle you own' + (uiSkinMoves(s) ? ', and it moves.' : '.') + Progress.setOf(s.id).map((S) => ' ' + esc(S.name) + ' set: ' + S.skins.filter((id) => d.skins[id]).length + ' of ' + S.skins.length + '.').join('')}</p>
-        ${(res.sets || []).map((S) => `<div class="co-set">${ICON.check}<b>Set complete: ${esc(S.name)}</b><i>+${fmtCr(S.cr)} cr and a ${esc(CACHE_NAME[S.cache].toLowerCase())}</i></div>`).join('')}</div>
-      <div class="co-pre"><span class="co-hint">${esc(kind)}  ·  tap both latches</span><button class="btn ghost" data-a="skip">Skip</button></div>
+        ${(res.sets || []).map((S) => `<p class="co-set"><b>${esc(S.name)} set complete.</b> +${fmtCr(S.cr)} cr and a ${esc(CACHE_NAME[S.cache].toLowerCase())}</p>`).join('')}</div>
+      <div class="co-pre"><span class="co-hint">Tap both latches</span><button class="btn ghost" data-a="skip">Skip</button></div>
       <div class="co-btns">${res.dupe ? '' : '<button class="btn ghost" data-a="fit" data-snd="equip">Put it on my rifle</button>'}${left ? '<button class="btn pri" data-a="next" data-snd="riser">' + (how && how !== 'best' && d.caches.indexOf(how) >= 0 ? 'Open next (' + d.caches.filter((c) => c === how).length + ')' : 'Open next (' + left + ')') + '</button>' : ''}${left > 1 ? '<button class="btn ghost" data-a="all" data-snd="riser">Open all</button>' : ''}<button class="btn ${left ? 'ghost' : 'pri'}" data-a="done">Done</button></div>
     </div></div>`, {
     latch(ds) { latch(+ds.i); },
@@ -493,7 +477,9 @@ UI.openCache = function (tier) {
   const root = UI.over.querySelector('.cacheopen'), cv = root.querySelector('.co-case');
   root.style.setProperty('--sc', CB.RAR_GLOW[steps[0]]);
   // the state the case is drawn from, moved along by the loop below
-  const C = { t: 0, lift: 0, latch: [0, 0], want: [0, 0], glow: 0, glowTo: 0, rar: steps[0], open: 0, opening: false, stage: 'drop', done: false };
+  // (push: the camera moving in; shake: the case straining; hush: the held breath before the lid goes)
+  const calm = UI.calm(), sparks = [];
+  const C = { push: 0, pushTo: 0, shake: 0, t: 0, lift: 0, latch: [0, 0], want: [0, 0], glow: 0, glowTo: 0, rar: steps[0], open: 0, opening: false, stage: 'drop', done: false };
   cv._state = C;
   const place = () => { // the latch buttons sit over the latches as drawn
     const w = cv.clientWidth, h = cv.clientHeight, L = CB.caseLatches(w, h), btns = root.querySelectorAll('.latch');
@@ -502,15 +488,19 @@ UI.openCache = function (tier) {
   place();
   const draw = () => {
     const c = UI.fitCanvas(cv); if (!c) return;
+    if (!calm && !C.done) { const a = C.shake * C.shake * 2.6 + C.kick * 3, k = 1 + C.push * 0.13; cv.style.transform = `translate(${(Math.sin(C.t * 71) * a).toFixed(2)}px, ${(Math.cos(C.t * 57) * a * 0.6).toFixed(2)}px) scale(${k.toFixed(4)})`; } else if (cv.style.transform) cv.style.transform = '';
     CB.drawCase(c.x, res.tier, c.w, c.h, { t: C.t, lift: C.lift, latch: C.latch, glow: C.glow, rar: C.rar, open: C.open, hint: C.stage === 'latch' });
+    if (C.stage === 'leak' && !calm && sparks.length < 40) sparks.push({ x: (Math.random() - 0.5) * 0.8, y: 0, vx: (Math.random() - 0.5) * 0.1, vy: 0.3 + Math.random() * 0.6, t: 0, r: 0.8 + Math.random() * 1.4 });
+    if (C.opening && !C.burst) { C.burst = true; if (!calm) for (let i = 0; i < 46; i++) sparks.push({ x: (Math.random() - 0.5) * 0.7, y: 0, vx: (Math.random() - 0.5) * 0.9, vy: 0.5 + Math.random() * 1.3, t: Math.random() * 0.2, r: 1 + Math.random() * 1.8 }); }
+    if (sparks.length) { const T = CB.caseTop(c.w, c.h), x = c.x; x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = CB.RAR_GLOW[C.rar]; for (let i = 0; i < sparks.length; i++) { const p = sparks[i], u = p.t / 1.3; if (u >= 1) continue; x.globalAlpha = (1 - u) * 0.9; x.beginPath(); x.arc(c.w / 2 + p.x * T.cw, T.y - p.y * T.cw * 0.5, p.r * (1 - u * 0.5), 0, TAU); x.fill(); } x.restore(); }
   };
   function latch(i) {
     if (C.stage !== 'latch' || C.want[i]) return;
-    C.want[i] = 1; Sfx.ui('equip');
+    C.want[i] = 1; C.kick = 1; Sfx.ui('equip');
     const n = C.want[0] + C.want[1];
-    C.glowTo = n === 1 ? 0.4 : 0.85;
+    C.glowTo = n === 1 ? 0.4 : 0.85; C.pushTo = n === 1 ? 0.35 : 0.7;
     root.querySelectorAll('.latch')[i].classList.add('off');
-    if (n === 2) { C.stage = 'leak'; C.stepAt = C.t + 0.45; C.si = 0; root.querySelector('.co-hint').textContent = 'Something is in there'; }
+    if (n === 2) { C.stage = 'leak'; C.stepAt = C.t + 0.45; C.si = 0; root.querySelector('.co-hint').textContent = ''; root.classList.add('dark'); }
   }
   // the lid lifts, the rifle rises, the stamp lands; quick=true for Skip
   function reveal(quick) {
@@ -531,13 +521,19 @@ UI.openCache = function (tier) {
     C.t += dt;
     if (C.stage === 'drop') { C.lift = Math.min(1, C.lift + dt / 0.45); if (C.lift >= 1) { C.stage = 'latch'; Sfx.ui('go'); root.classList.add('ready'); } }
     for (let i = 0; i < 2; i++) C.latch[i] = approach(C.latch[i], C.want[i], dt / 0.14);
-    C.glow = approach(C.glow, C.glowTo, dt * 1.6);
+    C.glow = approach(C.glow, C.glowTo, dt * (C.stage === 'hush' ? 6 : 1.6));
+    C.push += (C.pushTo - C.push) * Math.min(1, dt * 4); C.kick = Math.max(0, (C.kick || 0) - dt * 6);
+    C.shake = C.stage === 'leak' ? Math.min(1, C.shake + dt * 0.8) : 0;
     if (C.stage === 'leak' && C.t >= C.stepAt) {
       // step the colour up towards what is really inside, one rarity at a time, then open
-      if (C.si < steps.length - 1) { C.si++; C.rar = steps[C.si]; C.glow = 1.35; C.glowTo = 1; C.stepAt = C.t + 0.5; Sfx.ui('star'); root.style.setProperty('--sc', CB.RAR_GLOW[C.rar]); root.classList.remove('stepped'); void root.offsetWidth; root.classList.add('stepped'); }
-      else { C.stage = 'open'; reveal(false); }
+      if (C.si < steps.length - 1) { C.si++; C.rar = steps[C.si]; C.glow = 1.35; C.glowTo = 1; C.stepAt = C.t + 0.62; C.pushTo += 0.35; C.kick = 1; Sfx.ui('star'); root.style.setProperty('--sc', CB.RAR_GLOW[C.rar]); root.classList.remove('stepped'); void root.offsetWidth; root.classList.add('stepped'); }
+      else { C.stage = 'hush'; C.glowTo = 0.06; C.stepAt = C.t + 0.32; } // it all goes quiet for a moment
+    }
+    if (C.stage === 'hush' && C.t >= C.stepAt && !C.done) {
+      C.stage = 'open'; C.pushTo = 0; reveal(false);
     }
     if (C.opening) C.open = Math.min(1, C.open + dt / 0.45);
+    for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy *= 1 - dt * 0.9; if (p.t > 1.3) sparks.splice(i, 1); }
     draw();
     return true;
   });
@@ -550,8 +546,8 @@ UI.openAll = function (first) {
   const gunId = d.equipped, nNew = got.filter((x) => !x.dupe).length, cr = got.reduce((a, x) => a + (x.cr || 0), 0);
   got.sort((a, b) => b.skin.r - a.skin.r);
   Sfx.rarity(got.length ? got[0].skin.r : 0);
-  UI.overlay(`<div class="sheet tall openall"><div class="sh-head"><div class="sh-t"><div class="eyebrow">${got.length} caches opened</div><h3>${nNew} new ${nNew === 1 ? 'skin' : 'skins'}${cr ? '  ·  +' + fmtCr(cr) + ' credits' : ''}</h3></div><button class="x" data-a="done">${ICON.cross}</button></div>
-    <div class="sh-body">${got.reduce((a, x) => a.concat(x.sets || []), []).map((S) => `<div class="co-set">${ICON.check}<b>Set complete: ${esc(S.name)}</b><i>+${fmtCr(S.cr)} cr and a ${esc(CACHE_NAME[S.cache].toLowerCase())}</i></div>`).join('')}<div class="oagrid">${got.map((x, i) => `<div class="oa r${x.skin.r} ${x.dupe ? 'dupe' : 'new'}" style="animation-delay:${Math.min(i, 20) * 0.06}s"><span class="oa-pic bed"><canvas data-gun="${gunId}" data-lazy ${uiCfgAttr(Object.assign({}, gunCfg(gunId), { skin: x.skin.id }))}></canvas></span><b>${esc(x.skin.name)}</b><i>${RAR[x.skin.r]}</i><em>${x.dupe ? '+' + fmtCr(x.cr) + ' cr' : 'New'}</em></div>`).join('')}</div>
+  UI.overlay(`<div class="sheet tall openall"><div class="sh-head"><div class="sh-t"><h3>${got.length} opened, ${nNew} new${cr ? ', +' + fmtCr(cr) + ' cr' : ''}</h3></div><button class="x" data-a="done">${ICON.cross}</button></div>
+    <div class="sh-body">${got.reduce((a, x) => a.concat(x.sets || []), []).map((S) => `<p class="co-set"><b>${esc(S.name)} set complete.</b> +${fmtCr(S.cr)} cr and a ${esc(CACHE_NAME[S.cache].toLowerCase())}</p>`).join('')}<div class="oagrid">${got.map((x, i) => `<div class="oa r${x.skin.r} ${x.dupe ? 'dupe' : 'new'}" style="animation-delay:${Math.min(i, 20) * 0.06}s"><span class="oa-pic bed"><canvas data-gun="${gunId}" data-lazy ${uiCfgAttr(Object.assign({}, gunCfg(gunId), { skin: x.skin.id }))}></canvas></span><b>${esc(x.skin.name)}</b><i>${RAR[x.skin.r]}</i><em>${x.dupe ? '+' + fmtCr(x.cr) + ' cr' : 'New'}</em></div>`).join('')}</div>
     <div class="cta"><button class="btn pri" data-a="done">Done</button></div></div></div>`, {
     done() { UI.closeOverlay(); if (UI.medalSweep) UI.medalSweep(); if (UI.afterCache) { const f = UI.afterCache; UI.afterCache = null; f(); } else UI.collection(); },
   });
@@ -607,13 +603,12 @@ UI.range = function () {
   }
   UI.render(UI.shell(seg, `<div class="split rangev">
     <div class="side">
-      <p class="dim">Steel plates and a paper target at any distance, in any wind. No fee, no rating, no hurry. The best place to learn what a rifle does and what the marks on a scope mean.</p>
       <div class="stepper"><button class="sq" data-a="d" data-v="-100" aria-label="Closer">&minus;</button><div><span>Distance</span><b>${R.dist} m</b></div><button class="sq" data-a="d" data-v="100" aria-label="Further">+</button></div>
       <div class="stepper"><button class="sq" data-a="w" data-v="-1" aria-label="More wind from the right">&minus;</button><div><span>${R.wind === 0 ? 'Crosswind' : 'Wind from the ' + (R.wind > 0 ? 'left' : 'right')}</span><b>${R.wind === 0 ? 'Calm' : Math.abs(R.wind) + ' m/s'}</b></div><button class="sq" data-a="w" data-v="1" aria-label="More wind from the left">+</button></div>
     </div>
-    <div class="main">
-      <button class="gcard tallc" data-a="gun"><span class="gc-pic plate"><canvas data-gun="${d.equipped}" data-live="1"></canvas></span><span class="gc-row"><span class="gc-t"><b>${esc(g.name)}</b><i>${esc(st.scope.name)}  ·  good to ${st.eff} m</i></span><span class="chg">Change</span></span></button>
-      <div class="note">${dp.reached ? 'At ' + R.dist + ' m this rifle needs a hold of about <b>' + fmt(Math.max(0, dp.dropMil), 1) + ' mils up</b>' + (R.wind ? ' and <b>' + fmt(Math.abs(dp.driftMil), 1) + ' mils into the wind</b>' : '') + '. The bullet takes ' + fmt(dp.tof, 2) + ' seconds to arrive.' : 'This rifle cannot reach ' + R.dist + ' m. Try anyway if you like.'}</div>
+    <div class="main rg-main">
+      <button class="rgun" data-a="gun"><span class="rg-pic plate"><canvas data-gun="${d.equipped}" data-live="1"></canvas></span><span class="gc-t"><b>${esc(g.name)}</b><i>${esc(st.scope.name)}, reaches ${st.eff} m</i></span><span class="chg">Change</span></button>
+      <p class="note">${dp.reached ? 'Aim <b>' + fmt(Math.max(0, dp.dropMil), 1) + ' mils high</b>' + (R.wind ? ' and <b>' + fmt(Math.abs(dp.driftMil), 1) + ' into the wind</b>' : '') + '. One mil is one mark on the scope glass. The bullet takes ' + fmt(dp.tof, 2) + ' s to get there.' : 'This rifle cannot reach ' + R.dist + ' m. Try anyway if you like.'}</p>
       <div class="cta"><button class="btn pri big wide" data-a="go" data-snd="go">Go to the range</button></div>
     </div></div>`), UI.shellHandlers({
     d(ds) { R.dist = clamp(R.dist + +ds.v, 100, 1800); UI.keepScroll(); UI.range(); },
