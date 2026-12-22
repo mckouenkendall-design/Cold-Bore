@@ -339,7 +339,6 @@ CARS.nightmail = { len: 46, h: 3.55, body: 1.45, cab: [-0.5, 0.5], win: C7_WINS.
       ctx.fillStyle = iron; ctx.beginPath(); ctx.moveTo(a - 0.1, 3.28); ctx.quadraticCurveTo(a, 3.72, a + 0.7, 3.74); ctx.lineTo(a + w - 0.7, 3.74); ctx.quadraticCurveTo(a + w, 3.72, a + w + 0.1, 3.28); ctx.closePath(); ctx.fill();
       R4(ctx, a, 3.12, w, 0.18, lo);
       if (s > 5) { R4(ctx, a + 0.12, 0.85, 0.06, 2.3, lo); R4(ctx, a + w - 0.18, 0.85, 0.06, 2.3, lo); }
-      if (s > 7) env.text(ctx, '', 0, 0, 1, cream);
     });
     R4(ctx, -0.125 * L, 0.9, 0.05 * L, 1.9, dk); R4(ctx, 0.285 * L, 0.9, 0.03 * L, 0.3, dk); // the corridor between them, and the coupling
     // windows
@@ -354,7 +353,7 @@ CARS.nightmail = { len: 46, h: 3.55, body: 1.45, cab: [-0.5, 0.5], win: C7_WINS.
     R4(ctx, e1 - 1.4, 2.75, 0.55, 0.95, dk); R4(ctx, e0 + 3.6, 2.8, 0.6, 0.45, gold); circ(ctx, e1 - 0.15, 2.2, 0.24, '#fff3c4');
     ctx.restore();
     kxPlume(ctx, env, x + dir * (e1 - 1.1), y + 3.8, { rise: 7, r0: 0.4, r1: 2.4, n: 8, speed: 0.5, a: 0.4, col: T('#b9bec8'), drift: -dir * (4 + (st && st.moving ? 7 : 0)), ph: 0.2 });
-    if (S.pal.dark > 0.3) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,214,140,0.10)'; for (let i = 0; i < c.win.length; i++) { const w0 = x + dir * C7_WINS[i] * L; if (w0 > env.x0 - 3 && w0 < env.x1 + 3) poly(ctx, [w0 - 1.1, y, w0 + 1.1, y, w0 + 2.2, y - 1.4, w0 - 2.2, y - 1.4], 'rgba(255,214,140,0.10)'); } ctx.restore(); }
+    if (S.pal.dark > 0.3) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,214,140,0.10)'; ctx.beginPath(); for (let i = 0; i < c.win.length; i++) { const w0 = x + dir * C7_WINS[i] * L; if (w0 < env.x0 - 3 || w0 > env.x1 + 3) continue; ctx.moveTo(w0 - 1.1, y); ctx.lineTo(w0 + 1.1, y); ctx.lineTo(w0 + 1.6, y - 1.4); ctx.lineTo(w0 - 1.6, y - 1.4); ctx.closePath(); } ctx.fill(); ctx.restore(); }
   } };
 mission({
   id: 'c7m5', ch: 7, title: 'The Night Mail', range: 480, needs: { glass: true },
@@ -439,12 +438,16 @@ mission({
     const fog = S.pal.fog, bank = makeRng(77), puffs = [];
     H.hides.forEach((h) => { for (let i = 0; i < 7; i++) puffs.push([h.x + bank.r(-9, 13), h.y + bank.r(-3.5, 5.5), bank.r(6, 10), bank.r(0, TAU)]); });
     for (let i = 0; i < 26; i++) puffs.push([bank.r(-78, 78), bank.r(48, 98), bank.r(8, 17), bank.r(0, TAU)]);
-    const blob = kxBlob(fog);
+    // the bank is painted once, as two sheets, and only slid about after that
+    const fogFlat = mix(fog, '#8d97a6', 0.16), blob = kxBlob(fog), SX = 90, SY0 = 40, SY1 = 106, sheets = [0, 1].map((n) => {
+      const cv = document.createElement('canvas'), q = 5; cv.width = SX * 2 * q; cv.height = (SY1 - SY0) * q; const c = cv.getContext('2d'); c.globalAlpha = 0.97;
+      puffs.forEach((u, i) => { if (i % 2 === n) c.drawImage(blob, (ex(u[0]) + SX - u[2]) * q, (SY1 - ey(u[1]) - u[2] * 0.62) * q, u[2] * 2 * q, u[2] * 1.24 * q); });
+      return cv;
+    });
     PF.add({ x0: -140, x1: 140, layer: 0, draw(ctx, env) {
       const t = env.t;
-      ctx.fillStyle = rgba(fog, 0.86); ctx.fillRect(env.x0, env.y0, env.x1 - env.x0, env.y1 - env.y0);
-      for (let i = 0; i < puffs.length; i++) { const q = puffs[i], x = ex(q[0]) + Math.sin(t * 0.11 + q[3]) * 1.6, y = ey(q[1]) + Math.sin(t * 0.07 + q[3] * 2) * 0.5, r = q[2]; if (x + r < env.x0 || x - r > env.x1) continue; ctx.globalAlpha = 0.97; ctx.drawImage(blob, x - r, y - r * 0.62, r * 2, r * 1.24); }
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = fogFlat; ctx.fillRect(env.x0, env.y0, env.x1 - env.x0, env.y1 - env.y0);
+      sheets.forEach((cv, n) => { ctx.save(); ctx.translate(-SX + Math.sin(t * 0.11 + n * 2.6) * 1.6, SY1 + Math.sin(t * 0.07 + n) * 0.5); ctx.scale(1, -1); ctx.drawImage(cv, 0, 0, SX * 2, SY1 - SY0); ctx.restore(); });
       // a marker pole beside each hide stands clear of the fog: something to remember a spot by
       H.hides.forEach((h, i) => { const x = ex(h.x - 2.2), y = ey(h.y - 0.6); for (let j = 0; j < 6; j++) R4(ctx, x - 0.13, y + j * 0.9, 0.34, 0.9, j % 2 ? POLE[0] : POLE[1]); for (let j = 0; j <= i; j++) R4(ctx, x + 0.3 + j * 0.42, y + 4.6, 0.28, 0.7, POLE[1]); });
       // the glow of a flash, soaked into the fog
@@ -457,7 +460,10 @@ mission({
     const POLE = [mix('#ffffff', fog, 0.1), mix('#c8372d', fog, 0.12)];
     // where he lies in each hide
     H.lie = (i) => H.hides[i].at(0.6);
-    C6.duck(H, H.PRg, -70, H.ridgeTop(-70) + 0.7);
+    // through the scope nothing behind the bank can be seen, so it is not drawn. (The kill camera flies
+    // round behind it and does see it all.)
+    S.planes.forEach((P) => { if (P.z > PF.z) P.items.forEach((it) => { const d0 = it.draw; it.draw = function () { if (Game.view && Game.view._scopeDraw) return; return d0.apply(it, arguments); }; }); });
+    C6.duck(H, PF, ex(H.hides[2].x - 2.2), ey(H.hides[2].y - 0.6) + 5.75); // sitting on top of the right-hand pole
     return H;
   },
   cast(H) {
