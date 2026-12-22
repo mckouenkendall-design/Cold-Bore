@@ -24,7 +24,8 @@ const path = require('path');
     const b = await page.evaluate(([sel, push]) => { CB.Game.objT = 0; CB.Game.hud.sub.innerHTML = ''; CB.Game.hud.msg.className = 'h-msg'; (0, eval)(push); const e = document.querySelector(sel); if (!e) return null; e.dataset.t = '1'; const r = e.getBoundingClientRect(); return r.width ? { x: r.x, y: r.y, width: r.width, height: r.height } : null; }, [sel, push]);
     ok(!!b, sel + ' is on screen');
     if (!b) continue;
-    const id = tid++; await touch('touchStart', [{ x: b.x + b.width / 2, y: b.y + b.height / 2, id }]); await page.waitForTimeout(60); await touch('touchEnd', []);
+    // (sent from inside the page: on a busy machine a real 60 ms touch can be stamped a second long)
+    await page.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y), o = { bubbles: true, clientX: x, clientY: y, pointerId: 77, pointerType: 'touch' }; e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); }, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
     // a tap cuts the box's time to now; it then fades over 0.6 s of game time and goes
     const cut = await page.evaluate((sel) => { const e = document.querySelector(sel + '[data-t]'); return !e || e._until <= CB.Game.sim.t + 1e-6; }, sel);
     for (let w = 0; w < 80 && await page.locator(sel + '[data-t]').count() > 0; w++) await page.waitForTimeout(100);
