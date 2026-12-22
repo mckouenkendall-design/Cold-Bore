@@ -145,15 +145,16 @@ mission({
 // ---------------------------------------------------------------------------
 mission({
   id: 'c6m2', ch: 6, title: 'Blackout', range: 900,
-  objective: 'Break the roof dish and the generator when no guard is near.',
+  objective: 'Break the roof dish and the generator, unseen.',
   speaker: 'Pip',
-  brief: 'The towers are empty and the light is going. Two things keep that compound alive after dark. The yellow generator in the open shed behind the bunkers, and the dish on the command bunker roof. Kill both and Aurel cannot see and cannot call for help. Order matters. Take the dish first and you have about twenty-five seconds before the radio room notices it is dead. Take the generator first and you have six, because lights going out are hard to miss. A guard walks past each one. If he is close when it breaks, he will know. Pick your moment between them.',
-  intel: ['The DISH is on the roof of the big bunker. The GENERATOR is yellow, in the open shed behind and to the left. About 900 m.', 'A guard within about ten metres when one breaks will see it and raise the alarm.', 'Dish first: 25 seconds to finish. Generator first: 6 seconds.', 'While the generator runs, its noise covers a loud rifle.'],
+  brief: 'The towers are empty and the light is going. Two things keep that compound alive after dark. The yellow generator in the open shed behind the bunkers, and the dish on the command bunker roof. Kill both and Aurel cannot see and cannot call for help. Order matters. Take the dish first and you have about twenty-five seconds before the radio room notices it is dead. Take the generator first and you have six, because lights going out are hard to miss. A guard walks past each one. If he is close when it breaks, he will know. And they have learned from last night: the man in the right-hand tower is a marksman, and he is looking for you. Fire while his scope is dark.',
+  intel: ['The DISH is on the roof of the big bunker. The GENERATOR is yellow, in the open shed behind and to the left. About 900 m.', 'A guard within about ten metres when one breaks will see it and raise the alarm.', 'Dish first: 25 seconds to finish. Generator first: 6 seconds.', 'While the generator runs, its noise covers a loud rifle.', 'The MARKSMAN in the right-hand tower sweeps his scope. It glints while it points at you: he sees any shot you fire then. Fire while it is dark.'],
   guide: [
     'You need a rifle that reaches 900 m. Break two things with no alarm: the dish on the roof of the big bunker, and the yellow generator in the open shed behind it, to the left.',
     'Dish first: you then have 25 seconds for the generator, and the clock shows it. Generator first leaves you only 6.',
-    'Shoot the dish once the guard on the bunker roof has walked away to the left end of the roof, about 15 seconds in.',
-    'Then wait for the big guard behind the bunkers to walk far to the left, past the generator (about 26 seconds in), and shoot the generator.',
+    'The marksman in the right-hand tower sweeps his scope: dark for 5 seconds, then glinting at you for 3.5. Only ever fire while it is dark.',
+    'Shoot the dish once the guard on the bunker roof has walked away to the left end of the roof, about 15 seconds in, with the scope dark.',
+    'Then wait for the big guard behind the bunkers to walk far to the left, past the generator (from about 26 seconds in), and shoot the generator while the scope is dark.',
     'HOLD reads about 8.1 up for the dish and 8.7 for the generator (7 to 8 m) and 1.5 left (about 1.4 m). The wind blows left to right; on a mil-dot scope the target sits about 8 dots below the centre and 1.5 dots right of the upright line.',
   ],
   wind: { v: 5, gust: 1.2 }, par: 2,
@@ -176,6 +177,9 @@ mission({
         routine: [['wait', 6, 'guard', 1], ['walk', -5], ['wait', 9, 'look', -1], ['walk', 12], ['loop']] }),
       Object.assign(H.back(-12), { id: 'g1', role: 'guard', face: -1, anim: 'guard', look: C6.red({ build: 'big', gun: 'rifle' }),
         routine: [['walk', -52], ['wait', 6, 'guard', -1], ['walk', -8], ['wait', 6, 'guard', 1], ['loop']] }),
+      // the marksman: he looks for the player, not for the job (src/30b_danger.js)
+      Object.assign(H.towerE.at(-0.2), { id: 'eye', role: 'guard', face: -1, anim: 'guard', look: C6.red({ gun: 'rifle', build: 'big', h: 1.06 }), routine: [['wait', 999, 'guard', -1]],
+        hunter: { away: 5, at: 3.5, phase: 1.5, failText: 'The marksman in the tower had your flash the first time and your range the second. Nobody else on that hill was going to stop Aurel.' } }),
       Object.assign(H.yard(-19.5), { id: 'g2', role: 'guard', face: 1, anim: 'smoke', look: { hat: 'cap', hatCol: '#2a2d33', coat: '#4a515c' }, routine: [['wait', 999, 'smoke', 1]] }),
     ];
   },
@@ -195,6 +199,7 @@ mission({
         sim.after(6, () => { if (H.dish.alive) late(sim, 'The lights went out and the radio still worked. The call for help reached the port before you reached the dish.'); });
       }),
       hint(1.5, 'Two things to break: the dish on the roof of the big bunker, and the yellow generator in the open shed behind it. A guard who is close when one breaks will see it. Wait until he has walked away.', 10),
+      hint(3.4, 'See the flash in the right-hand tower? That is a scope, and it is pointing at you. Fire only while it is dark. He looks away every few seconds.', 8),
       say(13, 'Pip', 'Dish first gives you time to breathe. Then watch the man who walks past the generator, and take it when he is at the far end of his beat.'),
     ];
   },
@@ -202,7 +207,8 @@ mission({
   after: 'Dark and deaf. Whatever Aurel does next, he does it alone. Varga goes in at first light.',
   solve(H, st) {
     const tf = C6.tof(st, 945) + 0.5;
-    const clear = (id, x, r) => (s) => { const a = s.byId[id]; return a.dead || Math.abs(a.x - x) > r + 1 + 1.3 * tf; };
+    const dark = st.action === 'charge' ? 2.2 : 1.3;   // the scope in the tower must stay dark until the round is away
+    const clear = (id, x, r) => (s) => { const a = s.byId[id]; return lensAway(s, dark) && (a.dead || Math.abs(a.x - x) > r + 1 + 1.3 * tf); };
     return [['until', clear('r1', H.dish.x, 10), 200], ['shootObj', 'dish'], ['until', (s) => C6.ready(s) && clear('g1', H.gen.x, 12)(s), 60], ['shootObj', 'gen']];
   },
   reward: { cr: 5600, xp: 1080 },
@@ -216,16 +222,17 @@ mission({
   brief: (f) => (C6.ally(f)
     ? 'Detective Varga. We have not met, and I would like to keep it that way until this is done. I am going to walk across that yard to the bunker door with a warrant in my hand, in plain sight, because that is how it has to be done. ' + (f.sparedReyes && f.savedBrandt ? 'Reyes and Brandt are walking with me. They insisted.' : f.sparedReyes ? 'Tomas Reyes is walking with me. He insisted.' : 'Nadia Brandt is walking with me. She says somebody has to see it.') + ' Aurel has four men left who will try to stop us. They will stand up one at a time, near and far. I will not run and I will not look up. That part is yours.'
     : 'Varga is going in, Kestrel. Alone, on foot, across the open yard, with a warrant in her hand. She does not know you are up here, and she would arrest you if she did. Nobody is left alive who could tell her otherwise. Aurel has four men who will try to stop her. They will stand up one at a time, near and far, and each needs a few seconds to aim. She will not run. Do not let one of them finish. I cannot see the towers from down here, so use your own eyes.'),
-  intel: (f) => ['Four gunmen in RED hats will stand up with rifles, one after another, between 830 and 1,110 m.', 'Each needs ten seconds or so to aim. The clock shows the one closest to firing.', 'Every range needs its own hold. Read HOLD again for each man.', 'The helicopter warming up on the pad drowns out any rifle.', C6.ally(f) ? 'Varga\'s people will call out where each gunman is.' : 'Nobody will call them out for you. Look high: roofs and towers.'],
+  intel: (f) => ['Four gunmen in RED hats will stand up with rifles, one after another, between 830 and 1,110 m.', 'Each needs ten seconds or so to aim. The clock shows the one closest to firing.', 'Every range needs its own hold. Read HOLD again for each man.', 'The helicopter warming up on the pad drowns out any rifle.', 'A fifth man, in the right-hand tower, is after YOU. His scope glints while it points at your hill.', C6.ally(f) ? 'Varga\'s people will call out where each gunman is.' : 'Nobody will call them out for you. Look high: roofs and towers.'],
   guide: [
     'You need a rifle that reaches 1,000 m. Keep Varga (and anyone with her) alive until she reaches the bunker door, and note that the helicopter drowns out every shot.',
     'Four gunmen in red hats kneel up one at a time with rifles, and the clock shows the one closest to firing. Each is at a different range, so read HOLD again on each man.',
     'First: on the roof of the checkpoint down by the road, about 6 seconds in (about 830 m, HOLD about 6.9 up, 1.3 left).',
-    'Second: in the tower on the left, about 24 seconds in (about 1,000 m, HOLD about 9.0 up, 1.6 left).',
+    'At about 18 seconds a marksman comes up in the right-hand tower (about 1,000 m, HOLD about 9.0 up, 1.6 left). He is looking for you, not Varga. Shoot him straight away, before his scope lights up.',
+    'Second gunman: in the tower on the left, about 24 seconds in (about 1,000 m, HOLD about 9.0 up, 1.6 left).',
     'Then two at once, about 37 seconds in. Shoot the one on the low bunker roof by the tanks first, because he is quicker (HOLD about 9.6 up, 1.9 left), then the far tower at the back (HOLD about 10.5 up, 2.0 left).',
     'The wind blows left to right, so always aim left. If your scope has a zero dial (the ZERO box with + and -), you can set it to each man\'s range and aim dead on for height.',
   ],
-  wind: { v: 5, gust: 1 }, par: 5,
+  wind: { v: 5, gust: 1 }, par: 6,
   rules: { protect: ['varga', 'reyes', 'brandt'], until: 'inside', done: (sim) => !sim.actors.some((a) => !a.dead && a.threat) },
   vantages: [{ name: 'The cairn', desc: '1,000 m. A pile of stones on the bare shoulder of the hill, looking down into the yard.', eye: [0, 145, 0] }],
   look: [-52, 5],
@@ -259,6 +266,10 @@ mission({
     return [
       { at: 0.2, every: 6, do(sim) { if (!sim.winAt) sim.cover(6.6, 'helicopter'); } },
       { at: 6, do(sim) { gun('g1', H.post.on(-21.2), 'varga', 12, 1)(sim); call(sim, 'Behind us! On the roof of the checkpoint, down on the road!', 'Gun! Close to you, low, somewhere near the road.'); } },
+      // the one who is not interested in her: he looks for the player (src/30b_danger.js)
+      { at: 18, do(sim) { if (sim.winAt || sim.failInfo) return; sim.addActor(Object.assign(H.towerE.at(0.1), { id: 'eye', role: 'guard', face: -1, anim: 'guard', look: C6.red({ gun: 'rifle', h: 1.08 }), routine: [['wait', 999, 'guard', -1]],
+        hunter: { away: 6, at: 3.5, phase: -18, failText: 'The man in the right-hand tower was never aiming at Varga. He found you, and after that there was nobody on the hill to help her.' } }));
+        sim.msg('Pip', 'Right-hand tower, a new one. He is not aiming at her, Kestrel. He is looking for you.'); } },
       { at: 23.5, do(sim) { gun('g2', H.towerW.at(0.7), v2, 11, 1)(sim); call(sim, 'The tower on the left, right behind us!', 'Another one. High, on the left.'); } },
       { at: 36, do(sim) { gun('g3', H.towerR.at(-0.4), 'varga', 15, 1)(sim); } },
       { at: 36.6, do(sim) { gun('g4', H.b2.on(22), v4, 9.5, -1)(sim); call(sim, 'Two! Far tower at the back, and one on the low bunker roof by the tanks. The roof man is quicker!', 'Two at once, far side. One of them will be ready before the other.'); } },
@@ -266,12 +277,13 @@ mission({
       onEv('inside', (sim) => sim.msg(who ? 'Varga' : 'Pip', who ? 'We are at the door. Whoever you are: thank you.' : 'She is at the door. She thinks she was lucky four times.')),
     ];
   },
-  challenge: { id: 'four', text: 'All four gunmen with four rounds', test: (sim) => sim.stats.shots === 4 && ['g1', 'g2', 'g3', 'g4'].every((id) => sim.kills.some((k) => k.id === id)) },
+  challenge: { id: 'four', text: 'All four gunmen with four rounds, and leave the marksman be', test: (sim) => sim.stats.shots === 4 && ['g1', 'g2', 'g3', 'g4'].every((id) => sim.kills.some((k) => k.id === id)) },
   after: (f) => (C6.ally(f) ? 'Varga is inside with her warrant. She asked who was on the hill. Nobody told her.' : 'She is inside. She thinks she got lucky four times in a row. Let her think it.'),
   solve(H, st) {
     const up = (id) => (s) => !!s.byId[id] && (!!s.byId[id].threat || s.byId[id].dead) && C6.ready(s);
     const one = (id) => [['until', up(id), 60]].concat(C6.shot(id), C6.again(id));
-    return one('g1').concat(one('g2'), [['fn', (s) => { if (s.sh.ammo < 3 && s.st.mag > 1) s.reload(); }]], one('g4'), one('g3'));
+    const eye = [['until', (s) => !!s.byId.eye && C6.ready(s), 60]].concat(C6.shot('eye'), C6.again('eye'));
+    return one('g1').concat(eye, one('g2'), [['fn', (s) => { if (s.sh.ammo < 3 && s.st.mag > 1) s.reload(); }]], one('g4'), one('g3'));
   },
   testFlags: [{}, { sparedReyes: true }, { savedBrandt: true }, { sparedReyes: true, savedBrandt: true }],
   reward: { cr: 6200, xp: 1160 },

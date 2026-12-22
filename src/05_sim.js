@@ -32,7 +32,7 @@ function Sim(M, st, vantageIdx, opts) {
   sim.emitted = {}; sim.msgs = [];
   sim.alarmT = null; sim.coverUntil = -1; sim.coverName = '';
   // heard: how many times anybody heard one of your shots (a bang, or a crack before the job was done)
-  sim.stats = { shots: 0, hits: 0, heads: 0, misses: 0, panics: 0, breathUsed: false, longest: 0, accident: 0, wounded: 0, glass: 0, objects: 0, duck: false, collateral: 0, firstShotT: null, maxLead: 0, heard: 0, heardLate: 0 };
+  sim.stats = { shots: 0, hits: 0, heads: 0, misses: 0, panics: 0, breathUsed: false, longest: 0, accident: 0, wounded: 0, glass: 0, objects: 0, duck: false, collateral: 0, firstShotT: null, maxLead: 0, heard: 0, heardLate: 0, grazed: 0 };
   sim.failInfo = null; sim.winAt = null; sim.endAt = null;
   sim.seenBy = null; // the first person (or camera) who gave the game away: see Sim.giveaway
 
@@ -83,6 +83,7 @@ Sim.prototype.addActor = function (d) {
   a.idle = a.anim; a.animCur = a.anim; a.animFrom = null; a.animAt = -9; a.faceS = a.face;
   a.routine = (d.routine || []).slice();
   sim.actors.push(a); sim.byId[a.id] = a;
+  if (d.hunter) sim.addHunter(a, d.hunter); // a marksman who looks for you (src/30b_danger.js)
   return a;
 };
 Sim.prototype.addVehicle = function (d) {
@@ -1106,6 +1107,7 @@ Sim.prototype.step = function (dt) {
     if (go) { if (tr.every) { tr.at = sim.t + tr.every; } else tr.done = true; tr.do(sim, sim.A); }
   }
   if (sim.M.tick) sim.M.tick(sim, sim.A, dt);
+  if (sim.hunters) sim.stepHunters(dt);
   sim.judge();
 };
 
@@ -1131,7 +1133,7 @@ Sim.prototype.judge = function () {
 };
 Sim.prototype.summarise = function (win) {
   const sim = this, M = sim.M;
-  const clean = sim.alarmT === null && sim.stats.panics === 0;
+  const clean = sim.alarmT === null && sim.stats.panics === 0 && !sim.stats.grazed;
   const par = (typeof M.par === 'function' ? M.par(sim.flags) : M.par) || Math.max(1, sim.rules.kill.length + sim.rules.destroy.length);
   const precise = sim.stats.shots <= par;
   const res = { win, fail: sim.failInfo, clean, precise, par, shots: sim.stats.shots, time: sim.t, stats: sim.stats, kills: sim.kills, stars: win ? 1 + (clean ? 1 : 0) + (precise ? 1 : 0) : 0, vantage: sim.vi, alarmBy: sim.alarmBy };
