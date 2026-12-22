@@ -131,6 +131,7 @@ function alpTurf(S, P, q) {
     const s = env.s, vx0 = Math.max(x0, env.x0), vx1 = Math.min(x1, env.x1); if (vx1 <= vx0) return;
     if (DR.stripes && s > 0.6) { // mown in broad stripes, each with a row of cut grass along it
       const n = 7;
+      const vx0 = env.x0, vx1 = env.x1;   // (right across: stopping at the edge of the turf left a seam)
       for (let i = 0; i < n; i++) { const ya = top + (dep - top) * i / n, yb = top + (dep - top) * (i + 1) / n; ctx.fillStyle = i % 2 ? stripeA : stripeB; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(vx0, yAt(vx0) - ya); for (let x = vx0; x <= vx1 + 8; x += 8) ctx.lineTo(Math.min(x, vx1), yAt(Math.min(x, vx1)) - ya - Math.sin(x * 0.05 + i) * 0.12); for (let x = vx1; x >= vx0 - 8; x -= 8) ctx.lineTo(Math.max(x, vx0), yAt(Math.max(x, vx0)) - yb - Math.sin(x * 0.05 + i + 1) * 0.12); ctx.closePath(); ctx.fill(); }
       ctx.globalAlpha = 1;
       if (s > 2) { ctx.strokeStyle = rowC; ctx.globalAlpha = 0.55; ctx.lineWidth = Math.max(0.06, env.px * 1.2); ctx.beginPath(); for (let i = 1; i < n; i += 2) { const yy = top + (dep - top) * (i + 0.5) / n; ctx.moveTo(vx0, yAt(vx0) - yy); for (let x = vx0; x <= vx1; x += 3) ctx.lineTo(x, yAt(x) - yy + Math.sin(x * 0.37 + i) * 0.05); } ctx.stroke(); ctx.globalAlpha = 1; }
@@ -513,8 +514,11 @@ K.forestHill = function (S, z, o) {
     // detail by size on screen; deep in the haze only the shapes are worth drawing, and in flat snow light there is no sunny side
     const pxh = env.s * th, tier = Math.min(pxh < 6 ? 0 : pxh < 26 ? 1 : pxh < 160 ? 2 : 3, hazy ? 1 : 3), nT = tier === 3 ? 6 : tier === 2 ? 4 : 3, fb = tier >= 2 ? 0.07 : 0, sunny = tier >= 2 && !snowy && (o.meadow || P.haze < 0.34);
     const swing = o.sway && tier >= 1, lean = dir * a * 0.05, osc = 0.006 + 0.024 * a, wt = env.t * (1.1 + a * 2.4), xe = env.x1 + th;
+    const vis = env._vis || (env._vis = []), cut = Math.max(env.y0, kxNextGround(S, P, kxSee(env, P)));   // trees off the picture, or wholly behind the next ground, are left out
     for (let r = 0; r < TR.length; r++) {
-      const arr = TR[r], ia = vlyFrom(arr, env.x0 - th); if (ia >= arr.length || arr[ia][0] >= xe) continue;
+      const all = TR[r], arr = vis, ia = 0; vis.length = 0;
+      for (let i = vlyFrom(all, env.x0 - th); i < all.length && all[i][0] < xe; i++) { const t = all[i]; if (t[1] + t[2] * 1.1 > cut && t[1] - t[2] * 0.1 < env.y1) vis.push(t); }
+      if (!vis.length) continue;
       if (tier >= 2 && (o.meadow || r === TR.length - 1)) { ctx.fillStyle = trunkC; ctx.beginPath(); for (let i = ia; i < arr.length && arr[i][0] < xe; i++) { const t = arr[i]; ctx.rect(t[0] - t[2] * 0.016, t[1] - t[2] * 0.02, t[2] * 0.032, t[2] * 0.2); } ctx.fill(); }
       for (let pass = 0; pass < (accent && tier >= 2 ? 2 : 1); pass++) {
         let n = 0; ctx.fillStyle = pass ? accC : cols[r]; ctx.beginPath();
@@ -547,6 +551,7 @@ K.forestHill = function (S, z, o) {
       if (n) ctx.fill();
     }
   } });
+  if (o.meadow && x0 <= -600 && x1 >= 600) P._floor = top - amp * 1.15 - 0.5;   // solid grass from here down: nothing behind it need be painted lower (see kxNextGround)
   if (o.ground !== false) { P.groundY = top - amp; P.groundMat = o.mat || S.groundMat; P.groundFn = P.heightAt; }
   return P;
 };

@@ -227,7 +227,7 @@ function kxFall(q) { return q >= 1 ? 0 : 1 - smooth(1.3 * q - 0.3); }
 // line is painted over by it, so it need not be painted twice.
 function kxNextGround(S, P, e) {
   if (P._next === undefined) { P._next = null; for (let i = 0; i < S.planes.length; i++) { const q = S.planes[i]; if (q.z < P.z - 0.5 && q._floor !== undefined && (!P._next || q.z > P._next.z)) P._next = q; } }
-  const q = P._next; return q && q.z - e.ez > 6 ? kxOnY(e, P, q._floor, q.z) : -1e9;
+  const q = P._next; return e.ok && q && q.z - e.ez > 6 ? kxOnY(e, P, q._floor, q.z) : -1e9;
 }
 // The pool a lamp throws on the ground: a round patch with the lamp falloff.
 function kxPool(col) {

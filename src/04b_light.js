@@ -66,7 +66,7 @@ function kxCastAlpha(S) { return (S.time === 'day' ? 0.26 : S.time === 'snow' ? 
 
 // ---- cloud shadow ----------------------------------------------------------------------------
 // On a day of broken cloud, broad soft shadows slide over open ground with the wind. Each is
-// three flat ovals inside each other: soft enough at that size, and far cheaper than a blur.
+// two flat ovals inside each other: soft enough at that size, and far cheaper than a blur.
 function kxCloudShade(S, P, o) {
   const heaps = S.look && S.look.sky && S.look.sky.heaps !== undefined ? S.look.sky.heaps : 0.6;
   if (S.pal.dark > 0.3 || S.weather !== 'clear' || heaps < 0.2) return null;
@@ -77,14 +77,14 @@ function kxCloudShade(S, P, o) {
     if (yTop <= env.y0 || yTop - yLow < env.px * 6) return;
     const off = env.t * sp * (env.wind < 0 ? -1 : 1), ga = ctx.globalAlpha, hh = Math.min(dep, yTop - yLow);
     ctx.fillStyle = col; ctx.save(); ctx.beginPath(); ctx.rect(env.x0, yTop - dep * 1.3, env.x1 - env.x0, dep * 1.3); ctx.clip();
-    for (let r = 0; r < 3; r++) {
+    for (let r = 0; r < 2; r++) {
       ctx.beginPath(); let any = false;
       for (let i = 0; i < L.length; i++) {
-        const c = L[i], x = ((((c[0] + off * c[3]) % span) + span) % span) - span / 2, k = 1 - r * 0.2, rx = c[2] * k, y = yTop - c[1] * hh, ry = Math.max(0.6, rx * 0.075) * (1 + c[1]);
+        const c = L[i], x = ((((c[0] + off * c[3]) % span) + span) % span) - span / 2, k = 1 - r * 0.22, rx = c[2] * k, y = yTop - c[1] * hh, ry = Math.max(0.6, rx * 0.075) * (1 + c[1]);
         if (x + rx < env.x0 || x - rx > env.x1) continue; any = true;
         ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.moveTo(x + rx * 1.15, y - ry * 0.45); ctx.ellipse(x + rx * 0.5, y - ry * 0.45, rx * 0.65, ry * 0.7, 0, 0, TAU);
       }
-      if (any) { ctx.globalAlpha = ga * 0.055; ctx.fill(); }
+      if (any) { ctx.globalAlpha = ga * 0.075; ctx.fill(); }
     }
     ctx.restore(); ctx.globalAlpha = ga;
   };
@@ -145,7 +145,7 @@ function kxGrainFit(ctx, kind, N, M) {
 // path: true fills the path that is current instead of the rectangle.
 function kxGrain(ctx, env, kind, x, y, w, h, a, sq) {
   const m = kxM(ctx); if (m.b || m.c) return;
-  let want = KX_GRAIN[kind] * Math.abs(m.a); const fade = clamp((want - 70) / 90, 0, 1) * a; if (fade < 0.04) return;
+  let want = KX_GRAIN[kind] * Math.abs(m.a); const fade = clamp((want - 80) / 80, 0, 1) * a; if (fade < 0.2) return;   // (too fine to see is not worth painting)
   const x0 = Math.max(x, env.x0), x1 = Math.min(x + w, env.x1), y0 = Math.max(y, env.y0), y1 = Math.min(y + h, env.y1); if (x1 <= x0 || y1 <= y0) return;
   while (want > 960) want /= 2;
   const N = Math.round(Math.pow(1.04, Math.round(Math.log(want) / Math.log(1.04)))), M = Math.max(16, Math.round(N * (sq || 1)));
@@ -171,7 +171,7 @@ function kxSunWall(S, P, B, o) {
   P.add({ x0: x, x1: x + w, layer: 0, draw(ctx, env) {
     const s = env.s, px = env.px; if (s < 0.8) return;
     const a = x, b = x + w;
-    ctx.fillStyle = warm; ctx.fillRect(Math.max(a, env.x0), Math.max(base, env.y0), Math.min(b, env.x1) - Math.max(a, env.x0), Math.min(base + H, env.y1) - Math.max(base, env.y0));
+    if (low) { ctx.fillStyle = warm; ctx.fillRect(Math.max(a, env.x0), Math.max(base, env.y0), Math.min(b, env.x1) - Math.max(a, env.x0), Math.min(base + H, env.y1) - Math.max(base, env.y0)); }
     ctx.fillStyle = cool; ctx.beginPath(); roof(ctx, a, b);
     if (s > 3.5 && !(o && o.style === 'glass')) {
       const hh = low ? 0.34 : 0.7, dx = sd * (low ? 0.4 : 0.22), ry = B.roofY - 0.14; // the cornice
