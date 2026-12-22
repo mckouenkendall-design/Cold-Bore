@@ -125,13 +125,14 @@ function kcHitList(ctx, K, V) {
 }
 // As the body falls: the stamp for what the shot was, knocked onto the picture, and up to two more below it.
 function kcStampDraw(ctx, K, V) {
-  const st = K.stamps; if (!st || !st.length || K.holdT0 === null || K.take) return;
+  const st = K.stamps; if (!st || !st.length || (K.g3 ? K.exitT === undefined && K.stopT === undefined : K.holdT0 === null) || K.take) return;
   // it lands as the body does (but not in the first moment of the fall), or a little later if the
   // body never quite goes down; once it is there it stays put
   if (K.stampT0 === undefined) {
     // (the short cut is over too soon to wait for the landing)
+    if (K.g3) { if (K.T >= (K.exitT || K.stopT) + (K.short ? 0.1 : 0.32)) K.stampT0 = K.T; else return; }
     const a0 = K.holdT0 + 0.75;
-    if (K.short ? K.T >= K.holdT0 + 0.4 : K.landT !== undefined ? K.T >= Math.max(a0, K.landT + 0.05) : K.T >= K.holdT0 + 1.6) K.stampT0 = K.T; else return;
+    if (K.g3) { /* already placed */ } else if (K.short ? K.T >= K.holdT0 + 0.4 : K.landT !== undefined ? K.T >= Math.max(a0, K.landT + 0.05) : K.T >= K.holdT0 + 1.6) K.stampT0 = K.T; else return;
   }
   const age = K.T - K.stampT0;
   const W = V.W, H = V.H, G = CB.Game || {}, sf = G.safe || {}, lb = kcBars(W, H);

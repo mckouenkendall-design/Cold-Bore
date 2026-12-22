@@ -62,6 +62,7 @@ function kcPickRecipe(K) {
 }
 // Where shot `name` puts the camera, t seconds into it, as orbit settings round a point.
 function kcShotOrbit(K, V, name, t, o) {
+  if (K.g3) return kc3Orbit(K, V, o);
   const pl = K.plan, d = K.dir, H = pl.H, rec = K.rec, W = V.W, Hh = V.H, fb = 0.55 * Math.max(W, Hh) * kcTune.lensX, short = K.short ? 1.6 : 1;
   const head = pl.part === 'head', szK = head ? 0.7 : 1;
   let p, side = K.side, s, size;
@@ -138,6 +139,7 @@ const kcWhipK = (u) => { const s = smooth(u); return s * s * (3 - 2 * s); };
 // The swing: from where the chase camera ended, round to the first shot. On the way it frames the
 // whole body for a moment, then pushes in.
 function kcSwingPose(K, V, P) {
+  if (K.g3) return kc3Arc(K, V, P);
   const sw = K.sw, W = V.W, H = V.H, u = clamp((K.T - K.Tb) / K.tn.swing, 0, 1), e = smooth(u);
   kcShotOrbit(K, V, 'entry', 0, kcO2);
   const k1 = smooth(u * 1.25), push = smooth((u - 0.42) / 0.58), f = lerp(sw.f, kcO2.f, e), Rfull = f / Math.min(W / 1.5, (H * 0.85) / 1.62);
@@ -198,11 +200,11 @@ function kcDirect(K, V) {
   let P;
   K.orbNow = null;
   // the steady film cuts straight from the chase to its one view: no swing round the body
-  if (T < K.Tc && !K.take && !(K.rec && K.rec.steady)) P = kcSwingPose(K, V, kcP1);
+  if (T < K.Tc && !K.take && (K.g3 || !(K.rec && K.rec.steady))) P = kcSwingPose(K, V, kcP1);
   else if (T < K.Tc && !K.take) P = kcPoseFromOrbit(K, kcShotOrbit(K, V, 'entry', 0, kcO1), kcP1);
   else P = kcShotPose(K, V, kcP1);
   K.fallK = 0;
-  if ((K.holdT0 !== null && !(K.rec && K.rec.steady)) || K.take) { // (the steady film holds its view to the end; the scope then shows the fall)
+  if ((K.holdT0 !== null && !K.g3 && !(K.rec && K.rec.steady)) || K.take) { // (the steady film holds its view to the end; the scope then shows the fall)
     const w = K.take ? 1 : smooth((T - K.holdT0) / K.tn.fallIn);
     if (w > 0) {
       kcFallPose(K, V, kcP2);

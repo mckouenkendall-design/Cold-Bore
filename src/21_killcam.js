@@ -262,7 +262,9 @@ KillCam.start = function (o) {
   // the style (see the top of this file): a mission's own single take, or the short cut
   const cs = o.sim.M && o.sim.M.cine, style = typeof cs === 'string' ? cs : cs && cs.style;
   K.take = style === 'take'; K.short = !K.take && (o.cut || KillCam.cut) === 'short';
-  K.tn = K.short ? kcShortTune : kcTune;
+  // the 3D film (src/21f_kc3d.js) wherever the phone can do it; the drawn one otherwise
+  K.g3 = !K.take && !KillCam.testRecipe && !KillCam.flat && kc3Ready(); K.O = null; K.pano0 = K.pano1 = false; K.rfKind = null; K.recoil = 0; K.tip0 = 0; K.tip3 = null; K.age3 = null; K.cut3 = null; K.hat3 = null; K.fall3 = null; K.dev3 = null; K.yawL = undefined; K.skull3 = null; K.glass3 = 0; K.back3 = 0;
+  K.tn = K.g3 ? (K.short ? kc3Short : h.part === 'head' ? kc3Tune : kc3Torso) : K.short ? kcShortTune : kcTune;
   // the round's direction and speed as it arrives
   let v = Math.hypot(h.vx || 0, h.vy || 0, h.vz || 0);
   if (!(v > 20) || !(h.vz > 10)) { K.dir = [0, 0, 1]; v = v > 20 ? v : 600; } else K.dir = [h.vx / v, h.vy / v, h.vz / v];
@@ -274,7 +276,7 @@ KillCam.start = function (o) {
   path.push([o.tHit, h.x, h.y, h.z]);
   K.path = path; K.pi = 1;
   K.dist = Math.max(1, h.z - path[0][3]);
-  const steadyCut = !K.take && (!KillCam.testRecipe || KillCam.testRecipe === 'steady'); // (the steady view is about a metre wide, so after the cut the round starts just outside it)
+  const steadyCut = !K.take && !K.g3 && (!KillCam.testRecipe || KillCam.testRecipe === 'steady'); // (the steady view is about a metre wide, so after the cut the round starts just outside it)
   K.dS = Math.min(kcTune.swingFrom, K.dist * 0.3);       // how far out the camera lets go of the round
   K.dSw = steadyCut ? Math.min(0.7, K.dS) : K.dS;         // and where the round is when the film picks it up again after the cut
   K.zA = path[0][3] + Math.min(1.3, K.dist * 0.08);      // where the chase picks the round up
@@ -460,11 +462,12 @@ function kcAdvance(K, o, dt) {
       if (K.hitT !== null && !K.snd.fall && a && a.dead && isFinite(a.deathAtT)) { const L = rdLanded(a, K.ret - a.deathAtT); if (L) { K.snd.fall = 1; K.landT = T; kcSay(K, 'fall', { mat: L.mat, speed: L.v }); } }
       // The hold: the world speeds up toward real time so the fall is seen, and the film ends a
       // moment after the body is down (or after a few seconds at most).
-      if (K.holdT0 !== null && K.outT0 === null && K.rec && K.rec.steady && T - K.holdT0 > 0.4) K.outT0 = T; // the steady film ends on the X-ray; the scope shows the fall
-      if (K.holdT0 !== null && K.outT0 === null) { const ht = T - K.holdT0; if ((K.landT !== undefined && T - K.landT > 0.5 && ht > K.tn.hold) || ht > K.tn.holdMax) K.outT0 = T; }
+      if (K.holdT0 !== null && K.outT0 === null && K.rec && K.rec.steady && !K.g3 && T - K.holdT0 > 0.4) K.outT0 = T; // the steady film ends on the X-ray; the scope shows the fall
+      if (K.g3 && K.holdT0 !== null && K.outT0 === null && T - K.holdT0 > (K.short ? 0.35 : 0.9)) K.outT0 = T; // (the 3D film ends on the X-ray too)
+      if (K.holdT0 !== null && K.outT0 === null && !K.g3) { const ht = T - K.holdT0; if ((K.landT !== undefined && T - K.landT > 0.5 && ht > K.tn.hold) || ht > K.tn.holdMax) K.outT0 = T; }
       if (K.outT0 !== null && T - K.outT0 > K.tn.out) { K.done = true; kcSayEnd(K); try { o.view.blackout = Math.max(o.view.blackout || 0, 0.8); } catch (e) { /* the scope picture is not ours to break */ } }
       wr = K.holdT0 === null ? (frozen ? 0 : K.tn.creep) : lerp(0.06, 0.55, smooth((T - K.holdT0 - 0.1) / 0.9));
-      if (K.outT0 !== null) wr = Math.max(0.3, wr);
+      if (K.g3 && K.holdT0 !== null) wr = K.outT0 === null ? 0.03 : 0.12; else if (K.outT0 !== null) wr = Math.max(0.3, wr);
       K.ret += dt * wr;
     }
     // things on the round's line break as its tip reaches them (cover before it reaches the body)
@@ -486,6 +489,7 @@ function kcAdvance(K, o, dt) {
   K.wr = K.T <= dt + 1e-9 ? wr : K.wr + (wr - K.wr) * Math.min(1, dt * 18);
   K.rate = clamp(K.wr, kcTune.rateMin, 1);
   K.simDt = Math.max(0, K.ret - K.prevRet);
+  if (K.g3) kc3Step(K, dt);
   return K.ret;
 }
 // the speed the round is shown at as the swing begins (metres per second), so the flight can land on it
@@ -514,7 +518,7 @@ function kcBeginSwing(K, o) {
     const hd = fig.hd, hr = fig.hr, rx = lx - hd.o[0], ry = ly - hd.o[1];
     let u0 = rx * hd.U[0] + ry * hd.U[1], c0 = rx * hd.F[0] + ry * hd.F[1];
     const ss = sc * kcSkK; // the skull's own size (see src/21b_kcxray.js)
-    if (u0 > -0.035 * sc) u0 = u0 * 0.7 + 0.04 * ss; // the round head's middle is the brain's middle, not the eyes
+    if (u0 > -0.035 * sc) u0 = K.g3 ? u0 * 0.5 + 0.062 * ss : u0 * 0.7 + 0.04 * ss; // the round head's middle is the brain's middle, not the eyes
     if (u0 > -0.035 * sc) { const eu = (u0 - kcSkC[1] * ss) / (0.088 * ss), ef = (c0 - kcSkC[2] * ss) / (0.104 * ss), er = Math.hypot(eu, ef); if (er > 1) { u0 = (kcSkC[1] + (eu / er) * 0.088) * ss; c0 = (kcSkC[2] + (ef / er) * 0.104) * ss; } }
     else { u0 = clamp(u0, -0.105 * sc, -0.035 * sc); c0 = clamp(c0, -0.02 * sc, 0.085 * sc); }
     pl.u0 = u0; pl.c0 = c0; pl.H = [hd.o[0] + hd.U[0] * u0 + hd.F[0] * c0, hd.o[1] + hd.U[1] * u0 + hd.F[1] * c0, 0];
@@ -835,6 +839,7 @@ KillCam.draw = function (dt) {
   try {
     if (K.skipped || K.err) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,246,224,0.55)'; ctx.fillRect(0, 0, W, H); }
     else if (K.take) kcDrawTake(K, V, ctx, dt || 0);
+    else if (K.g3) { try { kc3Draw(K, V, ctx, dt || 0); } catch (e) { K.g3 = false; KC3.state = -1; KC3.err = String((e && e.stack) || e); if (window.console && console.error) console.error(e); kcDrawFlatStage(K, V, ctx, dt || 0); } }
     else if (K.stage === 0) kcDrawBeat(K, V, ctx);
     else if (K.stage === 1) kcDrawFlight(K, V, ctx, dt || 0);
     else kcDrawXray(K, V, ctx, dt || 0);
@@ -844,6 +849,7 @@ KillCam.draw = function (dt) {
   try { kcOverlay(K, V, ctx); } catch (e) { /* the frame is already drawn */ }
   ctx.globalAlpha = 1;
 };
+function kcDrawFlatStage(K, V, ctx, dt) { ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); if (K.stage === 0) kcDrawBeat(K, V, ctx); else if (K.stage === 1) kcDrawFlight(K, V, ctx, dt); else kcDrawXray(K, V, ctx, dt); }
 const kcPal = (o) => { const p = o && o.sim && o.sim.S && o.sim.S.pal; return p && p.skyTop && p.skyBot && p.ink ? p : kcPalDefault; };
 const kcBars = (W, H) => Math.round(H * (W >= H ? 0.075 : 0.065)); // height of the black bars top and bottom
 
@@ -852,10 +858,10 @@ function kcOverlay(K, V, ctx) {
   const W = V.W, H = V.H, T = K.T, lb = kcBars(W, H) * smooth(T / 0.25);
   // the whip from the rifle to the flight: a pale smear that clears
   const wf = T >= K.Ta ? 1 - (T - K.Ta) / 0.24 : (T - (K.Ta - 0.1)) / 0.1;
-  if (wf > 0 && wf <= 1 && !K.skipped) { ctx.fillStyle = 'rgba(255,244,222,' + (0.6 * wf * wf).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
-  const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.56);
+  if (wf > 0 && wf <= 1 && !K.skipped && !K.g3) { ctx.fillStyle = 'rgba(255,244,222,' + (0.6 * wf * wf).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+  if (!K.g3 || K.skipped) { const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) * 0.56);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.62)');
-  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
   // drops on the lens (they are wiped away as the camera draws back to watch the body fall)
   const lensA = K.holdT0 !== null ? 1 - smooth((T - K.holdT0 - 0.5) / 0.6) : 1;
   for (let i = 0; i < K.lens.length && lensA > 0.01; i++) {
@@ -1082,13 +1088,13 @@ function kcDrawXray(K, V, ctx, dt) {
   const o = K.o, W = V.W, H = V.H, T = K.T, pl = K.plan, pal = kcPal(o), d = K.dir;
   const fig = kcBuildFig(K);
   // the middle of the body, for the fall's camera to follow (a little below, so the floor shows)
-  { const P = fig.P, hd = K.plan && K.plan.part === 'head' && P.head, fx = hd ? P.head[0] : (P.hip[0] + P.neck[0]) / 2, fy = hd ? Math.max(0.3, P.head[1]) : Math.max(0.35, (P.hip[1] + P.neck[1]) / 2 - 0.15), fz = hd ? P.head[2] : (P.hip[2] + P.neck[2]) / 2; /* a head shot follows the head */ if (!K.follow) { K.follow = [fx, fy, fz]; K.follow0 = [fx, fy, fz]; } else { const k = Math.min(1, (dt || 0) * (K.rec && K.rec.steady ? 10 : 3)); K.follow[0] += (fx - K.follow[0]) * k; K.follow[1] += (fy - K.follow[1]) * k; K.follow[2] += (fz - K.follow[2]) * k; } }
+  { const P = fig.P, hd = K.plan && K.plan.part === 'head' && P.head, fx = hd ? P.head[0] : (P.hip[0] + P.neck[0]) / 2, fy = hd ? Math.max(0.3, P.head[1]) : Math.max(0.35, (P.hip[1] + P.neck[1]) / 2 - 0.15), fz = hd ? P.head[2] : (P.hip[2] + P.neck[2]) / 2; /* a head shot follows the head */ if (!K.follow) { K.follow = [fx, fy, fz]; K.follow0 = [fx, fy, fz]; } else { const k = Math.min(1, (dt || 0) * (K.rec && K.rec.steady && !K.g3 ? 10 : 3)); K.follow[0] += (fx - K.follow[0]) * k; K.follow[1] += (fy - K.follow[1]) * k; K.follow[2] += (fz - K.follow[2]) * k; } }
   const c = kcDirect(K, V);
-  const stdy = !!(K.rec && K.rec.steady); // the steady film cuts from the chase straight to the backdrop and the solid body (the flat scene cannot be drawn from the side)
+  const stdy = !!(K.rec && K.rec.steady && !K.g3); // the steady film cuts from the chase straight to the backdrop and the solid body (the flat scene cannot be drawn from the side)
   const u = clamp((T - K.Tb) / K.tn.swing, 0, 1), figA = stdy ? 1 : smooth((u - 0.01) / 0.11);
   if (!K.bg && (u >= 0.5 || stdy)) kcBgRender(K, V); // the backdrop, drawn once
   // how far the real scene has come back as the body falls
-  const back = K.holdT0 !== null && !(K.rec && K.rec.steady) ? smooth((T - K.holdT0 - K.tn.fallIn * 0.35) / (K.tn.fallIn * 0.6)) : 0;
+  const back = K.holdT0 !== null && !(K.rec && K.rec.steady && !K.g3) ? smooth((T - K.holdT0 - K.tn.fallIn * 0.35) / (K.tn.fallIn * 0.6)) : 0;
   const bgA = (K.bg ? (stdy ? 1 : smooth((u - 0.5) / 0.45)) : 0) * (1 - back), xa = 1 - back;
   if (bgA < 0.999) {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
@@ -1172,7 +1178,7 @@ function kcBuildFig(K) {
   }
   // The steady film: the hit can spin the body round on the spot, which reads as the camera jumping
   // about. Take that turn out (the body still jerks, folds and falls; it just keeps facing one way).
-  if (K.rec && K.rec.steady && P.shL && P.shR) {
+  if (K.rec && K.rec.steady && !K.g3 && P.shL && P.shR) {
     const yaw = Math.atan2(P.shR[2] - P.shL[2], P.shR[0] - P.shL[0]);
     if (K.yaw0 === null || K.yaw0 === undefined) K.yaw0 = yaw;
     let dy = yaw - K.yaw0; while (dy > Math.PI) dy -= TAU; while (dy < -Math.PI) dy += TAU;
@@ -1186,7 +1192,7 @@ function kcBuildFig(K) {
   // The steady film: the skull and the ribcage keep the way they faced at the start; the hit still
   // knocks them back and the limbs still fly, but nothing turns round in front of the locked camera
   // (a head swinging to a side view in a third of a second reads as the camera lurching)
-  if (K.rec && K.rec.steady) {
+  if (K.rec && K.rec.steady && !K.g3) {
     if (!K.ax0) K.ax0 = { tU: tor.U.slice(), tS: tor.S.slice(), tF: tor.F.slice(), hU: hd.U.slice(), hS: hd.S.slice(), hF: hd.F.slice() };
     const A = K.ax0; tor.U = A.tU.slice(); tor.S = A.tS.slice(); tor.F = A.tF.slice(); hd.U = A.hU.slice(); hd.S = A.hS.slice(); hd.F = A.hF.slice();
   }
