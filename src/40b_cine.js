@@ -20,7 +20,7 @@
 //   over(ctx, W, H, t, sim, V)   drawn over the picture, on the screen
 // How long a shot lasts is worked out from its words, so nobody is ever rushed or kept waiting.
 // ---------------------------------------------------------------------------
-const CINE_WORD = 0.27, CINE_GAP = 0.75; // seconds to read a word, and to take a line in
+const CINE_WORD = 0.25, CINE_GAP = 0.65; // seconds to read a word, and to take a line in
 const cineWords = (s) => String(s).split(/\s+/).length;
 // When each line of a shot comes up, and when the shot is over.
 function cineTimes(shot) {

@@ -17,18 +17,18 @@ const PROLOGUE = [
 const CHAPTERS = [
   { n: 1, title: 'Cold Start', place: 'Brickworks, Port Calder',
     intro: ['The Calloways have run these streets for forty years. Every Friday, every shop pays.', 'Marlow has a list. You start at the bottom of it.'],
-    outro: ['Dutch Pell is dead and Brickworks is quiet. Detective Varga has opened a file. She calls you the Brickworks Ghost.', 'The money came in by sea. The docks belong to the old man\'s daughter.'] },
+    outro: ['Dutch Pell is dead and Brickworks is quiet. Detective Varga has a name for you: the Brickworks Ghost.', 'The money came in by sea. The docks belong to the old man\'s daughter.'] },
   { n: 2, title: 'Harbour Lights', place: 'The docks',
     intro: ['Maeve Calloway runs the harbour. The customs clerk is hers. So are the boats that come in dark.', 'There is wind off the water here. It moves the bullet.'],
     outro: ['Maeve is gone. One of her crates had a name on it: AUREL.', 'You asked Marlow about it. She changed the subject. Old August Calloway has run for the mountains.'] },
   { n: 3, title: 'High Country', place: 'The Ashlock mountains',
-    intro: ['August Calloway has a lodge, a private road and nothing left to lose.', 'The shots are long up here. A bullet falls a long way before it lands. Learn the marks on the glass.'],
+    intro: ['August Calloway has a lodge, a private road and nothing left to lose.', 'The shots are long up here. A bullet falls a long way before it lands.'],
     outro: ['The Calloways are finished. Pip found a page from the old man\'s accounts.', 'Somebody paid the Ledger to remove them. The name on the page is Aurel.'] },
   { n: 4, title: 'Glass Towers', place: 'Downtown Port Calder',
     intro: ['The work has moved downtown. Accountants. Engineers. People with lanyards.', 'Marlow calls them Calloway loose ends. Pip has stopped making jokes.'],
     outro: ['The Ledger sent men to kill its own armourer. They missed.', 'The prototype is in the back of her van. You both know who you work against now.'] },
   { n: 5, title: 'Dead Letters', place: 'Rail yard, estate, river',
-    intro: ['No handler. No fee. You write the list now.', 'Caspian Aurel bought this city with other people\'s hands. Two of them were yours.',
+    intro: ['No handler. No fee. You write the list now.', 'Caspian Aurel bought this city with other people\'s hands, yours included.',
       (f) => (f.sparedReyes ? 'Tomas Reyes lived, and he talked. So Detective Varga listens.' : f.savedBrandt ? 'Nadia Brandt lived, and she talked. So Detective Varga listens.' : 'Nobody is left to speak for you. Detective Varga is hunting you too.')],
     outro: ['Aurel is in the air, heading north.', 'The man who covered him shoots a way you know. He used to lie beside you and call the wind. Rook is alive.'] },
   { n: 6, title: 'Harrow Ridge', place: 'The proving ground',
@@ -135,7 +135,7 @@ function epilogue(f) {
     ['savedBrandt', 'Nadia Brandt\'s story ran on a Sunday, across six pages. She marked one line in your copy: "A source who cannot be named declined to fire."',
       'Nadia Brandt\'s notes were still on her wall. Somebody else finished the story. Her name went first.'],
     ['sparedReyes', 'Tomas Reyes went back to the docks. He testified twice. He still waves at empty rooftops, in case.',
-      'There is a small brass plate on the dock gate now, with a docker\'s name on it. You have read it more than once.'],
+      'There is a brass plate on the dock gate now. It has a docker\'s name on it. You have read it more than once.'],
   ];
   const pages = E.map((e) => { const D = DECISIONS.find((k) => k.flag === e[0]); return { flag: e[0], who: D.who, m: D.m, yes: !!f[e[0]], p: f[e[0]] ? e[1] : e[2] }; });
   let title, last;

@@ -358,9 +358,9 @@ body.portrait .brief .split > .side > * { margin-bottom: 0; }
 .film .st-k { margin: 0 0 4px; }
 .story.cine.film .st-in p.st-p { font-size: var(--fs); line-height: 1.38; margin: 5px 0 0; color: #f3eee2; text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 14px rgba(0, 0, 0, .75); }
 .story.cine.film .st-in p.st-k { font-size: 13px; font-family: var(--body); text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
-.film .cl { opacity: 0; transform: translateY(6px); } .film .cl.on { opacity: 1; transform: none; transition: opacity .5s ease-out, transform .5s ease-out; }
+.film .cl { opacity: 0; transform: translateY(-5px); } .film .cl.on { opacity: 1; transform: none; transition: opacity .5s ease-out, transform .5s ease-out; }
 .film .st-in.in h2, .film .st-in.in .st-k, .film .st-in.in .st-face { animation: cnup .6s .25s ease-out both; }
-@keyframes cnup { from { opacity: 0; transform: translateY(8px); } }
+@keyframes cnup { from { opacity: 0; transform: translateY(-7px); } }
 .cn-bar { position: absolute; left: calc(var(--sal) + 28px); bottom: calc(3.5% - 1px + var(--sab) * .1); display: flex; gap: 5px; pointer-events: none; } .cn-bar i { width: 26px; height: 2px; background: rgba(255, 255, 255, .2); overflow: hidden; } .cn-bar b { display: block; height: 100%; background: rgba(255, 255, 255, .75); transform: scaleX(0); transform-origin: 0 50%; }
 .cn-tap { position: absolute; right: calc(var(--sar) + 28px); bottom: calc(1.4% + var(--sab) * .1); font: 500 12px/1.4 var(--body); color: rgba(236, 230, 216, .8); opacity: 0; pointer-events: none; } .waiting .cn-tap { opacity: 1; transition: opacity .4s; }
 .film .st-skip { top: calc(var(--sat) + 7% + 4px); right: calc(var(--sar) + 16px); background: rgba(6, 8, 11, .32); }

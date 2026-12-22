@@ -189,7 +189,7 @@ const FILMS = {
   // ---- chapter 6 ----
   in6: () => [
     { set: 'c6m1', key: 'a', wind: { v: 5, gust: 2 }, cast: (H) => [CN.who(H.front(-14), 'k', CN.with('kestrel', { hat: 'hood', hatCol: '#e2e8ee', coat: '#e2e8ee', bag: 'guitar', bagCol: '#aab4be' }), 1, [['walk', 30, 0.7]])],
-      cam: (H) => ({ z: H.PF, a: [-9, 1.4, 7, 60], b: [-6, 6, 26, 140], up: 4 }) },
+      cam: (H) => ({ z: H.PF, a: [-12.6, 1.2, 6, 60], b: [-8.6, 4.4, 20, 120], up: 4, off: 0.2 }) },
     { look: 'c6m1', key: 'b', set: () => SCN.ridge({ z: 800, eye: [0, 115, 0], seed: 6 }), wind: { v: 5, gust: 2 },
       dress(H) { H.hill = K.hills(H.S, 60, { seed: 4, h: 1.2, base: 108, col: '#eef2f6', rough: 30 }); CN.prone(H, H.hill, 0, H.hill.heightAt(0) - 0.05, { coat: '#dfe5eb', hat: '#eef1f4' }); },
       cam: (H) => ({ z: H.hill, a: [-1.4, H.hill.heightAt(0) + 0.6, 4.2, 24], b: [1.2, H.hill.heightAt(0) + 0.55, 2.9, 18], up: 1 }) },
@@ -198,7 +198,7 @@ const FILMS = {
   // ---- how it all came out: one page for each choice, and each page has two ways to go ----
   arrestedAurel: (yes) => [{ set: 'c6m6', key: 'e1', wind: { v: 5, gust: 2 }, cast: (H) => yes ? [CN.who(H.onPad(46), 'aurel', CN.with('aurel'), -1, [['wait', 0.2, 'hands', -1], ['walk', 40, 0.6], ['wait', 999, 'hands', -1]]), CN.who(H.onPad(48.4), 'varga', CN.with('varga'), -1, [['walk', 42.2, 0.6], ['wait', 999, 'aim', -1]])] : [CN.who(H.onPad(44), 'varga', CN.with('varga'), 1, [['wait', 999, 'stand', 1]])],
     cam: (H) => ({ z: H.PM, a: [46, 2, 9, 60], b: [43, 1.2, 6.4, 50], up: 2 }) }],
-  sparedRook: (yes) => [{ set: 'c6m3', key: 'e2', wind: { v: 4, gust: 2 }, cast: (H) => [yes ? CN.who(H.front(-4), 'rook', CN.with('rook'), 1, [['walk', 40, 0.75]]) : CN.who(H.front(4), 'k', CN.with('kestrel', { gun: 'rifle' }), -1, [['walk', -40, 0.7]])],
+  sparedRook: (yes) => [{ set: 'c6m3', key: 'e2', wind: { v: 4, gust: 2 }, cast: (H) => [yes ? CN.who(H.front(-4), 'rook', CN.with('rook'), 1, [['walk', 40, 0.75]]) : CN.who(H.front(-4), 'k', CN.with('kestrel', { gun: 'rifle' }), 1, [['walk', 40, 0.7]])],
     cam: (H) => ({ z: H.PF, a: [-1, 1.1, 5.6, 50], b: [2, 2.6, 12, 80], up: 3 }) }],
   sparedMarlow: (yes) => [{ set: 'c5m5', key: 'e3', wind: { v: 3, gust: 2 }, cast: (H) => yes ? [CN.who(H.lawn(22), 'marlow', CN.with('marlow'), -1, [['walk', 16.4, 0.7], ['wait', 999, 'hands', -1]]), CN.who(H.lawn(14.6), 'varga', CN.with('varga', { bag: 'umbrella', bagCol: '#1d2026' }), 1, [['wait', 999, 'stand', 1]])] : [],
     cam: (H) => ({ z: H.PG, a: [yes ? 19 : 24, 2, 9, 46], b: [yes ? 16.6 : 27, 1.2, 6, 38], up: 1.6 }) }],
@@ -210,7 +210,7 @@ const FILMS = {
       const u = (env.t % 4) / 0.8; if (u < 1) { ctx.fillStyle = 'rgba(255,255,240,' + (0.7 * Math.sin(u * Math.PI)).toFixed(2) + ')'; ctx.fillRect(-16.62 + u * 0.46, 1.34, 0.08, 0.32); } }); },
     cam: (H) => ({ z: H.PQ, a: [-18, 2.2, 10, 48], b: [-16.6, 1, 5.4, 36], up: 1.6 }) }],
   verdict: () => [{ set: 'c1m2', key: 'e6', cast: (H) => [CN.who(H.street(-3), 'varga', CN.with('varga', { bag: 'paper' }), 1, [['walk', 1.2, 0.7], ['wait', 999, 'stand', 1]])],
-    cam: (H) => ({ z: H.PS, a: [0.6, 1.2, 5.6, 34], b: [0, 5, 16, 54], up: 1.6 }) }],
+    cam: (H) => ({ z: H.PS, a: [0.4, 1.0, 5.4, 34], b: [0.8, 2.6, 9.5, 44], up: 1.6, off: 0.2 }) }],
   pip: () => [{ look: 'c4m5', key: 'e7', set: () => SCN.towers({ focus: 'flat', range: 380, seed: 55, eyeY: 26, F: { shop: { lit: true } } }), cast: (H) => [CN.who(H.near(-34), 'pip', CN.with('pip', { bag: 'cup' }), 1, [['wait', 4, 'drink', 1], ['walk', -31.4, 0.7], ['wait', 999, 'drink', -1]])],
     cam: (H) => ({ z: H.PF, a: [-34, 3, 11, 50], b: [-32.6, 1.3, 5.8, 36], up: 1.6 }) }],
   thanks: () => [{ set: 'c1m1', key: 'e8', cam: (H) => ({ z: H.PS, a: [0, 8, 24, 70], b: [0, 14, 34, 90], up: 2 }) }],
