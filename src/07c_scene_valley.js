@@ -399,7 +399,7 @@ K.forestHill = function (S, z, o) {
   const pts = []; for (let x = x0; x <= x1 + step; x += step) pts.push([x, prof(x)]);
   P.heightAt = (x) => { const i = clamp((x - x0) / step, 0, pts.length - 1.001), a = Math.floor(i); return lerp(pts[a][1], pts[a + 1][1], i - a); };
   const snowy = S.time === 'snow', sunD = S.sky.sun[0] >= 0 ? 1 : -1;
-  const bodyHex = o.col || '#2c4b3b', body = S.tone(bodyHex, P), cap = S.tone('#f1f5f8', P);
+  let body = S.tone(o.col || '#2c4b3b', P); const bodyHex = o.col || '#2c4b3b', cap = S.tone('#f1f5f8', P);
   const th = o.th || 12, rows = o.rows === undefined ? 3 : o.rows, tw = o.tw || 0.2, dens = o.density === undefined ? 0.92 : o.density;
   const tx0 = o.tx0 === undefined ? x0 : o.tx0, tx1 = o.tx1 === undefined ? x1 : o.tx1, drop = o.rowDrop || 0.52;
   const DRS = vlyDressOf(S), crags = o.crags || [], glades = o.glades || [], accent = snowy ? 0 : DRS.accent || (o.accent === undefined ? 0.07 : o.accent);
@@ -416,8 +416,12 @@ K.forestHill = function (S, z, o) {
     }
     TR.push(arr);
     const hex = r % 2 ? (o.treeCol2 || '#2f5a45') : (o.treeCol || '#24463a');
-    cols.push(S.tone(hex, P)); lits.push(S.tone(mix(lighten(hex, 0.13), '#9fb86a', 0.14), P));
+    // far off in the haze the woods are soft: each tree a shape against a paler, misty floor, its
+    // sunny side hardly there (left strong, those slivers alone read as streaks of rain)
+    const c = S.tone(hex, P), soft = o.meadow ? 0 : clamp(P.haze * 1.5, 0, 0.85);
+    cols.push(soft ? mix(c, '#1c2c3a', 0.07 + 0.05 * (r % 2)) : c); lits.push(mix(S.tone(mix(lighten(hex, 0.13), '#9fb86a', 0.14), P), c, soft));
   }
+  if (!o.meadow && P.haze > 0.12) body = mix(body, mix(S.pal.fog, S.pal.skyBot, 0.3), clamp(P.haze * 0.6, 0.08, 0.3));
   const accHex = DRS.accentCol || o.accentCol || mix(o.treeCol || '#24463a', '#86a857', 0.34), accC = S.tone(accHex, P), accL = S.tone(lighten(accHex, 0.14), P), trunkC = S.tone(mix(darken(o.treeCol || '#24463a', 0.45), '#3b2d22', 0.45), P);
   const mist = o.mist, mistCol = S.pal.fog, mistDeep = z * 0.11, wisps = [], hazy = P.haze > 0.5;
   if (mist) for (let i = 0; i < 12; i++) wisps.push([x0 + (x1 - x0) * (i + D.f()) / 12, lerp(mist[0], mist[1], D.r(0.15, 0.8)), z * D.r(0.05, 0.11), (mist[1] - mist[0]) * D.r(0.1, 0.2), D.r(0.6, 1.4)]);
@@ -447,6 +451,7 @@ K.forestHill = function (S, z, o) {
   // open slopes get grass instead of forest floor
   const turf = o.meadow ? alpTurf(S, P, { seed: sd * 53 + 23, x0: o.mx0 === undefined ? -190 : o.mx0, x1: o.mx1 === undefined ? 190 : o.mx1, yAt: P.heightAt, depth: o.meadowDepth || 16, col: bodyHex }) : null;
 
+  const cloudS = o.meadow ? kxCloudShade(S, P, { depth: o.meadowDepth || 16 }) : null, pxHigh = (env) => env.s * th;
   P.add({ x0, x1, layer: o.layer || 0, draw(ctx, env) {
     const i0 = clamp(Math.floor((env.x0 - x0) / step) - 1, 0, pts.length - 2), i1 = clamp(Math.ceil((env.x1 - x0) / step) + 1, i0 + 1, pts.length - 1);
     ctx.fillStyle = body; ctx.beginPath(); ctx.moveTo(pts[i0][0], top - amp - 600);
@@ -454,6 +459,16 @@ K.forestHill = function (S, z, o) {
     ctx.lineTo(pts[i1][0], top - amp - 600); ctx.closePath(); ctx.fill();
     const a = alpGale(env), dir = env.wind >= 0 ? 1 : -1;
     if (turf) turf(ctx, env);
+    if (o.meadow) { // the grain of the grass, cloud shadow sliding across it, and what the sun throws from each tree
+      const yl = Math.max(env.y0, top - amp - 40), yh = Math.min(env.y1, top - amp * 0.9);
+      kxGrain(ctx, env, snowy ? 'snow' : 'grass', env.x0, yl, env.x1 - env.x0, yh - yl, 0.9, 0.55);
+      if (cloudS) cloudS(ctx, env, top - amp * 0.2, top - amp - (o.meadowDepth || 16));
+      if (S.key.hard > 0.12 && pxHigh(env) > 5) {
+        const kx = -sunD * S.key.run * 0.72, ga = ctx.globalAlpha; ctx.fillStyle = S.key.shade; ctx.globalAlpha = kxCastAlpha(S) * 0.85; ctx.beginPath();
+        for (let r = 0; r < TR.length; r++) { const arr = TR[r]; for (let i = vlyFrom(arr, env.x0 - th * 3); i < arr.length && arr[i][0] < env.x1 + th * 3; i++) { const t = arr[i], h = t[2], w = h * tw * 0.8, X = t[0], Y = t[1] + h * 0.03, dx = kx * h, dy = -h * 0.3; ctx.moveTo(X + w, Y); ctx.lineTo(X + dx, Y + dy); ctx.lineTo(X - w, Y); ctx.closePath(); } }
+        ctx.fill(); ctx.globalAlpha = ga;
+      }
+    }
     // ---- glades and crags, behind the trees that fringe them ----
     for (let i = 0; i < GL.length; i++) {
       const g = GL[i]; if (g.xb < env.x0 - th || g.xa > env.x1 + th) continue;

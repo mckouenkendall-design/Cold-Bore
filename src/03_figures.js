@@ -1578,6 +1578,15 @@ function figShadow(c, G) {
     if (throwX > 0) x1 += throwX; else x0 += throwX;
   } else a = 0.36 * (1 - 0.5 * ((env.pal && env.pal.dark) || 0)) * (env.weather === 'clear' || !env.weather ? 1 : 0.7);
   const ry = clamp(0.034 + (x1 - x0) * 0.014, G.px * 1.3, 0.075);
+  // in sunshine the whole body throws a shadow along the ground, away from the sun
+  const key = env.pal && env.pal.key;
+  if (!env.night && key && key.hard > 0.12) {
+    const H = G.dead ? 0.35 : Math.max(0.6, G.head[1] + 0.15), len = H * key.run, dx = -key.dir * len * 0.8, dy = Math.max(0.03, len * 0.75 * ((A.plane && A.plane._tilt) || 0.09)), w = G.dead ? half : 0.13;
+    c.fillStyle = key.shade; c.globalAlpha = 0.4 * key.hard * core; c.beginPath();
+    c.moveTo(mid - half * 0.8, 0); c.lineTo(mid + half * 0.8, 0); c.lineTo(mid + w * 1.15 + dx * 0.5, -dy * 0.5); c.lineTo(mid + w * 0.9 + dx * 0.86, -dy * 0.86); c.lineTo(mid - w * 0.9 + dx * 0.86, -dy * 0.86); c.lineTo(mid - w * 1.15 + dx * 0.5, -dy * 0.5); c.closePath();
+    if (!G.dead) { const k = mid + dx * 0.95; c.moveTo(k + 0.2, -dy * 0.95); c.ellipse(k, -dy * 0.95, 0.2, Math.max(0.02, dy * 0.14), 0, 0, TAU); }
+    c.fill();
+  }
   c.fillStyle = '#020409';
   if (!G.fine) { c.globalAlpha = a * (0.4 + 0.5 * core); c.beginPath(); c.ellipse((x0 + x1) / 2, 0, (x1 - x0) / 2, ry, 0, 0, Math.PI); c.fill(); c.globalAlpha = 1; return; }
   c.globalAlpha = a * 0.55; c.beginPath(); c.ellipse((x0 + x1) / 2, 0, (x1 - x0) / 2, ry, 0, 0, Math.PI); c.fill();
@@ -1874,7 +1883,11 @@ function drawFigure(ctx, A, env) {
   if (env.night) {
     const dx = env.lampDx || 0, dy = Math.max(0.8, (env.lampH || 5) - 1.3), l = Math.hypot(dx, dy);
     G.lx = dx / l; G.ly = dy / l; G.la = 0.5 * light * (env.nv ? 0.5 : 1); G.lc = env.lampCol || '#ffd27a';
-  } else { G.lx = 0.42; G.ly = 0.908; G.la = G.fine ? 0.17 * (1 - ((env.pal && env.pal.dark) || 0)) * (env.nv ? 0.5 : 1) : 0; G.lc = '#ffffff'; } // by day the sky's soft sheen is only worth drawing close up
+  } else { // by day the light comes from the sun's side and in its colour; the soft sheen is only worth drawing close up
+    const key = env.pal && env.pal.key, hd = key ? key.hard : 0, lw = key ? key.low : 0, l = Math.hypot(0.42 + lw * 0.5, 0.908);
+    G.lx = ((0.42 + lw * 0.5) / l) * (key ? key.dir : 1); G.ly = 0.908 / l; G.lc = key && hd > 0.2 ? key.col : '#ffffff';
+    G.la = G.fine ? (0.17 + 0.2 * hd * (0.4 + lw)) * (1 - 0.6 * ((env.pal && env.pal.dark) || 0)) * (env.nv ? 0.5 : 1) : 0;
+  } // by day the sky's soft sheen is only worth drawing close up
   G.ear = figHex(G.ink) ? mix(G.ink, '#8d939c', 0.3) : G.ink;
   // the body's own directions: u runs up the spine, n across it
   { let ux = G.neck[0] - G.hip[0], uy = G.neck[1] - G.hip[1]; const T = Math.hypot(ux, uy) || 0.56; ux /= T; uy /= T; G.ux = ux; G.uy = uy; G.nx = uy; G.ny = -ux; G.T = T; }
