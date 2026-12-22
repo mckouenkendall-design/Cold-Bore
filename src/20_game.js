@@ -298,7 +298,7 @@ Game.capHud = function (dt) {
   if (tip._h === undefined || !tip._wait) tip._h = tip.offsetHeight;
   const wait = hold || G.spotting || (obj && !!h.sub.firstElementChild) || (h.sub.offsetHeight + (obj ? h.obj.offsetHeight : 0) + tip._h + 12 > G.capRoom && !!h.sub.firstElementChild);
   if (tip._wait !== wait) { tip._wait = wait; h.msg.classList.toggle('wait', wait); }
-  if (wait) tip._until += dt;
+  if (wait && !tip._shut) tip._until += dt;
 };
 // The coach's card, and a glow on whichever button it is asking for.
 Game.coachHud = function (set) {
@@ -742,7 +742,7 @@ Game.bindInput = function () {
     area.addEventListener('pointerup', (e) => {
       const T = tap; tap = null;
       if (!T || !G.sim || Math.hypot(e.clientX - T.x, e.clientY - T.y) > 12 || e.timeStamp - T.t > 900) return;
-      if (T.box._until > G.sim.t) T.box._until = G.sim.t; // fades out over half a second, then goes
+      T.box._shut = true; if (T.box._until > G.sim.t) T.box._until = G.sim.t; // fades out over half a second, then goes
     });
   });
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
