@@ -20,7 +20,7 @@ const path = require('path');
     const found = [], dt = 1 / 60;
     // Can the player see this person right now? People inside a room only show through its windows.
     const seen = (a) => {
-      if (a.dead || a.gone || a.hidden || !a.plane) return false;
+      if (a.dead || a.gone || a.hidden || !a.plane || a.fall) return false; // (a.fall: dropping from a height, c7m2)
       if (a.inVeh) return 'car';
       if (!a.behind) return 'open';
       const ops = a.plane.openings;

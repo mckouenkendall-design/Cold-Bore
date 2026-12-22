@@ -67,7 +67,7 @@ function boardStars(n) { let s = ''; for (let i = 0; i < 3; i++) s += '<i class=
 UI.contracts = function () {
   const d = Save.data;
   // open on the furthest chapter reached the first time
-  if (!UI._chSet) { UI._chSet = true; for (let n = 6; n >= 1; n--) if (Progress.chapterOpen(n)) { UI.chapter = n; break; } }
+  if (!UI._chSet) { UI._chSet = true; for (let n = CHAPTERS.length; n >= 1; n--) if (Progress.chapterOpen(n)) { UI.chapter = n; break; } }
   const n = UI.chapter, c = CHAPTER_BY_N[n], list = MISSIONS.filter((m) => m.ch === n), open = Progress.chapterOpen(n);
   if (open && !d.seen['ch' + n]) return UI.chapterIntro(n, () => UI.contracts());
   const st = list.reduce((s, m) => s + ((d.missions[m.id] && d.missions[m.id].stars) || 0), 0);

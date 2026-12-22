@@ -12,6 +12,7 @@ const FAIL_TIP = {
   lost: 'Each gunman gives a few seconds of warning. Deal with whoever will fire first.',
   nokill: 'Wait until the area is clear, or find a way to draw people away first.',
   messy: 'Look for something heavy overhead and something holding it up.',
+  hunted: 'His scope glints while it points at you. Fire while it is dark. If he starts searching, drop him or hold your fire until he looks away.',
   spare: 'Read the brief again: not everyone in the scope is yours to take.',
   guard: 'The guards were off limits on this contract. Wait for them to look away instead.',
 };
@@ -50,7 +51,7 @@ UI.results = function (M, res, last) {
   const pkey = CB.portraitKey(who) || (who === 'Afterwards' ? 'kestrel' : null);
   const check = (k, ok, text, sub, icon) => `<div class="chk pend ${ok ? 'ok' : 'no'} ${icon ? 'ch' : ''}" data-k="${k}"><i>${icon || (ok ? ICON.check : ICON.cross)}</i><div><b>${text}</b>${sub ? '<span>' + sub + '</span>' : ''}</div></div>`;
   const clean = res.clean, sb = res.seenBy;
-  const cleanWhy = !clean ? (sb && sb.who ? 'seen by ' + esc(sb.who) + (sb.what ? ': ' + esc(sb.what) : '') + (sb.where ? ', ' + esc(sb.where) : '') + (sb.t !== undefined ? ' at ' + fmtTime(sb.t) : '') : res.alarmBy ? ALARM_WHY[res.alarmBy] || 'the alarm was raised' : 'a bystander panicked') : '';
+  const cleanWhy = !clean ? (sb && sb.who ? 'seen by ' + esc(sb.who) + (sb.what ? ': ' + esc(sb.what) : '') + (sb.where && sb.where.text ? ', ' + esc(sb.where.text) : '') + (sb.t !== undefined ? ' at ' + fmtTime(sb.t) : '') : res.alarmBy ? ALARM_WHY[res.alarmBy] || 'the alarm was raised' : 'a bystander panicked') : '';
   // new records
   const recs = [];
   if (win && stats.longest && pay.before.longest > 0 && Math.round(stats.longest) > pay.before.longest) recs.push({ k: 'longest', text: 'Longest kill: ' + Math.round(stats.longest) + ' m' });

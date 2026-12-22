@@ -394,3 +394,39 @@ somebody must hang on a plane of its own, a little nearer the shooter.
 - A round with punch 1.2 or more carries on through a body. Put something
   solid behind the target (`K.lockUp` has a brick back wall) or make sure
   nobody stands in line.
+
+## 9. Danger: people who look for the player
+
+`src/30b_danger.js`. Give a guard or a gunman `hunter: {...}` and he sweeps a scope over the
+player's hill. The lens glints while it points at the player. A shot fired while it glints (or an
+uncovered bang, or trouble beside him) makes him SEARCH; another shot while he searches makes him
+AIM; then he fires. The first hit costs the clean star, breath and a cracked scope, the second
+fails the contract (`hunted`). Dropping him ends it, and holding fire while he searches loses him.
+
+```js
+{ ...placement, id: 'eye', role: 'guard', routine: [['wait', 999, 'guard', -1]],
+  hunter: { away: 5, at: 3.5,   // seconds looking elsewhere, then at the player
+    phase: 1.5,                 // where in that cycle he starts
+    hold: 6, aim: 4.2,          // seconds he searches, and takes to aim (both optional)
+    wake: 'event',              // optional: he starts when this event happens
+    failText: 'Shown when his second round ends it.' } }
+```
+- It uses no dice: only the clock and the player's shots. Keep it that way, or the retry and the
+  kill camera (which runs a copy ahead) will disagree with what happens.
+- In `solve`, wait for `lensAway(s, seconds)`: true while every lens will stay dark that long (about
+  1.3 s for most rifles, 2.2 s for a `charge` one).
+- Put him in a zone of his own, so dropping him has no witness. Make sure the safe times in his sweep
+  meet the mission's other windows (noise cover, patrols). `node test/matrix.js` will tell you.
+- A script with a gunman who keeps his own time can call `sim.huntHit(actor, { failText, hitText })`.
+- `node test/danger.js` checks every mission that has a hunter and photographs each state.
+
+## 10. Playing badly on purpose
+
+`node test/soak.js [ids] [seconds] [all]` plays every contract with clumsy habits (never fires, fires
+at once, warns everybody first, shoots every object) and lists runs that can neither be won nor lost.
+
+## 11. Pieces made for chapter 7
+
+`K.dangle` (a person swinging on a rope that can be cut), `K.steel` (a slab that turns a round
+aside by a fixed amount), `K.rackMirror` (shows somebody who is out of sight), `CARS.nightmail` (a
+train with lit windows and passengers). All in `src/37_missions_ch7.js`.

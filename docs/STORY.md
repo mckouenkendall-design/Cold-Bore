@@ -267,3 +267,26 @@ holdovers, strong gusting wind. Loud rifles are often out of earshot here.
    (`arrestedAurel` false), or cripple the tail rotor so it settles back onto
    the pad and Varga takes him alive (`arrestedAurel` true). If `sparedRook`,
    Rook calls the wind for you over the radio.
+
+## Chapter 7: THE BACK ROOM (ids c7m1 to c7m6), after the ending
+
+Extra contracts that open once c6m6 is done. They set no flags, cost nothing in the ending, and work
+for every way the story went. Kestrel and Pip take small jobs from the back room of Pip's locksmith
+shop. **The Auditor** has picked up the Ledger's client book and wants everybody in it to start paying
+again. **Shrike** is the marksman the Ledger had picked to replace Kestrel.
+
+1. **c7m1 Two Birds** (310 m reach, docks, dusk). The seller and the buyer of the book. One round for both.
+2. **c7m2 The Long Drop** (290 m, docks, night, nobody dies). Wendell Pike (the clerk from c5m1) swings
+   from the crane. Cut the rope at the knot while he is over the water.
+3. **c7m3 The Tail** (240 m, street, day, protect). Ada Finch carries the missing pages. The one who
+   stops whenever she stops is the killer.
+4. **c7m4 Mirror, Mirror** (400 m, rail yard, dusk). The paymaster stands behind an iron wagon, seen
+   only in a mirror. Glance a round off the steel under his reflection.
+5. **c7m5 The Night Mail** (480 m, rail yard, night). The Auditor in a lit window of a moving train.
+6. **c7m6 Shrike** (900 m, Harrow Ridge, fog). A man nobody can see. A flash with a bang is his rifle; a
+   flash without one is a decoy. If `sparedRook`, Rook teaches the count.
+
+## Marksmen who look for you
+
+c5m5 Marlow (balcony), c6m2 Blackout (right-hand tower) and c6m3 The Long Walk (a fifth man) have
+somebody who hunts Kestrel. The rules are in MISSIONS.md, section 9.
