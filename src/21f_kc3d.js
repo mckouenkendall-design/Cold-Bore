@@ -82,7 +82,7 @@ void main() {
 const KC3_FS = KC3_COMMON + `
 in vec3 vP, vN, vL; in vec2 vA; in float vC; flat in float fC; out vec4 o;
 uniform int uMat; uniform vec3 uCol, uSkyT, uSkyB, uKey, uKeyD, uRim, uFlP, uFlC; uniform vec4 uFoc; uniform float uAl, uXr, uTime, uHeat, uSweep, uSweepW, uCut, uDim, uBone2; uniform vec3 uSwC;
-uniform sampler2D uTexA, uTexB; uniform vec4 uGun; uniform vec3 uTr; uniform vec4 uHole1, uHole2; uniform vec4 uCr, uSpl; uniform mat4 uM; uniform int uCov; uniform float uFade; float gFr = 1.;
+uniform sampler2D uTexA, uTexB; uniform vec4 uGun; uniform vec3 uTr; uniform vec4 uHole1, uHole2; uniform vec4 uCr, uSpl; uniform mat4 uM; uniform int uCov;  float gFr = 1.;
 float box2(vec3 d, vec3 c, vec3 u, vec2 s, float b) { float k = dot(d, c); if (k <= 0.) return 0.; vec3 r = cross(c, u); vec2 q = abs(vec2(dot(d, r), dot(d, u)) / k) - s; return smoothstep(b, -b, max(q.x, q.y)); }
 vec3 env(vec3 d, float ro) { // the world as a shiny thing sees it: the sky, the ground, and two long soft lights
   float h = d.y; vec3 c = mix(uSkyB, uSkyT, smoothstep(-.02, .75, h)); c = mix(c, uSkyB * .16, smoothstep(.03 + ro * .4, -.06 - ro * .4, h));
@@ -93,7 +93,7 @@ vec3 lit(vec3 N, vec3 V, vec3 alb, float met, float ro, float ao, float sss) {
   vec3 H = normalize(L + V); float a = ro * ro, nh = max(dot(N, H), 0.), dd = nh * nh * (a * a - 1.) + 1., D = a * a / (3.14159 * dd * dd), F = pow(1. - nv, 5.) * gFr;
   vec3 amb = mix(uSkyB * .32, uSkyT * .85, N.y * .5 + .5) * ao, dif = alb * (1. - met) * (amb + uKey * wrap * mix(1., ao, .5));
   if (sss > 0.) { dif += alb * vec3(1., .22, .16) * sss * uKey * (.22 * smoothstep(-.6, .3, nl) * (1. - max(nl, 0.))); }
-  vec3 fr = f0 + (max(vec3(1. - ro), f0) - f0) * F; vec3 sp = env(reflect(-V, N), ro) * fr * mix(ao, 1., .25) + uKey * fr * min(D, 60.) * max(nl, 0.) * .22;
+  vec3 fr = f0 + (max(vec3(1. - ro), f0) - f0) * F; vec3 sp = env(reflect(-V, N), ro) * fr * mix(ao, 1., .25) * mix(.3, 1., gFr) + uKey * fr * min(D, 60.) * max(nl, 0.) * .22;
   vec3 rl = normalize(vec3(-uKeyD.x, .35, -uKeyD.z)); dif += alb * (1. - met) * uRim * max(0., dot(N, rl)) * .55 * ao; 
   vec3 fl = uFlP - vP; float fd = dot(fl, fl); vec3 FL = uFlC / (.02 + fd); dif += alb * (1. - met * .5) * FL * max(0., dot(N, normalize(fl)) * .7 + .3);
   return dif + sp; }
@@ -110,16 +110,16 @@ void kcPane(vec3 V, float coc) {
     cr = max(cr, rg * step(d, .2)) * hit; float f = pow(1. - abs(dot(N, V)), 2.); vec3 r = env(reflect(-V, N), .15); a = clamp(.03 + .10 * f + .75 * cr + hit * .5 * smoothstep(.03, .0, d - uHole1.w), 0., 1.) * far; c = r * (.10 + .30 * f) + vec3(.75, .92, 1.) * (cr * .9 + .02); }
   else { float ln = k == 1 ? smoothstep(.006, .001, abs(fract(w.x / .14) - .5) * .14) : k == 2 ? smoothstep(.006, .001, abs(w.y - .18)) : max(smoothstep(.007, .002, abs(fract(w.y / .11) - .5) * .11), smoothstep(.007, .002, abs(fract(w.x / .24 + .5 * step(.5, fract(w.y / .22))) - .5) * .24));
     vec3 alb = k == 1 ? vec3(.20, .11, .05) * (.7 + .6 * n3(vec3(w.x * 40., w.y * 5., 1.))) : k == 2 ? vec3(.16, .18, .21) : vec3(.19, .17, .16) * (.75 + .5 * n3(vec3(w * 30., 4.))); alb *= 1. - .6 * ln; alb = mix(alb, k == 2 ? vec3(.7) : alb * 2.2, hit * smoothstep(.045, .0, d - uHole1.w * jag)); c = lit(N, V, alb, k == 2 ? .7 : 0., .6, .8, 0.); a = far * .82; }
-  a *= uTr.z; o = vec4(min(c, vec3(20.)) * a, a); }
+  a *= uTr.z; if (uCov == 2) { if (a < .10) discard; o = vec4(0., 0., 0., coc); return; } o = vec4(min(c, vec3(20.)) * a, a); }
 vec3 flesh(int m, vec2 A) {
   if (m == 1) return vec3(.80, .44, .42); if (m == 2) return vec3(.50, .05, .045); if (m == 3) return vec3(.74, .33, .34); if (m == 4) return vec3(.36, .07, .05);
   if (m == 5) return vec3(.76, .40, .30); if (m == 6) return vec3(.42, .09, .075); return vec3(.78, .42, .34); }
 void main() {
   if (abs(vC - fC) > .01) discard;
   vec3 V = normalize(-vP), N = dot(vN, vN) > 1e-8 ? normalize(vN) : -normalize(vP), P = vP; float ao = vA.x, dist = length(vP), al = uAl; vec3 c = vec3(0.);
-  float coc = clamp(uFoc.y * (dist - uFoc.x) / dist, -1., 1.) * uFoc.z; float cv = uFade;
-  if (uCov == 2) { o = vec4(0., 0., 0., coc); return; } // (second half of a soft-edged thing: only how out of focus it is)
+  float coc = clamp(uFoc.y * (dist - uFoc.x) / dist, -1., 1.) * uFoc.z; float cv = 1.;
   if (uMat == 20) { kcPane(V, coc); return; }
+  if (uCov == 2) { o = vec4(0., 0., 0., coc); return; } // (second half of a soft-edged thing: only how out of focus it is)
   vec3 q = P - uWH; float t = dot(q, uWD); vec3 rv = q - uWD * t; float r = length(rv);
   if (uSweepW != 0.) { // the body turning to glass (or back), spreading out from where the round goes in
     float d = distance(P, uSwC) + .05 * (n3(P * 26. + uSwC * 9.) - .5), e = d - uSweep; if (e * uSweepW < 0.) discard; c += vec3(.35, .85, 1.) * 2.2 * smoothstep(.028, 0., abs(e)); }
@@ -170,14 +170,14 @@ void main() {
   } else if (uMat == 14) { // the rifle in the player's own finish
     vec2 uv = vec2(vL.x / uGun.x, -vL.y / uGun.y); vec4 tx = texture(uTexA, uv); if (uGun.w != 0.) cv = clamp((tx.a - .5) / max(fwidth(tx.a), .002) + .5, 0., 1.); if (uGun.w == 0. ? tx.a < .05 : (cv < .02 || vL.x > uTr.x)) discard; vec2 e = vec2(1.6) / vec2(textureSize(uTexB, 0)); float hx = texture(uTexB, uv + vec2(e.x, 0.)).r - texture(uTexB, uv - vec2(e.x, 0.)).r, hy = texture(uTexB, uv + vec2(0., e.y)).r - texture(uTexB, uv - vec2(0., e.y)).r;
     vec3 n = normalize(vec3(-hx * uGun.z / (2. * e.x * uGun.x), hy * uGun.z / (2. * e.y * uGun.y), 1.)); n.z *= uGun.w; if (uGun.w != 0.) N = normalize(normalize(uM[0].xyz) * n.x + normalize(uM[1].xyz) * n.y + normalize(uM[2].xyz) * n.z); vec3 lin = pow(tx.rgb / max(tx.a, .01), vec3(2.2)); float lu = dot(lin, vec3(.3, .6, .1)), sat = max(lin.r, max(lin.g, lin.b)) - min(lin.r, min(lin.g, lin.b));
-    alb = mix(vec3(lu), lin, .80) * .9; met = mix(.85, .0, smoothstep(.02, .12, sat)); ro = mix(.30, .46, smoothstep(.02, .12, sat)); alb = mix(alb, alb * 1.3 + vec3(.060, .062, .070), met); { vec2 e2 = vec2(1.2) / vec2(textureSize(uTexA, 0)); vec3 w3 = vec3(.33); float gx = dot(texture(uTexA, uv + vec2(e2.x, 0.)).rgb - texture(uTexA, uv - vec2(e2.x, 0.)).rgb, w3), gy = dot(texture(uTexA, uv + vec2(0., e2.y)).rgb - texture(uTexA, uv - vec2(0., e2.y)).rgb, w3); N = normalize(N - 1.1 * met * (normalize(uM[0].xyz) * gx - normalize(uM[1].xyz) * gy)); } N = bump(N, vec3(n3(vec3(uv * 900., 1.)) - .5, n3(vec3(uv * 900., 4.)) - .5, 0.), .10); ao = uGun.w == 0. ? 1. : .16 + .84 * smoothstep(.12, .62, texture(uTexB, uv).r); gFr = ao;
+    alb = mix(vec3(lu), lin, .80) * .9; met = mix(.85, .0, smoothstep(.02, .12, sat)); ro = mix(.30, .46, smoothstep(.02, .12, sat)); alb = mix(alb, alb * 1.3 + vec3(.060, .062, .070), met); { vec2 e2 = vec2(1.2) / vec2(textureSize(uTexA, 0)); vec3 w3 = vec3(.33); float gx = dot(texture(uTexA, uv + vec2(e2.x, 0.)).rgb - texture(uTexA, uv - vec2(e2.x, 0.)).rgb, w3), gy = dot(texture(uTexA, uv + vec2(0., e2.y)).rgb - texture(uTexA, uv - vec2(0., e2.y)).rgb, w3); N = normalize(N - 1.1 * met * (normalize(uM[0].xyz) * gx - normalize(uM[1].xyz) * gy)); } N = bump(N, vec3(n3(vec3(uv * 900., 1.)) - .5, n3(vec3(uv * 900., 4.)) - .5, 0.), .10); ao = uGun.w == 0. ? 1. : (.16 + .84 * smoothstep(.12, .62, texture(uTexB, uv).r)) * mix(.22, 1., smoothstep(.12, .6, abs(n.z))); gFr = ao;
   } else if (uMat == 21) { // the glove: matt, so a finger pointing away does not shine like glass
     gFr = .10; ro = .5; float f = pow(1. - max(dot(N, V), 0.), 3.); c += uRim * f * .07; ao = .55 + .45 * smoothstep(-.9, .5, N.y);
   } else { ro = .35; met = uMat == 19 ? .9 : 0.; }
   if (uMat < 9 && uMat != 0) { alb = mix(alb, vec3(.24, .008, .012), edge * .9); ro = mix(ro, .13, edge); float br = uWs.w * smoothstep(.10, .02, r) * step(t, uWs.x) * step(uWs.y, t) * clamp(ageAt(t) * 1.2, 0., 1.); alb = mix(alb, vec3(.26, .01, .03), br * .55 * smoothstep(.3, .7, fbm(vL * 55.))); }
   c += lit(N, V, alb, met, clamp(ro, .06, 1.), ao, sss) * uDim; 
   if (uXr > 0. && uMat < 9) c += vec3(.20, .55, .75) * pow(1. - max(dot(N, V), 0.), 3.5) * .5 * uXr;
-  c = min(max(c, 0.), 60.); if (!(c.r < 100. && c.g < 100. && c.b < 100.)) c = vec3(0.); o = vec4(c, uCov == 1 ? clamp(cv + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .24 * step(uFade, .999), 0., 1.) : coc);
+  c = min(max(c, 0.), 60.); if (!(c.r < 100. && c.g < 100. && c.b < 100.)) c = vec3(0.); o = vec4(c, uCov == 1 ? cv : coc);
 }`;
 const KC3_BGF = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D uT; uniform int uMode; uniform vec4 uC, uRc; uniform vec3 uR, uU, uF; uniform vec4 uPn, uBl; uniform float uX, uCoc; uniform vec3 uTint;
@@ -323,6 +323,7 @@ function kc3Size(W, H) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, d); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('kc3: picture format refused'); KC3.junk.push(() => { gl.deleteRenderbuffer(c); gl.deleteRenderbuffer(d); gl.deleteFramebuffer(f); });
   KC3.ms = f; const h = (x, k) => Math.max(2, Math.round(x / k)); KC3.col = T(W, H); KC3.dof = T(h(W, 2), h(H, 2)); KC3.b = [T(h(W, 4), h(H, 4)), T(h(W, 8), h(H, 8)), T(h(W, 16), h(H, 16)), T(h(W, 32), h(H, 32))]; KC3.bu = [T(h(W, 4), h(H, 4)), T(h(W, 8), h(H, 8)), T(h(W, 16), h(H, 16))];
 }
+const kc3Lum = (a) => a[0] * 0.3 + a[1] * 0.6 + a[2] * 0.1;
 const kc3Lin = (hex) => { const n = typeof hex === 'string' && hex[0] === '#' ? hex : '#808890', f = n.length === 4 ? n.slice(1).split('').map((c) => c + c) : [n.slice(1, 3), n.slice(3, 5), n.slice(5, 7)]; return f.map((c) => Math.pow((parseInt(c, 16) || 0) / 255, 2.2)); };
 function kc3Upload(t, cv, mip) { const gl = KC3.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); if (mip) gl.generateMipmap(gl.TEXTURE_2D); }
 
@@ -358,7 +359,7 @@ function kc3Gun(K) {
 // (kcDirect, src/21c_kcdirect.js, still moves the camera from the arc on; these two are what it asks)
 // How much of the body to show on a body shot: from above the head down past the hit, worked out once from the pose it is hit in.
 function kc3Fit(K) {
-  if (K.fit3 && K.fit3.pl === K.plan) return K.fit3; const F = K.fig, H = K.plan.H, top = (F && F.P.head ? F.P.head[1] + F.hr + 0.05 : H[1] + 0.6) - H[1], low = -0.42;
+  if (K.fit3 && K.fit3.pl === K.plan) return K.fit3; const F = K.fig, H = K.plan.H, top = (F && F.P.head ? F.P.head[1] + F.hr + 0.05 : H[1] + 0.6) - H[1], low = -0.36;
   const size = clamp((top - low) / 2 / 0.79, 0.53, 0.72); return (K.fit3 = { pl: K.plan, size, up: clamp(top - size * 0.79, -0.05, 0.34) });
 }
 function kc3Orbit(K, V, o) { // the one view of the hit: from the side, drifting in, then easing back for the fall
@@ -432,8 +433,11 @@ function kc3Draw(K, V, ctx, dt) {
     kcBuildFig(K); if (!K.follow) kc3Step(K, 0);
     kcDirect(K, V); if (!K.pano1) { K.pano1 = true; K.O = kcOrigin(K); K.camE = [c.x, c.y, c.z]; kc3Pano(K, V, c.x, c.y, c.z, 0.7, true); K.yawL = c.yaw; }
     K.O = kcOrigin(K); const u = clamp((T - K.Tb) / tn.swing, 0, 1); foc = Math.hypot(c.x - c.fpx, c.y - c.fpy, c.z - c.fpz); ap = 1.7; coc = lerp(0.05, 1, smooth((u - 0.1) / 0.6)); if (dt > 0) blur = clamp((c.yaw - K.yawL) * 0.55, -0.3, 0.3); K.yawL = c.yaw;
+    // somebody behind glass or inside a car was part of the flat picture until now: the solid figure fades in over it, while the car fades out
+    K.fadeIn3 = K.flat3 && u < 0.4 && K.live3 ? smooth(u / 0.4) : 1;
     const back = 0; xr = smooth((u - 0.62) / 0.38) * (1 - back); K.xr3 = xr; K.back3 = back;
   }
+  if (K.stage === 1) { K.live3 = true; K.flat3 = !near3; }
   if (KC3.dry) { K.shotNow = [K.stage]; return; } // (tests that only follow the camera)
   // ---- light: the scene's own sky while it is the real world, a dark studio for the X-ray
   const sT = kc3Lin(pal.skyTop), sB = kc3Lin(pal.skyBot), nite = clamp(pal.dark || 0, 0, 1), mx3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)], lum = (a) => a[0] * 0.3 + a[1] * 0.6 + a[2] * 0.1, lift = (a, m) => { const l = Math.max(0.02, lum(a)), k = Math.max(1, m / l); return [a[0] * k, a[1] * k, a[2] * k]; };
@@ -443,16 +447,19 @@ function kc3Draw(K, V, ctx, dt) {
   kc3SetVP(c, W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, KC3.ms); gl.viewport(0, 0, KC3.W, KC3.H); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.stencilMask(255); gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   // the scene behind
   const B = KC3.P.bg; gl.useProgram(B.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, live ? KC3.tLive : K.stage === 0 ? KC3.tPano0 : KC3.tPano); gl.uniform1i(B.u.uT, 0); gl.uniform1i(B.u.uMode, mode); gl.uniform1f(B.u.uZ, 0.99999); gl.uniform4f(B.u.uC, c.f, c.px, c.py, 0); gl.uniform4f(B.u.uRc, W, H, 0, 0); gl.uniform3f(B.u.uR, c.rx, 0, c.rz); gl.uniform3f(B.u.uU, c.ux, c.uy, c.uz); gl.uniform3f(B.u.uF, c.fx, c.fy, c.fz); { const pn = K.pano || { A: 0.84, ty: 0.6, sh: 0 }; gl.uniform4f(B.u.uPn, pn.A, pn.ty, pn.sh, coc > 0.5 ? 1.5 : 0); }
-  let vx = 0.5, vy = 0.5; if (live && kcProj(c, h.x - O[0], h.y - O[1], h.z - O[2], kcQ)) { vx = kcQ[0] / W; vy = kcQ[1] / H; } gl.uniform4f(B.u.uBl, vx, vy, live ? 0.16 * K.speedK + 0.01 : 0, blur); gl.uniform1f(B.u.uX, xr); gl.uniform1f(B.u.uCoc, coc); gl.uniform3f(B.u.uTint, 1, 1, 1); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(KC3.fs); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
+  let vx = 0.5, vy = 0.5; if (live && kcProj(c, h.x - O[0], h.y - O[1], h.z - O[2], kcQ)) { vx = kcQ[0] / W; vy = kcQ[1] / H; } gl.uniform4f(B.u.uBl, vx, vy, live ? 0.16 * K.speedK + 0.01 : 0, blur); gl.uniform1f(B.u.uX, xr); gl.uniform1f(B.u.uCoc, coc); { const q = lerp(1, clamp(0.42 / Math.max(0.05, kc3Lum(kc3Lin(pal.skyBot)) * (1 - 0.6 * clamp(pal.dark || 0, 0, 1))), 0.45, 1), xr); gl.uniform3f(B.u.uTint, q, q, q); } gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(KC3.fs); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.enable(gl.DEPTH_TEST);
   // ---- everything solid
   const S = KC3.P.mesh, U = S.u; gl.useProgram(S.p); gl.uniformMatrix4fv(U.uVP, false, kc3VP); gl.uniform3fv(U.uSkyT, skT); gl.uniform3fv(U.uSkyB, skB); gl.uniform3fv(U.uKey, key); gl.uniform3fv(U.uKeyD, kd); gl.uniform3fv(U.uRim, rim); gl.uniform4f(U.uFoc, foc, ap, coc > 0.5 ? 1 : Math.max(coc, 0.12), coc); gl.uniform1f(U.uTime, T); gl.uniform1f(U.uDim, 1); gl.uniform1f(U.uXr, xr); gl.uniform1i(U.uTexA, 1); gl.uniform1i(U.uTexB, 2); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, KC3.tGun); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, KC3.tGunH); gl.activeTexture(gl.TEXTURE0);
   const fl = K.stage === 0 && Tr > 0 ? Math.exp(-Tr * 6.5) * (kcDeviceLoud(K) ? 1 : 0.12) * (0.4 + K.gk) : 0; { const m = G ? kc3GunAt(K, G, G.x1 + 6, -3.4, 2, [0, 0, 0]) : [0, 0, 0]; gl.uniform3f(U.uFlP, m[0] - c.x, m[1] - c.y, m[2] - c.z); const q = fl * 0.10; gl.uniform3f(U.uFlC, (K.steel ? 0.4 : 1) * q, (K.steel ? 0.75 : 0.6) * q, (K.steel ? 1.2 : 0.25) * q); }
-  ['uInf', 'uSoft', 'uMush', 'uPetal', 'uHeat', 'uSweepW', 'uCut', 'uBone2'].forEach((n) => gl.uniform1f(U[n], 0)); gl.uniform1f(U.uAl, 1); gl.uniform1i(U.uCov, 0); gl.uniform1f(U.uFade, 1); gl.uniform1f(U.uTap, 0); gl.uniform3f(U.uBrV, -1, -1, 1); gl.uniform4f(U.uHole1, 0, 0, 0, 0); gl.uniform4f(U.uHole2, 0, 0, 0, 0); gl.uniform4f(U.uWs, 0, 0, 0.3, 0); gl.uniform3f(U.uTr, 0, 0, 0);
+  ['uInf', 'uSoft', 'uMush', 'uPetal', 'uHeat', 'uSweepW', 'uCut', 'uBone2'].forEach((n) => gl.uniform1f(U[n], 0)); gl.uniform1f(U.uAl, 1); gl.uniform1i(U.uCov, 0); gl.uniform1f(U.uTap, 0); gl.uniform3f(U.uBrV, -1, -1, 1); gl.uniform4f(U.uHole1, 0, 0, 0, 0); gl.uniform4f(U.uHole2, 0, 0, 0, 0); gl.uniform4f(U.uWs, 0, 0, 0.3, 0); gl.uniform3f(U.uTr, 0, 0, 0);
   const E = KC3.E || (KC3.E = {}); E.gl = gl; E.U = U; E.c = c; E.K = K; const par = []; let ring = null;
   if (K.stage === 0) kc3Rifle(E, K, G, Tr, par, fl); else if (K.stage === 1) { if (near3) kc3Figure(E, K, kcBuildFig(K), 0, o.actor.x - O[0], o.actor.y - O[1]); } else ring = kc3Body(E, K, V, dt);
+  if (K.stage >= 2 && K.fadeIn3 < 1) { // the chase's last picture, laid over all this and let go; it is slid and sized so the target stays where the target is
+    if (kcProj(c, h.x - O[0], h.y - O[1], h.z - O[2], kcQ)) { const q = K.fade0 || (K.fade0 = [kcQ[0], kcQ[1], kcQ[2]]), k = kcQ[2] / q[2], rs = KC3.W / W, x0 = (kcQ[0] - q[0] * k) * rs, y1 = (kcQ[1] - q[1] * k) * rs; gl.useProgram(B.p); gl.bindTexture(gl.TEXTURE_2D, KC3.tLive); gl.uniform1i(B.u.uMode, 0); gl.uniform4f(B.u.uBl, 0.5, 0.5, 0.01, 0); gl.uniform3f(B.u.uTint, 1, 1, 1); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 1 - K.fadeIn3); gl.blendFuncSeparate(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA, gl.ZERO, gl.ONE); gl.viewport(Math.round(x0), Math.round(KC3.H - y1 - KC3.H * k), Math.round(KC3.W * k), Math.round(KC3.H * k)); gl.bindVertexArray(KC3.fs); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.viewport(0, 0, KC3.W, KC3.H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.useProgram(S.p); } }
   kc3Round(E, K, G, par);
   // ---- bits in the air
-  if (K.stage >= 2) kc3Parts(K, par, dt); kc3Cards(E, K, par, { skT, skB, key, kd, rim, foc, ap, coc });
+  if (K.stage >= 2) { kc3Panes(E, K, xr); kc3Weather(K, par, c, xr); kc3Parts(K, par, dt); } kc3Cards(E, K, par, { skT, skB, key, kd, rim, foc, ap, coc });
   if (K.stage >= 2) kc3Skin(E, K);
   // ---- the lens: out of focus, glow, bent air, colour
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, KC3.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, KC3.col.f); gl.blitFramebuffer(0, 0, KC3.W, KC3.H, 0, 0, KC3.W, KC3.H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, KC3.ms); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_STENCIL_ATTACHMENT]); gl.bindVertexArray(KC3.fs);
@@ -500,6 +507,8 @@ function kc3Rifle(E, K, G, T, par, fl) {
     put(m[0], m[1], m[2] + 0.05 * pw, 0.30 * pw, 0, 0, 0, 0.1, 21, 0, a1 * 0.85); }
     for (let i = 0; i < 40; i++) { const q = R[(i * 7 + 3) % 64], q2 = R[(i * 11 + 5) % 64], t2 = T * (0.4 + q[3]), sp = (0.3 + 1.1 * q[0]) * pw, an = q[1] * TAU, sr = 0.32 * q2[0] * q2[0], al = clamp(1 - T / (0.35 + 0.5 * q2[1]), 0, 1); if (al <= 0) continue; const dx = Math.cos(an) * sr, dy = Math.sin(an) * sr; put(m[0] + dx * sp * t2, m[1] + dy * sp * t2 - 0.12 * T * T, m[2] + sp * t2, 0.0011, dx * sp * 0.02, dy * sp * 0.02, sp * 0.02, q2[2], 7, T, al); } }
   if (K.steel) for (let i = 0; i < 10; i++) { const q = R[i], a1 = Math.exp(-T * 4.5) * (0.6 + 0.4 * Math.sin(T * 90 + i)); put(m[0] + (q[0] - 0.5) * 0.05, m[1] + (q[1] - 0.5) * 0.05, m[2] + q[2] * 0.12, 0.05 + 0.08 * q[3], 0, 0, 0, q[3], 23, 0, a1 * 0.5); }
+  { // (each bit of fire is a flat card: those round the round are set back behind it, so they never slice through it)
+    const c = E.c, z0 = m[2] + K.tip0 - K.len * 1.1, z1 = m[2] + K.tip0 + 0.02; par.forEach((q) => { if (q[8] !== 20) return; const s = q[3], o2 = smooth((q[2] + s - z0) / 0.03) * smooth((z1 - q[2] + s) / 0.03); if (o2 <= 0) return; const v = [q[0] - c.x, q[1] - c.y, q[2] - c.z], l = Math.hypot(v[0], v[1], v[2]) || 1, bk = (K.rad * 2.2 + 0.012 + s * 0.35) * o2; q[0] += v[0] / l * bk; q[1] += v[1] / l * bk; q[2] += v[2] / l * bk; }); }
   const n = loud ? 26 : 14; for (let i = 0; i < n; i++) { const q = R[(i * 5 + 1) % 64], q2 = R[(i * 3 + 9) % 64], e = easeOut(T / 0.9), sd = i & 1 ? 1 : -1, d = (0.03 + 0.42 * q[0] * (loud ? pw : 0.5)) * e, sp = (0.012 + 0.09 * q[1]) * e, an = q[2] * TAU, s = (0.014 + 0.050 * e * (0.5 + q2[0])) * (loud ? 1 : 0.7), al = 0.15 * smooth((T - 0.05) / 0.14) * (1 - smooth((T - 0.45 - 0.5 * q2[1]) / 0.5)) * (loud ? 1 : 0.7); void sd; if (al > 0.01) put(m[0] + Math.cos(an) * sp, m[1] + Math.sin(an) * sp + 0.05 * T * T, m[2] + d, s, 0, 0, 0, q2[2], 22, 0, al); }
   void fl;
 }
@@ -518,6 +527,21 @@ function kc3Round(E, K, G, par) {
   kc3Put(E, 'round', K.steel ? KC3_MAT.steel : KC3_MAT.copper, kc3S(X, rad), kc3S(Y, rad), kc3S(D, len), mx - D[0] * len * 0.45, my - D[1] * len * 0.45, mz - D[2] * len * 0.45); gl.uniform1f(U.uMush, 0); gl.uniform1f(U.uPetal, 0); gl.uniform1f(U.uHeat, 0);
   // the thread of stirred air behind it
   if (K.hitT === null && (K.stage > 0 || K.tip0 > 0.12)) { const n = 7, k0 = K.stage === 0 ? smooth((K.tip0 - 0.12) / 0.3) : 1; for (let i = 0; i < n; i++) { const q = len * (1.35 + i * 1.7), s = rad * (0.55 + 0.32 * i), al2 = 0.30 * k0 * (1 - i / n); par.push([x - d[0] * q, y - d[1] * q, z - d[2] * q, s, d[0] * len * 1.3, d[1] * len * 1.3, d[2] * len * 1.3, (i * 0.37) % 1, 24, 0, al2]); } }
+}
+
+// ---- what it came through, and the wall behind -------------------------------------------------------
+function kc3Panes(E, K, xr) {
+  const pl = K.plan, gl = E.gl, U = E.U, c = E.c; if (!pl || xr < 0.01) return; const L = [], d = K.dir, H = pl.H, at = (dz) => { const s = dz / Math.max(0.3, d[2]); return [H[0] + d[0] * s, H[1] + d[1] * s, H[2] + dz]; }, kind = { glass: 0, wood: 1, metal: 2 };
+  (K.covers || []).forEach((v) => { if (v.flight || v.dz < -2.2) return; const m = v.mat, car = K.o.actor && K.o.actor.inVeh; L.push([at(v.dz), kind[m] === undefined ? 3 : kind[m], v.done ? K.T - v.t0 : -1, m === 'glass' ? (car ? 0.42 : 0.52) : m === 'metal' ? 0.5 : 0.6, m === 'glass' ? (car ? 0.27 : 0.5) : m === 'metal' ? 0.32 : 0.75, m === 'glass' ? 0.020 : 0.016]); });
+  const w = K.wallB; if (w && w.dz < 2.6) L.push([at(w.dz), kind[w.mat] === undefined ? 3 : kind[w.mat], w.holeT !== undefined ? K.T - w.holeT : -1, 1.2, 1.2, 0.022]);
+  if (!L.length) return; L.sort((a, b) => Math.hypot(b[0][0] - c.x, b[0][2] - c.z) - Math.hypot(a[0][0] - c.x, a[0][2] - c.z)); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
+  L.forEach(([p, k, t, w2, h2, r]) => { const near = (p[0] - c.x) * c.fx + (p[1] - c.y) * c.fy + (p[2] - c.z) * c.fz - w2 * Math.abs(c.fx), y = Math.max(h2, p[1]), al = xr * smooth((near - 0.15) / 0.7); if (al < 0.01) return; gl.uniform4f(U.uHole1, p[0] - c.x, p[1] - c.y, p[2] - c.z, r); gl.uniform4f(U.uSpl, p[0] - c.x, y - c.y, Math.max(w2, h2) * 1.05, 0); gl.uniform3f(U.uTr, k, t, al); kc3Put(E, 'box', KC3_MAT.pane, [w2, 0, 0], [0, h2, 0], [0, 0, k ? 0.012 : 0.003], p[0], y, p[2]); gl.disable(gl.BLEND); gl.uniform1i(U.uCov, 2); gl.colorMask(false, false, false, true); kc3Put(E, 'box', KC3_MAT.pane, [w2, 0, 0], [0, h2, 0], [0, 0, k ? 0.012 : 0.003], p[0], y, p[2]); gl.uniform1i(U.uCov, 0); gl.colorMask(true, true, true, true); gl.enable(gl.BLEND); });
+  gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform3f(U.uTr, 0, 0, 0); gl.uniform4f(U.uHole1, 0, 0, 0, 0);
+}
+// Rain or snow, all but hanging in the slowed air round the body.
+function kc3Weather(K, par, c, xr) {
+  const S = (K.o.sim && K.o.sim.S) || {}, snow = S.time === 'snow' || S.weather === 'snow', rain = S.weather === 'rain' || S.weather === 'storm'; if ((!snow && !rain) || xr < 0.02) return; const a = K.o.actor; if (a && (a.inVeh || a.behind)) return; if ((K.covers || []).some((v) => v.mat === 'glass')) return; // (indoors)
+  const n = snow ? 90 : 70, H = K.plan.H, B = 1.5, fall = K.T * (snow ? 0.035 : 0.42); for (let i = 0; i < n; i++) { const q = (j) => kcHash(i * 7.3 + j * 3.1), wrap = (v) => ((v % (2 * B)) + 2 * B) % (2 * B) - B, x = H[0] + wrap(q(1) * 2 * B + (snow ? 0.03 * Math.sin(K.T * 0.7 + i) : 0)), y = H[1] + wrap(q(2) * 2 * B - fall * (0.8 + 0.4 * q(4))), z = H[2] + wrap(q(3) * 2 * B); if ((x - c.x) * c.fx + (y - c.y) * c.fy + (z - c.z) * c.fz < 0.5) continue; const e = smooth((B - Math.abs(y - H[1])) / 0.25) * xr; if (snow) par.push([x, y, z, 0.006 + 0.007 * q(5), 0, 0, 0, q(6), 12, 0.2, 0.9 * e]); else par.push([x, y, z, 0.0016, 0.002, -0.05, 0, q(6), 24, 0.2, 1.6 * e]); }
 }
 
 // ---- the person ------------------------------------------------------------------------------------

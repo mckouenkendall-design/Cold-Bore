@@ -136,7 +136,7 @@ function kcStampDraw(ctx, K, V) {
   }
   const age = K.T - K.stampT0;
   const W = V.W, H = V.H, G = CB.Game || {}, sf = G.safe || {}, lb = kcBars(W, H);
-  const fs = W < 500 ? 30 : W < 700 ? 34 : 40, k = 1 + 0.5 * Math.pow(1 - smooth(age / 0.14), 2), a = smooth(age / 0.08);
+  const fs = K.g3 ? (W < 700 ? 22 : 28) : W < 500 ? 30 : W < 700 ? 34 : 40, k = 1 + 0.5 * Math.pow(1 - smooth(age / 0.14), 2), a = smooth(age / 0.08);
   const cx = W - 26 - (sf.r || 0), cy = lb + 22 + fs;
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.045); ctx.scale(k, k);
   ctx.font = '800 ' + fs + 'px ' + kcFont; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
