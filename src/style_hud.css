@@ -213,4 +213,5 @@ body.spotting.portrait .h-strip, body.spotting .h-msg { visibility: hidden; }
 .results .retryshot i { font: 600 11.5px var(--body, inherit); font-style: normal; letter-spacing: 0; text-transform: none; color: var(--dim); white-space: nowrap; }
 
 /* ---- a choice being made: the edges of the picture close in (40b_cine.js) ---- */
-.h-choice { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.6s ease-in-out; background: radial-gradient(ellipse 62% 78% at 50% 50%, rgba(3, 4, 6, 0) 52%, rgba(3, 4, 6, .55) 82%, rgba(3, 4, 6, .82)); } .h-choice.on { opacity: 1; }
+.h-choice { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.8s ease-in-out; } .h-choice::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(3, 4, 6, 0) 33vh, rgba(3, 4, 6, .62) 45vh, rgba(3, 4, 6, .93) 60vh); } .h-choice.on { opacity: 1; } .h-choice.on::before { animation: chpulse 2.6s ease-in-out infinite; } @keyframes chpulse { 50% { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { .h-choice.on::before { animation: none; } }
