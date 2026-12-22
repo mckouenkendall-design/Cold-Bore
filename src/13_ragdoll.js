@@ -400,6 +400,19 @@ function rdKick(A, R, s, v) {
       if ((x1 - x0) * dirK > 0.06) s.step = { i: fa, t0: 0.03, t1: 0.03 + Math.min(stag * 0.75, 0.26), x0, x1, y0: p[fa * 3 + 1], y1: g1 + p[fb * 3 + 1] - (E.gfn ? E.gfn(p[fb * 3]) : 0), lift: 0.06 * sc };
     } else rdLegsGo(s, legs, v);
   }
+  // Loose limbs lag behind a body that is suddenly shoved: the arms are left where they were and fly
+  // up and forward as the trunk goes back from under them, one more than the other, the head whips
+  // the other way, and a round that takes them off their feet kicks one leg up. The harder the
+  // round, the more of it. It comes out of a random stream of its own, so nothing else changes.
+  if ((how === 'shot' || how === 'npc') && !A.inVeh && !kneel) {
+    const lr = makeRng(R.seed + 61), k = clamp(0.35 + pw * 0.9, 0.35, 1.25) * (seated ? 0.6 : 1), lead = lr.f() < 0.5, uneven = 0.45 + 0.3 * lr.f();
+    for (let q = 0; q < 2; q++) {
+      const m = k * ((q === 0) === lead ? 1 : uneven), el = q ? RD_ELR : RD_ELL, ha = q ? RD_HAR : RD_HAL, out = (q ? -1 : 1) * f;
+      add(el, -dirK * 0.55 * m, 0.5 * m, out * 0.35 * m); add(ha, -dirK * 1.25 * m, 1.35 * m, out * 0.6 * m);
+    }
+    if (!head) add(RD_HEAD, -dirK * 0.7 * k, 0, 0);
+    if (heavy > 0.2 && !run) { const ft = lr.f() < 0.5 ? RD_FTL : RD_FTR, kn = ft === RD_FTL ? RD_KNL : RD_KNR; add(kn, -dirK * 0.3 * heavy, 0.9 * heavy, 0); add(ft, -dirK * 0.9 * heavy, 1.5 * heavy, 0); }
+  }
   // which way the knees will flop over once the body is down
   const kz = (rng.f() < 0.5 ? -1 : 1) * (0.1 + 0.1 * rng.f());
   add(RD_KNL, 0, 0, kz); add(RD_KNR, 0, 0, kz * (rng.f() < 0.7 ? 1 : -1));
@@ -427,6 +440,21 @@ function rdLegsGo(s, L, v) {
   if (L.hips) for (const i of [RD_HPL, RD_HPR, RD_FP, RD_SP]) add(i, L.hips, 0, 0);
 }
 
+// Now and then the many small forces balance and leave a body standing or kneeling bolt upright.
+// Nobody dead does that: whatever is still up after the legs have gone, and is not resting on a
+// wall, a seat or a rail, tips the way it already leans, slowly at first and then all at once.
+function rdTopple(s, E) {
+  if (s.t < 0.42 || E.seat || E.car || s.crush || s.legsAt > 0) return;
+  const p = s.p, o = s.o, sc = s.sc, cx = (p[0] + p[3]) / 2, hx = (p[6] + p[9]) / 2, g = E.gfn ? E.gfn(cx) : 0, cy = (p[1] + p[4]) / 2 - g, hy = (p[7] + p[10]) / 2 - g;
+  if (cy < 0.36 * sc) return;
+  if (cy < 0.8 * sc && (s.cn[RD_SHL] > 0 || s.cn[RD_SHR] > 0 || s.cn[RD_HEAD] > 0 || s.cn[RD_FR] > 0)) return;   // propped against something
+  if (!s.tip) s.tip = Math.abs(cx - hx) > 0.05 * sc ? sign(cx - hx) : s.lean || 1;
+  const a = 9 * smooth((s.t - (hy > 0.6 * sc ? 0.4 : 0.55)) / (hy > 0.6 * sc ? 0.35 : 0.6)) * RDH * RDH, d = s.tip * a;
+  s.toneK = 0; s.kneeLock = 0; s.quiet = 0;
+  for (const i of [RD_SHL, RD_SHR, RD_FR, RD_HEAD]) o[i * 3] -= d; o[RD_SP * 3] -= d * 0.5;
+  if (hy > 0.6 * sc) { o[RD_KNL * 3] -= s.f * a * 1.2; o[RD_KNR * 3] -= s.f * a * 1.2; for (const i of [RD_HPL, RD_HPR]) o[i * 3] += s.f * a * 0.6; } // still on their feet: the knees go
+}
+
 // ---- one step ------------------------------------------------------------------------------
 function rdStep(R) {
   const s = R.s, p = s.p, o = s.o, w = s.w, h2 = RDH * RDH;
@@ -446,6 +474,7 @@ function rdStep(R) {
     const T = s.twitch[n]; if (T.done || s.t < s.landT + T.at) continue;
     T.done = true; const q = T.i * 3; o[q] -= T.v[0] * RDH; o[q + 1] -= T.v[1] * RDH; o[q + 2] -= T.v[2] * RDH;
   }
+  rdTopple(s, R.env);
   let ax = 0;
   if (s.carF && s.t < s.carF.until) ax = s.carF.a;
   // energy at the start of the step (movement plus height), in the solver's own units

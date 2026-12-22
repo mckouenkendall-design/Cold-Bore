@@ -457,11 +457,8 @@ K.twTower = function (S, P, o) {
       let off = (((vx0 + vx1) / 2 - x) * 0.5 + w) % profLen; if (off < 0) off += profLen;
       let i0 = 0; while (prof[i0][0] + prof[i0][1] <= off) i0++;
       const start = x - (off - prof[i0][0]);
-      ctx.beginPath(); ctx.moveTo(x, topY);
-      for (let i = i0, px0 = start, n = 0; px0 < x + w && n < 60; n++) { const sg = prof[i]; ctx.lineTo(Math.max(x, px0), sg[2]); ctx.lineTo(Math.min(x + w, px0 + sg[1]), sg[2]); px0 += sg[1]; i = (i + 1) % prof.length; }
-      ctx.lineTo(x + w, topY); ctx.closePath();
-      ctx.fillStyle = twGrad(keep, ctx, 'sky', () => { const g = ctx.createLinearGradient(0, base, 0, topY); g.addColorStop(0, 'rgba(70,112,180,0.05)'); g.addColorStop(1, 'rgba(78,120,190,0.3)'); return g; });
-      ctx.fill();
+      const sky = kxVGrad('twSky', [[0, 'rgba(70,112,180,0.05)'], [1, 'rgba(78,120,190,0.3)']]);
+      for (let i = i0, px0 = start, n = 0; px0 < x + w && n < 60; n++) { const sg = prof[i], xa = Math.max(x, px0, vx0), xb = Math.min(x + w, px0 + sg[1], vx1); if (xb > xa) kxVFill(ctx, sky, xa, xb - xa, base, topY, Math.max(sg[2], vy0), Math.min(topY, vy1)); px0 += sg[1]; i = (i + 1) % prof.length; }
       if (s > 5) {
         ctx.fillStyle = 'rgba(255,214,150,0.2)';
         for (let i = i0, px0 = start, n = 0; px0 < x + w && n < 60; n++) {
@@ -480,13 +477,13 @@ K.twTower = function (S, P, o) {
       if (q.room && q.room.lit) { q.pal.vis[q.pal.n++] = q; nl++; } else keep.dark[nd++] = q;
     }
     if (nl) {
-      const gl = twGrad(keep, ctx, 'lit', () => { const g = ctx.createLinearGradient(0, 0, 0, fh - 0.62); g.addColorStop(0, 'rgba(0,0,0,0.1)'); g.addColorStop(0.22, 'rgba(0,0,0,0)'); g.addColorStop(0.3, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0.34)'); return g; });
+      const gl = kxVGrad('twLit', [[0, 'rgba(0,0,0,0.12)'], [0.22, 'rgba(0,0,0,0)'], [0.3, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0.34)']]);
       for (let pi = 0; pi < pals.length; pi++) {
         const pal = pals[pi], n = pal.n, vis = pal.vis; if (!n) continue;
         // a little of the room's light on the frame around it, then the room's back wall
         if (tier > 0) { ctx.fillStyle = pal.spill; for (let i = 0; i < n; i++) { const op = vis[i].op; ctx.fillRect(op.x - 0.16, op.y - 0.13, op.w + 0.32, op.h + 0.29); } }
         ctx.fillStyle = pal.wall; for (let i = 0; i < n; i++) { const op = vis[i].op; ctx.fillRect(op.x, op.y, op.w, op.h); }
-        ctx.fillStyle = gl; for (let i = 0; i < n; i++) { const op = vis[i].op; ctx.translate(0, op.y); ctx.fillRect(op.x, 0, op.w, op.h); ctx.translate(0, -op.y); }
+        for (let i = 0; i < n; i++) { const op = vis[i].op; kxVFill(ctx, gl, op.x, op.w, op.y, op.y + fh - 0.62, op.y, op.y + op.h); }
         for (let sl = 0; sl < SL.N; sl++) {
           let col = false, path = false;
           for (let i = 0; i < n; i++) { const sh = vis[i].sh, a = sh.r[sl]; if (!a) continue; const m = sh.rn[sl][tier]; if (!m) continue; if (!col) { ctx.fillStyle = pal.col[sl]; col = true; } twRects(ctx, a, m); }
@@ -648,8 +645,7 @@ K.twBackTowers = function (S, z, o) {
       twBeacon(ctx, env, t.top === 'slant' ? x1 - 0.5 : t.top === 'step' ? mx : mx, (t.top === 'step' ? t.h + 19 : t.h + T.topH) + 0.4, T.ph);
     }
     // mist lying between the towers, lit from below by the streets
-    ctx.fillStyle = twGrad(keep, ctx, 'mist', () => { const g = ctx.createLinearGradient(0, 0, 0, 28); g.addColorStop(0, 'rgba(44,62,110,0.6)'); g.addColorStop(0.45, 'rgba(38,55,100,0.28)'); g.addColorStop(1, 'rgba(34,50,92,0)'); return g; });
-    if (env.y0 < 28) ctx.fillRect(env.x0, Math.max(0, env.y0), env.x1 - env.x0, 28 - Math.max(0, env.y0));
+    kxVFill(ctx, kxVGrad('twMist', [[0, 'rgba(44,62,110,0.6)'], [0.45, 'rgba(38,55,100,0.28)'], [1, 'rgba(34,50,92,0)']]), env.x0, env.x1 - env.x0, 0, 28, env.y0, env.y1);
     for (let k = -3; k <= 3; k++) {
       const gx = k * 62 + 12; if (gx + 36 < env.x0 || gx - 36 > env.x1) continue;
       if (env.y0 < 20) twGlowE(ctx, gx, 7, 30, 12, k & 1 ? '#ffb070' : '#7fa8ff', 0.11 + 0.04 * vnoise(env.t * 0.15 + k * 3.1, 9));

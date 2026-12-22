@@ -28,6 +28,79 @@ const PALS = {
 // The palette entries a mission's look may change: colours only. Never dark, litChance, star or
 // fogD, which decide what can be seen and which windows are lit.
 const KX_PAL_COLOURS = ['skyTop', 'skyBot', 'fog', 'amb', 'ambT', 'glass', 'lit', 'cloud', 'ground', 'road', 'grass', 'water', 'sun', 'inRoom'];
+// ---- the light of the hour ----------------------------------------------------------------
+// One key light for each scene: which side it comes from (dir: -1 left, 1 right), how high it
+// stands, its colour, the colour of the shade, how hard it is, and how far apart it pushes the
+// light and dark sides of a colour. A mission's look can change any of it with key: { ... }.
+//   lift / sink  how much of the light's colour pale things take, and of the shade's dark things
+//   con          extra contrast   hard  0 soft sky light .. 1 clear sun that throws shadows
+const KX_KEY = {
+  day: { col: '#fff0cc', shade: '#2e4a78', lift: 0.16, sink: 0.14, con: 0.2, hard: 1 },
+  dawn: { col: '#ffd2a8', shade: '#3a4478', lift: 0.3, sink: 0.24, con: 0.3, hard: 0.8 },
+  dusk: { col: '#ffb070', shade: '#2a2556', lift: 0.34, sink: 0.3, con: 0.36, hard: 0.9 },
+  night: { col: '#9ab4ec', shade: '#04081a', lift: 0.08, sink: 0.2, con: 0.24, hard: 0 },
+  overcast: { col: '#e8eef4', shade: '#38465a', lift: 0.1, sink: 0.14, con: 0.16, hard: 0 },
+  snow: { col: '#fff6e6', shade: '#4a6ca4', lift: 0.1, sink: 0.42, con: 0.3, hard: 0.45 },
+};
+function kxKeyLight(S) {
+  const K0 = Object.assign({}, KX_KEY[S.time] || KX_KEY.day, (S.look && S.look.key) || {}), clear = S.weather === 'clear';
+  if (!clear) { K0.hard *= S.weather === 'fog' ? 0.15 : S.weather === 'snow' ? 0.4 : 0; K0.lift *= 0.7; }
+  if (S.ambience === 'snow') { K0.pivot = S.time === 'dusk' ? 0.62 : 0.88; K0.sink = Math.max(K0.sink, 0.4); }   // snow is all pale: its detail lives in the shade
+  const sun = S.sky.sun, low = clamp(1 - (sun[1] - 14) / 70, 0, 1);
+  K0.dir = sun[0] < 0 ? -1 : 1; K0.low = S.time === 'dusk' || S.time === 'dawn' ? Math.max(0.65, low) : low * 0.6;
+  // how far a shadow runs along the ground, in metres for each metre of height
+  K0.run = lerp(0.95, 1.8, K0.low);
+  return K0;
+}
+// Split a colour the way the light does: pale colours toward the light, dark ones toward the shade.
+function kxHourTone(S, hex) {
+  const k = S.key, q = rgbOf(hex), L = (q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11) / 255, pv = S._pivot || (S._pivot = kxPivot(S));
+  const d = clamp((L - pv) / Math.max(pv, 1 - pv) * 1.6, -1, 1), up = d > 0 ? d : 0, dn = d < 0 ? -d : 0;
+  const c = d > 0 ? rgbOf(k.col) : rgbOf(k.shade), t = up * k.lift + dn * k.sink, m = 1 + d * k.con * 0.5, out = [0, 0, 0];
+  // the tint keeps the colour's own hue (light multiplies it, shade mixes with it)
+  for (let i = 0; i < 3; i++) { let v = q[i] * m; v = d > 0 ? v * (1 - t) + t * Math.min(255, v * 0.35 + c[i] * 0.65) : v * (1 - t) + c[i] * t; out[i] = Math.round(clamp(v, 0, 255)); }
+  return '#' + ((1 << 24) | (out[0] << 16) | (out[1] << 8) | out[2]).toString(16).slice(1);
+}
+// The brightness that stays put: the middle of what this hour's colours run to.
+function kxPivot(S) { if (S.key.pivot) return S.key.pivot; const a = rgbOf(S.pal.amb), l = (a[0] * 0.3 + a[1] * 0.59 + a[2] * 0.11) / 255; return clamp(lerp(0.44, l + 0.1, S.pal.ambT), 0.1, 0.5); }
+// The haze a plane is drawn with (P.haze itself is untouched).
+function kxDepthHaze(S, P) {
+  if (P._hz !== undefined && P._hz0 === P.haze) return P._hz;
+  const r = P.z / Math.max(60, S.refZ), h = P.haze;
+  P._hz0 = h;
+  return (P._hz = clamp(r > 1.06 ? h + (1 - h) * Math.min(0.2, (r - 1.06) * 0.14) * (S.weather === 'fog' ? 0.4 : 1) : r < 0.9 ? h * lerp(0.55, 1, r / 0.9) : h, 0, 0.97));
+}
+
+// Is this the colour of something growing?
+function kxGreen(hex) { const q = rgbOf(hex); return q[1] >= q[0] * 0.97 && q[1] > q[2] * 1.25; }
+
+// The veil: a low bank of lit haze that stands in front of everything farther off, thickest where
+// the farther ground meets this plane and gone a little way up. Each plane carries one as the
+// first thing it draws; only the few with real distance behind them ever show it. It is one
+// thin strip of shading stretched across the picture, which costs next to nothing.
+function kxVeil(S, P) {
+  let on = null, a = 0, h = 0, y = 0, pic = null;
+  return { x0: -1e6, x1: 1e6, layer: 0, veil: true, draw(ctx, env) {
+    if (on === null) {
+      let far = null; for (let i = 0; i < S.planes.length; i++) { const q = S.planes[i]; if (q.z > P.z && (!far || q.z < far.z)) far = q; }
+      const gap = far ? far.z / P.z : 1, w = S.weather, r = P.z / Math.max(60, S.refZ);
+      on = !!far && gap > 1.12 && r > 0.7 && r < 5 && w !== 'fog' && !P.noVeil && !(P.groundFn);
+      a = clamp((gap - 1) * 0.55, 0.1, 0.42) * (S.pal.dark > 0.5 ? 0.8 : S.time === 'day' ? 0.75 : 1) * (S.look && S.look.veil !== undefined ? S.look.veil : 1);
+      h = P.z * (S.time === 'day' ? 0.03 : 0.038); y = P.groundY === undefined ? 0 : P.groundY;
+      pic = kxStrip(mix(S.pal.fog, S.pal.dark > 0.5 ? S.key.col : S.pal.skyBot, S.pal.dark > 0.5 ? 0.16 : 0.45));
+    }
+    if (!on || y > env.y1 || y + h < env.y0) return;
+    const ga = ctx.globalAlpha; ctx.globalAlpha = a; ctx.save(); ctx.translate(0, y); ctx.scale(1, -1); ctx.drawImage(pic, env.x0 - 1, -h, env.x1 - env.x0 + 2, h); ctx.restore(); ctx.globalAlpha = ga;
+  } };
+}
+// A strip one pixel wide that fades from full colour at the bottom to nothing at the top.
+function kxStrip(col) {
+  const key = 'v' + col; let c = kxSprites[key]; if (c) return c;
+  c = kxSprites[key] = kxCanvas(1, 256); const g = c.getContext('2d'), im = g.createImageData(1, 256), q = rgbOf(col);
+  for (let i = 0; i < 256; i++) { const u = (i + 0.5) / 256; im.data[i * 4] = q[0]; im.data[i * 4 + 1] = q[1]; im.data[i * 4 + 2] = q[2]; im.data[i * 4 + 3] = Math.round(255 * u * u * (3 - 2 * u)); }
+  g.putImageData(im, 0, 0); return c;
+}
+
 function makeScene(o) {
   o = o || {};
   const pal = Object.assign({}, PALS[o.time || 'day']);
@@ -45,13 +118,29 @@ function makeScene(o) {
     const P = { z, name: name || 'p' + z, items: [], solids: [], openings: [], haze: S.haze(z), scene: S };
     P.add = (it) => { it.layer = it.layer || 0; P.items.push(it); return it; };
     P.solid = (x, y, w, h, mat, extra) => { const s = Object.assign({ x, y, w, h, mat: mat || 'wall' }, extra || {}); P.solids.push(s); return s; };
+    P.items.push(kxVeil(S, P));
     P.open = (op) => { op.glass = op.glass !== false; op.broken = false; P.openings.push(op); return op; };
     S.planes.push(P);
     S.planes.sort((a, b) => b.z - a.z);
     return P;
   };
-  // Colour as seen in this scene: darkened by time of day, faded by distance.
-  S.tone = (hex, P, selfLit) => mix(mix(hex, pal.amb, selfLit ? pal.ambT * 0.25 : pal.ambT), pal.fog, P ? P.haze : 0);
+  // Colour as seen in this scene. Three steps, all worked out while the scene is built, so they
+  // cost nothing per frame:
+  //   1. the light of the hour: the pale side of things takes the colour of the sun (or the
+  //      moon), the dark side takes the colour of the shade, and the two are pushed apart
+  //   2. things that give off their own light keep nearly all of their own colour
+  //   3. the haze of distance. Everything well behind the people gets a little more of it and
+  //      everything well in front a little less, so the planes separate like paper cut-outs
+  S.key = pal.key = kxKeyLight(S);
+  const noPlane = {};
+  S.tone = (hex, P, selfLit) => {
+    // (some draw functions ask for colours every frame, so each plane remembers its answers)
+    const Q = P || noPlane, tag = selfLit ? '_tnL' : '_tn', memo = Q[tag] || (Q[tag] = new Map());
+    let c = memo.get(hex); if (c) return c;
+    c = mix(selfLit ? mix(hex, pal.amb, pal.ambT * 0.2) : kxHourTone(S, mix(hex, pal.amb, pal.ambT)), pal.fog, P ? kxDepthHaze(S, P) : 0);
+    if (memo.size < 3000) memo.set(hex, c);
+    return c;
+  };
   S.obj = (ob) => {
     ob.alive = ob.alive !== false; ob.id = ob.id || ('o' + S.objects.length);
     S.objects.push(ob);
@@ -134,6 +223,12 @@ function kxBlob(col) {
 // The falloff of lamp light with distance, as a fraction of 1.3 x reach. This is the
 // same curve S.lightAt uses: full out to 0.3 of the reach, gone at 1.3 of the reach.
 function kxFall(q) { return q >= 1 ? 0 : 1 - smooth(1.3 * q - 0.3); }
+// Where on this plane's card the ground of the next plane nearer to us begins: everything below that
+// line is painted over by it, so it need not be painted twice.
+function kxNextGround(S, P, e) {
+  if (P._next === undefined) { P._next = null; for (let i = 0; i < S.planes.length; i++) { const q = S.planes[i]; if (q.z < P.z - 0.5 && q._floor !== undefined && (!P._next || q.z > P._next.z)) P._next = q; } }
+  const q = P._next; return e.ok && q && q.z - e.ez > 6 ? kxOnY(e, P, q._floor, q.z) : -1e9;
+}
 // The pool a lamp throws on the ground: a round patch with the lamp falloff.
 function kxPool(col) {
   const key = 'p' + col; let c = kxSprites[key]; if (c) return c;
@@ -606,7 +701,7 @@ const K = {};
 //   o.cover    metres of ground in front of this plane after which a nearer plane's own
 //              ground hides it; nothing is painted beyond that (it would never be seen)
 K.ground = function (S, P, o) {
-  o = o || {};
+  o = o || {}; if (o.x0 === undefined && o.x1 === undefined && !o.layer) P._floor = o.y || 0;
   const y = o.y || 0, col = S.tone(o.col || S.pal.ground, P), x0 = o.x0 === undefined ? -4000 : o.x0, x1 = o.x1 === undefined ? 4000 : o.x1;
   const edge = o.edge ? S.tone(o.edge, P) : mix(col, '#ffffff', 0.12);
   P.groundY = y; P.groundMat = o.mat || S.groundMat;
@@ -633,6 +728,7 @@ K.ground = function (S, P, o) {
   if (wet && kind !== 'plain') { puddles = []; for (let xx = bx0; xx < bx1; xx += D.r(2.5, 7)) puddles.push([xx, D.r(0.1, kind === 'road' ? 4.6 : 2.6), D.r(0.5, 1.7), D.r(0.5, 1.3), D.f()]); }
   const lampCol = '#ffe196', shadeK = o.shade === false ? 0 : kind === 'plain' ? 0.1 : 0.16;
   // big fills carry the gentle shade towards the viewer themselves (one pass, not three)
+  const cloudShade = kind === 'plain' && P.z > 60 ? kxCloudShade(S, P, {}) : null;
 
   P.add({ x0, x1, layer: o.layer || 0, draw(ctx, env) {
     const e = kxSee(env, P), vx0 = Math.max(x0, env.x0), vx1 = Math.min(x1, env.x1), vw = vx1 - vx0, s = env.s;
@@ -643,6 +739,7 @@ K.ground = function (S, P, o) {
     // how far down the card anything needs painting: to the bottom of the view, or to where a nearer ground takes over
     let lo = env.y0 === undefined ? y - 400 : Math.max(y - 400, env.y0 - 1);
     if (o.cover && floor && e.ok && o.cover < d - 2) lo = Math.max(lo, y - hOf(o.cover + 1.5));
+    if (e.ok) lo = Math.max(lo, kxNextGround(S, P, e) - 0.4);
     P._kxLo = lo;   // lamps standing on this plane crop their pools here too
     // the base colour only down to where the road beyond a kerb, or the near pavement, takes over
     let baseLo = lo;
@@ -776,6 +873,17 @@ K.ground = function (S, P, o) {
     }
     // detail layers lying on this ground (K.deco with ground: true): under the water and the light
     if (P.groundDeco) for (let i = 0; i < P.groundDeco.length; i++) P.groundDeco[i].draw(ctx, env);
+    // the grain of the surface, and cloud shadow sliding over open ground
+    if (floor && e.ok) {
+      const sq = clamp(tilt * 2.2, 0.16, 0.7), gk = o.grain || (kind === 'road' ? 'asphalt' : kind === 'pavement' ? 'stucco' : S.time === 'snow' || S.groundMat === 'snow' || o.mat === 'snow' ? 'snow' : kxGreen(o.col || S.pal.ground) ? 'grass' : 'earth');
+      if (o.grain !== false && !(kind === 'pavement' && !o.kerb)) {
+        const hk = kind === 'pavement' && o.kerb ? hOf(o.kerb) : 0;
+        if (hk) { kxGrain(ctx, env, 'asphalt', vx0, lo, vw, Math.max(0, y - hk - 0.15 * F(hk) - lo), 0.75, sq); }
+        else kxGrain(ctx, env, gk, vx0, lo, vw, y - lo, 0.85, sq);
+      }
+      if (cloudShade && !o.noCloud) cloudShade(ctx, env, y, lo);
+    }
+    if (dark > 0.3 && floor && e.ok && s > 1.2 && !o.noGlow && kind !== 'plain' && (wet ? !(kind === 'pavement' && P._next && P.z - P._next.z < 10) : kind === 'pavement')) kxGroundGlow(ctx, env, S, P, e, y, bot, wet ? (S.look && S.look.wet) || 0.8 : 0, dark);
     // rain: standing water, and lamp light running down the wet surface towards you
     if (puddles && floor && s > 4) {
       const lamps = kxLampsNear(S, P, y), hMax = kind === 'pavement' && o.kerb ? hOf(o.kerb) - 0.06 : (o.near || 1e9) - 0.1;
@@ -1122,6 +1230,7 @@ K.pine = function (S, P, x, h, o) {
   const dk = mix(col, '#000000', 0.2), hi = mix(col, '#ffffff', 0.1), trunk = S.tone('#4a3a2c', P), snowSh = snow ? mix(snow, col, 0.25) : null;
   const tiers = [[1.0, 0.72, 0.15], [0.8, 0.5, 0.21], [0.6, 0.3, 0.27], [0.42, 0.14, 0.32], [0.25, 0.02, 0.36]];   // top, bottom, half width (fractions of the height)
   const jag = []; for (let i = 0; i < tiers.length; i++) { const q = []; for (let k = 0; k < 7; k++) q.push(kxH(x * 3.1 + i * 7.3, k + h)); jag.push(q); }
+  if (!o.layer && !o.noCast) kxCast(S, P, x, h * 0.07, h * 0.9, { y, shape: 'pine' });
   P.add({ x0: x - h * 0.42, x1: x + h * 0.42, layer: o.layer || 0, draw(ctx, env) {
     const s = env.s, sway = Math.sin(env.t * 0.8 + x) * 0.012 * h * (0.3 + Math.abs(env.wind || 0) * 0.14) + (env.wind || 0) * 0.004 * h;
     if (s * h < 26) { ctx.fillStyle = col; pineShape(ctx, x, y, h); if (snow) { poly(ctx, [x, y + h, x - h * 0.13, y + h * 0.7, x, y + h * 0.78, x + h * 0.12, y + h * 0.68], snow); poly(ctx, [x - h * 0.1, y + h * 0.55, x - h * 0.22, y + h * 0.32, x - h * 0.04, y + h * 0.4], snow); poly(ctx, [x + h * 0.1, y + h * 0.55, x + h * 0.24, y + h * 0.3, x + h * 0.03, y + h * 0.42], snow); } return; }
@@ -1156,6 +1265,7 @@ K.tree = function (S, P, x, h, o) {
   const D = makeRng(Math.floor(x * 29 + h * 11) + 77), tufts = [], boughs = [];
   for (let i = 0; i < 9; i++) tufts.push([D.r(-0.3, 0.3) * h, h * D.r(0.6, 0.98), h * D.r(0.07, 0.13), D.f()]);
   for (let i = 0; i < 3; i++) boughs.push([D.r(0.42, 0.56), (i - 1) * D.r(0.14, 0.26) + D.r(-0.04, 0.04), D.r(0.68, 0.82)]);
+  if (!o.layer && !o.noCast) kxCast(S, P, x, h * 0.08, h * 0.95, { y, shape: 'tree' });
   P.add({ x0: x - h * 0.5, x1: x + h * 0.5, layer: o.layer || 0, draw(ctx, env) {
     const s = env.s, w = Math.abs(env.wind || 0), sw = Math.sin(env.t * 0.9 + x) * 0.02 * h * (0.3 + w * 0.12);
     poly(ctx, [x - h * 0.045, y, x + h * 0.045, y, x + h * 0.022, y + h * 0.62, x - h * 0.022, y + h * 0.62], trunk);
@@ -1299,6 +1409,7 @@ K.building = function (S, P, o) {
           for (let pass = 0; pass < 2; pass++) { ctx.fillStyle = pass ? wallHi : wall2; ctx.beginPath(); for (let i = 0; i < oddBricks.length; i++) { const b = oddBricks[i]; if ((b[3] === 0) !== !!pass || b[0] < vx0 - 1 || b[0] > vx1) continue; ctx.rect(b[0], b[1], b[2], 0.075); } ctx.fill(); }
         } else if (s > 6) { ctx.fillStyle = wall2; ctx.beginPath(); for (let i = 0; i < oddBricks.length; i += 2) { const b = oddBricks[i]; if (b[0] > vx0 - 1 && b[0] < vx1) ctx.rect(b[0], b[1], b[2] * 2, 0.09); } ctx.fill(); }
       } else {
+        kxGrain(ctx, env, 'stucco', x, base, w, H, 1);
         // cast concrete: panel seams, the marks left by the shuttering, bolt holes when close
         ctx.fillStyle = wall2; ctx.beginPath();
         const lw = Math.max(0.035, px * 0.7);
@@ -1595,21 +1706,9 @@ K.building = function (S, P, o) {
       }
     } });
   }
-  // the hour of long shadows: with the sun low and clear, the upper floors catch its warm light
-  // while the shadow of the roofs across the way lies over the lower ones, its edge on a slant
-  if ((S.time === 'dusk' || S.time === 'dawn') && S.pal.dark < 0.5 && S.weather === 'clear') {
-    const sd = S.sky.sun[0] < 0 ? -1 : 1, sl = -0.1 * sd, ys = base + H * (0.3 + 0.25 * kxH(x, w)), warm = S.time === 'dusk' ? 'rgba(255,150,80,0.1)' : 'rgba(255,190,150,0.09)', cool = S.time === 'dusk' ? 'rgba(40,24,70,0.16)' : 'rgba(50,50,90,0.13)';
-    P.add({ x0: x, x1: x + w, layer: 0, draw(ctx, env) {
-      if (env.s < 0.8) return;
-      const a = Math.max(x, env.x0), b = Math.min(x + w, env.x1); if (b <= a) return;
-      const ya = ys + (a - x) * sl, yb = ys + (b - x) * sl;
-      ctx.fillStyle = cool; ctx.beginPath(); ctx.moveTo(a, base); ctx.lineTo(a, ya); ctx.lineTo(b, yb); ctx.lineTo(b, base); ctx.closePath(); ctx.fill();
-      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = warm; ctx.beginPath(); ctx.moveTo(a, ya); ctx.lineTo(a, base + H); ctx.lineTo(b, base + H); ctx.lineTo(b, yb); ctx.closePath(); ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
-    } });
-  }
   // for detail added on top by a scene: what the wall is made of and what is already fixed to it
   B.kStyle = kStyle; B.wallHex = wallBase; B.acs = acs; B.doorC = o.door; B.doorOp = doorOp; B.pipes = pipes; B.vents = vents; B.alarm = alarm;
+  if (!o.noSun) kxSunWall(S, P, B, o);
   return B;
 };
 // How colourful a wall colour is, 0 (grey) to 1.
@@ -2746,7 +2845,11 @@ function drawCar(ctx, env, S, P, kind, x, y, dir, colHex, st) {
     ctx.restore(); return;
   }
   const by = c.wheel * 0.75, flat = st && st.flat, wx = [-L * 0.31, L * 0.31], tyre = T('#0e1014'), rimC = T('#8d949a'), chrome = T('#b9c0c7');
-  // where it meets the road
+  // the shadow the sun throws from it, then where it meets the road
+  if (s > 2.5 && S.key.hard > 0.12 && S.pal.dark < 0.5) {
+    const e = kxSee(env, P), tl = kxTilt(e, P, y), len = c.h * S.key.run, dx = -S.key.dir * dir * len * 0.8, dy = Math.max(0.05, len * 0.75 * tl);
+    ctx.fillStyle = S.key.shade; ctx.globalAlpha = kxCastAlpha(S); ctx.beginPath(); ctx.moveTo(-L * 0.49, 0.02); ctx.lineTo(L * 0.49, 0.02); ctx.lineTo(L * 0.5 + dx * 0.4, -dy * 0.45); ctx.lineTo(L * 0.32 + dx, -dy); ctx.lineTo(-L * 0.36 + dx, -dy); ctx.lineTo(-L * 0.5 + dx * 0.4, -dy * 0.45); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  }
   if (s > 4) { ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(0, 0.03, L * 0.53, Math.max(0.08, c.wheel * 0.24), 0, 0, TAU); ctx.fill(); }
   // A car that pulls up from speed stops dead in the simulation. So that it reads as hard
   // braking rather than a jolt, the body dips onto its nose and rocks back over most of a

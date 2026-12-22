@@ -186,7 +186,7 @@ function dkSeaDraw(ctx, env, S, dk, me) {
   if (me.nxt) { const dn = me.nxt.P.z - c.ez; if (dn > 2.2) { ybn = eyy + (me.nxt.y - eyy) * dP / dn; cut = true; } }
   const yb = Math.max(e0 - 2 * px, cut ? ybn - 2 * px : y - 400), yt = Math.min(y, e1 + 2 * px); if (yb >= yt) return;
   if ((y - ybn) * s < 6) R4(ctx, xa, yb, xb - xa, yt - yb, me.col);
-  else { const g = ctx.createLinearGradient(0, y, 0, ybn); g.addColorStop(0, me.col); g.addColorStop(1, me.bot); ctx.fillStyle = g; ctx.fillRect(xa, yb, xb - xa, yt - yb); }
+  else { if (yb < ybn) R4(ctx, xa, yb, xb - xa, ybn - yb, me.bot); kxVFill(ctx, kxVGrad('sea' + me.col + me.bot, [[0, me.bot], [1, me.col]]), xa, xb - xa, ybn, y, yb, yt); }
   // the quay, the ships, the lamps and the sky standing over this water, mirrored in it
   if (me.mirror > 0) kxReflect(ctx, env, y, yb, xa, xb, dk.reflA, dk.reflR + Math.abs(env.wind) * 0.12, me.sd, me.mirror);
 

@@ -71,6 +71,7 @@ function esCypPath(p, L, R, x, y, h, hw, lobes) {
 // side the light comes from, and it leans a little in the wind. Its shapes are
 // worked out once; each frame they are only leaned and filled.
 K.cypress = function (S, P, x, h, o) {
+  if (!(o && o.layer)) kxCast(S, P, x, h * 0.2, h, { y: o && o.y, up: h * 0.04 });
   o = o || {}; const y = o.y || 0, w = o.w || h * 0.2, hw = w / 2, base = o.col || '#25432f', base2 = o.col2 || '#1b3324';
   const c = S.tone(base, P), c2 = S.tone(base2, P), hi = S.tone(lighten(base, 0.2), P), hi2 = S.tone(lighten(base, 0.1), P), lo = S.tone(darken(base2, 0.32), P), bark = S.tone('#3a2c22', P), barkHi = S.tone('#5a4636', P);
   const side = esSide(S), D = makeRng(Math.round(x * 17 + h * 31) + 4409), N = 14;
@@ -108,6 +109,7 @@ K.cypress = function (S, P, x, h, o) {
 // straight, the face is made of small clumps of leaves, the foot is in shade, and a
 // hedge with flowers carries them in little clusters. Its shapes are worked out once.
 K.hedge = function (S, P, x0, x1, h, o) {
+  if (!(o && o.layer)) kxCast(S, P, (x0 + x1) / 2, x1 - x0, h, { y: o && o.y });
   o = o || {}; const y = o.y || 0, base = o.col || '#3f6a3c';
   const c = S.tone(base, P), top = S.tone(lighten(base, 0.14), P), dk = S.tone(darken(base, 0.24), P), hi = S.tone(lighten(base, 0.12), P), lo = S.tone(darken(base, 0.17), P), shadow = S.tone('#1c2618', P), soil = S.tone('#3a2e24', P);
   const fc = o.flowers ? o.flowers.map((q) => S.tone(q, P)) : null, eyeC = S.tone('#f4d35e', P), side = esSide(S);
