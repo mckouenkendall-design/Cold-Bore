@@ -12,10 +12,10 @@
 //   CB.Goals.sweep(q)  pays what has been reached, says so (unless q), and returns it
 // ---------------------------------------------------------------------------
 const Goals = CB.Goals = {};
-const GOLD_PAY = [null, 1500, 2500, 4000, 5500, 7500, 10000]; // credits for a chapter in gold, plus a sealed cache
+const GOLD_PAY = [null, 1000, 1500, 2500, 3500, 5000, 7000]; // credits for a chapter in gold, plus a sealed cache
 const GOAL_OVER = [ // jobs in one run
-  { need: 5, cr: 500 }, { need: 10, cr: 1500, cache: 'field' }, { need: 15, cr: 2500, cache: 'sealed' }, { need: 20, cr: 4000, cache: 'sealed' }, { need: 25, cr: 6000, tint: 'signal' }, { need: 35, cr: 10000, cache: 'vault' }];
-const GOAL_STREAK = [{ need: 3, cr: 1000 }, { need: 7, cr: 3000 }, { need: 30, cr: 12000, cache: 'vault' }]; // daily contracts in a row
+  { need: 5, cr: 500 }, { need: 10, cr: 1000, cache: 'field' }, { need: 15, cr: 2000 }, { need: 20, cr: 3500, cache: 'sealed' }, { need: 25, cr: 5000, tint: 'signal' }, { need: 35, cr: 8000, cache: 'vault' }];
+const GOAL_STREAK = [{ need: 3, cr: 1000 }, { need: 7, cr: 2500 }, { need: 30, cr: 12000, cache: 'vault' }]; // daily contracts in a row
 const goalPay = (g) => { g.payText = [g.cr ? fmtCr(g.cr) + ' cr' : '', g.xp ? fmtCr(g.xp) + ' xp' : '', g.cache ? CACHE_NAME[g.cache].toLowerCase() : '', g.tint ? 'the ' + COS_TINT_BY_ID[g.tint].name + ' scope colour' : '', g.skin ? 'the ' + g.skin + ' skin' : ''].filter(Boolean).join(', '); g.frac = clamp(g.have / g.need, 0, 1); return g; };
 const goalSaved = () => { const d = Save.data; if (!d.goals) d.goals = {}; return d.goals; };
 

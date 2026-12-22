@@ -121,9 +121,9 @@ UI.owResult = function (M, res, last, run) {
   const pay = daily ? Overwatch.bankDaily(M.ow.day, W.score, won, true, res, gun) : Overwatch.bank(W, res, gun), goals = CB.Goals ? CB.Goals.sweep(true) : [], good = daily ? won : pay.best;
   goals.forEach((g) => { pay.cr += g.cr || 0; pay.xp += g.xp || 0; if (g.cache) pay.caches.push(g.cache); pay.got.push('Goal: ' + g.name); }); pay.ups.forEach((u) => pay.got.push('Rank ' + u.n + (u.w ? ': ' + u.w.text : '')));
   const T = pay.day, R = Overwatch.rec(), nx = CB.Goals ? CB.Goals.over() : null, rl = (a, b) => `<div class="rl"><span>${esc(a)}</span><b>${b}</b></div>`;
-  const head = daily ? 'Daily contract' : 'Overwatch', what = daily ? (won ? (T.done ? 'done again, ' : 'done, ') : 'not done, ') : '';
+  const head = daily ? 'Daily contract' : 'Overwatch', what = daily ? (won ? '' : 'not done, ') : '';
   const streakRow = daily ? `<div class="ow-week">${[1, 2, 3, 4, 5, 6, 7].map((i) => { const at = ((Overwatch.dailyRec().day === M.ow.day ? Overwatch.dailyRec().streak : T.streak) - 1) % 7 + 1; return `<i class="${i <= at ? 'on' : ''} ${i === 7 ? 'c' : ''}">${i === 7 ? ICON.box : i <= at ? ICON.check : i}</i>`; }).join('')}</div>` : '';
-  const say = daily ? (won ? (T.done ? 'Already paid today. A new one at midnight.' : 'Day ' + T.next + ' in a row. ' + (T.cache ? 'The sealed cache is yours.' : 'A sealed cache on day ' + (Math.ceil(T.next / 7) * 7) + '.')) : 'You can try it again until midnight. It is the same six jobs.') : pay.best ? (pay.was ? 'New best. The last one was ' + fmtCr(pay.was) + '.' : 'Your first score. Now beat it.') : 'Your best is ' + fmtCr(R.best) + '.';
+  const say = daily ? (won ? (T.done ? 'Already paid today. A new one at midnight.' : 'Day ' + T.next + '. ' + (T.cache ? 'The sealed cache is yours.' : 'A sealed cache on day ' + (Math.ceil(T.next / 7) * 7) + '.')) : 'You can try it again until midnight. It is the same six jobs.') : pay.best ? (pay.was ? 'New best. The last one was ' + fmtCr(pay.was) + '.' : 'Your first score. Now beat it.') : 'Your best is ' + fmtCr(R.best) + '.';
   UI.render(`<div class="scr results owres ${good || !daily ? 'win' : 'lose'}">
     <canvas class="rs-bg"></canvas><div class="rs-shade"></div>
     <div class="split"><div class="side">
