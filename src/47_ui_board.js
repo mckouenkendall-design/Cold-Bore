@@ -84,7 +84,7 @@ UI.contracts = function () {
       ${next === m ? '<em class="mflag">Next</em>' : daily ? '<em class="mflag pay">Double fee today</em>' : isChoice ? '<em class="mflag pick">A choice</em>' : ''}
       <span class="mt"><b>${esc(m.title)}</b><span class="mm"><i>${m.range} m</i>${done ? `<span class="stars">${boardStars(rec.stars || 0)}</span>` : ''}${rec.ch ? `<i class="medal" title="Challenge done">${ICON.medal}</i>` : ''}${d.ducks[m.id] ? `<i class="duck" title="Rubber duck found">${ICON.duck}</i>` : ''}</span></span></button>`;
   }).join('') : `<div class="empty">${ICON.lock}<p>Finish chapter ${ROMAN[n - 1]} to open this one.</p></div>`;
-  UI.render(UI.shell(`<div class="chips">${chips}</div><div class="ch-t"><h2>${esc(c.title)}</h2><p>${open ? `${st} of ${list.length * 3} stars` : 'Not open yet'}</p></div>`, `
+  UI.render(UI.shell(`<div class="chips">${chips}</div><div class="ch-t"><h2>${esc(c.title)}</h2><p>${open ? `${st} of ${list.length * 3}<i style="font-style:normal"> stars</i>` : 'Not open yet'}</p></div>`, `
     <div class="scroll board">
       <div class="mlist n${list.length}">${cards}</div>
       ${open ? `<div class="chfoot"><button class="lnk" data-a="story">Watch the chapter opening</button>${closed && c.outro ? '<button class="lnk" data-a="outro">How it ended</button>' : ''}${d.seen.ending && n === 6 ? '<button class="lnk" data-a="epi">Read the ending again</button>' : ''}<span>${nch} of ${list.length} challenges, ${ndk} of ${list.length} ducks</span></div>` : ''}

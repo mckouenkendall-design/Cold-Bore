@@ -1354,7 +1354,7 @@ textarea { border: 0; }
 
 /* ---- the smallest phones, and a notch on both sides ---- */
 @media (max-width: 780px) {
-  .top { gap: 8px; } .cr small { display: none; } .ch-t { margin-left: 6px; } .ch-t p { font-size: 11px; } .chips .chip, .chips .chip.on, .chips .chip.locked { min-width: 36px; } .ch-t h2 { font-size: 15px; } .mt b { font-size: 15px; } .mrow.next .mt b { font-size: 17px; }
+  .top { gap: 8px; } .cr small { display: none; } .ch-t { margin-left: 6px; } .ch-t p { font-size: 11px; } .ch-t p i { display: none; } .ch-t h2 { font-size: 15px; } .mt b { font-size: 15px; } .mrow.next .mt b { font-size: 17px; }
   .brief .bar h2 { font-size: 19px; } .bfacts b { font-size: 17px; } .tc-fig { width: 84px; height: 108px; } .tc-obj { font-size: 17px; }
   .rangev { grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); gap: 0 20px; } .stepper b { font-size: 22px; } .sq { width: 44px; height: 44px; }
   .ce-side { gap: 6px; padding-top: calc(var(--sat) + 10px); } .ce-side h2 { font-size: 23px; } .ce-stamp { font-size: 18px; margin: 0; } .ce-tot { gap: 6px 10px; } .ce-tot b { font-size: 20px; } .ce-dec canvas { width: 36px; height: 36px; }
@@ -1388,7 +1388,7 @@ body { position: relative; inset: auto; }
 <script>
 (function(){
 "use strict";
-const BUILD = "Dec 22, 6:50 PM";
+const BUILD = "Dec 22, 6:54 PM";
 
 // ===== 00_util.js =====
 // ---------------------------------------------------------------------------
@@ -44827,7 +44827,7 @@ UI.contracts = function () {
       ${next === m ? '<em class="mflag">Next</em>' : daily ? '<em class="mflag pay">Double fee today</em>' : isChoice ? '<em class="mflag pick">A choice</em>' : ''}
       <span class="mt"><b>${esc(m.title)}</b><span class="mm"><i>${m.range} m</i>${done ? `<span class="stars">${boardStars(rec.stars || 0)}</span>` : ''}${rec.ch ? `<i class="medal" title="Challenge done">${ICON.medal}</i>` : ''}${d.ducks[m.id] ? `<i class="duck" title="Rubber duck found">${ICON.duck}</i>` : ''}</span></span></button>`;
   }).join('') : `<div class="empty">${ICON.lock}<p>Finish chapter ${ROMAN[n - 1]} to open this one.</p></div>`;
-  UI.render(UI.shell(`<div class="chips">${chips}</div><div class="ch-t"><h2>${esc(c.title)}</h2><p>${open ? `${st} of ${list.length * 3} stars` : 'Not open yet'}</p></div>`, `
+  UI.render(UI.shell(`<div class="chips">${chips}</div><div class="ch-t"><h2>${esc(c.title)}</h2><p>${open ? `${st} of ${list.length * 3}<i style="font-style:normal"> stars</i>` : 'Not open yet'}</p></div>`, `
     <div class="scroll board">
       <div class="mlist n${list.length}">${cards}</div>
       ${open ? `<div class="chfoot"><button class="lnk" data-a="story">Watch the chapter opening</button>${closed && c.outro ? '<button class="lnk" data-a="outro">How it ended</button>' : ''}${d.seen.ending && n === 6 ? '<button class="lnk" data-a="epi">Read the ending again</button>' : ''}<span>${nch} of ${list.length} challenges, ${ndk} of ${list.length} ducks</span></div>` : ''}
