@@ -97,7 +97,7 @@ Medals.have = function () { const d = Save.data; return MEDALS.reduce((a, m) => 
 function medalPay(m, tier) {
   const p = Object.assign({}, m.need.length === 1 ? MEDAL_PAY_ONCE : MEDAL_PAY[tier]);
   const card = m.card && m.card[tier]; if (card) p.card = card;
-  p.payText = ['+' + fmtCr(p.cr) + ' cr', '+' + p.xp + ' xp'].concat(p.cache ? [CACHE_NAME[p.cache]] : [], card ? ['Calling card: ' + COS_CARD_BY_ID[card].name] : []).join('  ·  ');
+  p.payText = ['+' + fmtCr(p.cr) + ' cr', '+' + p.xp + ' xp'].concat(p.cache ? [CACHE_NAME[p.cache]] : [], card ? ['Calling card: ' + COS_CARD_BY_ID[card].name] : []).join(', ');
   return p;
 }
 Medals.pay = medalPay;
@@ -192,7 +192,7 @@ Medals.watch = function (sim) {
 Medals.toast = function (m) {
   const box = document.getElementById('toast'); if (!box || !m) return;
   const e = document.createElement('div'); e.className = 'toast mtoast';
-  e.innerHTML = `<canvas width="88" height="88"></canvas><span><i>Medal${m.tiers > 1 ? '  ·  ' + MEDAL_TIER_NAME[m.tier] : ''}</i><b>${esc(m.name)}</b><em>${esc(m.payText || '')}</em></span>`;
+  e.innerHTML = `<canvas width="88" height="88"></canvas><span><i>Medal${m.tiers > 1 ? ', ' + MEDAL_TIER_NAME[m.tier] : ''}</i><b>${esc(m.name)}</b><em>${esc(m.payText || '')}</em></span>`;
   box.appendChild(e);
   try { const x = e.querySelector('canvas').getContext('2d'); x.scale(2, 2); drawMedal(x, m.id, 0, 0, 44, m.tiers === 1 ? 1 : m.tier); } catch (er) { /* a picture is a nicety */ }
   setTimeout(() => e.classList.add('out'), 2600); setTimeout(() => { if (e.parentNode) e.parentNode.removeChild(e); }, 3100);

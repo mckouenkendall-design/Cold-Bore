@@ -3,7 +3,6 @@
 // title) and Pip's shelf (on the Caches page). Both turn over at midnight. See 39_progress.js.
 // ---------------------------------------------------------------------------
 UI.isDaily = function (M) { const dl = Progress.daily(); return !!(dl && M && dl.id === M.id && !dl.paid); };
-UI.dailyTag = function (M) { return UI.isDaily(M) ? '  ·  <em class="dly">Daily: double fee</em>' : ''; };
 UI.dailyPay = function (M) { const dl = Progress.daily(); return UI.isDaily(M) ? ` <b class="dly">Today it is the daily contract: win it again for ${fmtCr(dl.cr)} credits and ${dl.xp} xp more.</b>` : ''; };
 // One line for the title card and the board.
 UI.dailyLine = function () {
@@ -24,7 +23,7 @@ UI.shelfHtml = function () {
     return `<div class="shelfi ${cls} ${sold ? 'sold' : ''}">${pic}<b>${esc(name)}</b>${kind}
       ${sold ? `<span class="sh-sold">${ICON.check} Yours</span>` : `<button class="btn ${can ? 'pri' : 'ghost off'}" data-a="buyshelf" data-i="${i}" data-quiet="1">${fmtCr(it.price)} cr</button>`}</div>`;
   };
-  return `<div class="shelf"><div class="sh-hd"><div><div class="eyebrow">Pip's shelf</div><p class="dim">Fixed prices, no luck involved. New stock in ${Progress.hoursLeft()} h.</p></div></div>
+  return `<div class="shelf"><div class="sh-hd"><div><h4>Pip's shelf</h4><p class="dim">Fixed prices, no luck. New stock in ${Progress.hoursLeft()} h.</p></div></div>
     <div class="shelfrow">${S.items.map(cell).join('')}</div></div>`;
 };
 // The handler the Caches page adds for the shelf's buttons.

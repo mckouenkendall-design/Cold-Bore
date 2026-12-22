@@ -63,18 +63,25 @@ UI.ensure = function () {
   UI.over.addEventListener('click', click(() => UI.oHandlers));
   // turning the phone or resizing the window: pictures are drawn to the size of their box, so draw them again
   let rt = 0;
-  const again = () => { clearTimeout(rt); rt = setTimeout(() => { if (UI.attract) UI.attractLayout(); UI.paintGuns(UI.root); UI.paintGuns(UI.over); }, 140); };
+  const again = () => { clearTimeout(rt); rt = setTimeout(() => { if (UI.attract) { UI.attractLayout(); UI.titleBack(); } UI.paintGuns(UI.root); UI.paintGuns(UI.over); }, 140); };
   window.addEventListener('resize', again);
   window.addEventListener('orientationchange', () => setTimeout(again, 300));
 };
 UI.boot = function () { UI.ensure(); UI.title(); };
 
+// How deep each screen lies: the title, then the five tabs, then what opens from them.
+const UI_DEPTH = { 'is-title': 0, 'is-contracts': 1, 'is-armory': 1, 'is-collection': 1, 'is-dossier': 1, 'is-range': 1, 'is-settings': 1, 'is-brief': 2, 'is-bench': 2, 'is-gunroom': 2, 'is-results': 3, 'is-drill': 3, 'is-chend': 3, 'is-story': 3 };
+// The phone is set to show less movement: sequences land at once and nothing drifts by itself.
+UI.calm = function () { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 // Put a screen up. `h` maps data-a names to functions.
 UI.render = function (html, h, cls) {
   UI.ensure();
   if (cls !== UI._cls) UI.flushSeen();
+  // moving to another screen: it slides in from the side it lies on (deeper from the right, back from
+  // the left); drawing the same screen again does not move at all
+  const a = UI_DEPTH[UI._cls], b = UI_DEPTH[cls], move = UI._cls === undefined || cls === UI._cls ? '' : a === 1 && b === 1 ? ' go-tab' : b < a ? ' go-back' : ' go-in';
   UI._cls = cls;
-  UI.root.className = 'ui ' + (cls || '');
+  UI.root.className = 'ui ' + (cls || '') + move;
   UI.root.innerHTML = html; UI.handlers = h || {};
   const sc = UI.root.querySelectorAll('.scroll, .split'), ks = UI._keepScroll;
   if (ks) for (let i = 0; i < sc.length; i++) if (ks[i]) sc[i].scrollTop = ks[i];
@@ -83,7 +90,7 @@ UI.render = function (html, h, cls) {
 };
 // Remember how far each scrolling area is scrolled, so that drawing the same screen again does not jump to the top.
 UI.keepScroll = function () { UI._keepScroll = Array.prototype.map.call(UI.root.querySelectorAll('.scroll, .split'), (s) => s.scrollTop); };
-UI.overlay = function (html, h, cls) { UI.ensure(); UI.over.className = 'overlay show ' + (cls || ''); UI.over.innerHTML = html; UI.oHandlers = h || {}; UI.paintGuns(UI.over); };
+UI.overlay = function (html, h, cls) { UI.ensure(); const k = (/class="([^"]*)/.exec(html) || [])[1], again = UI.over.classList.contains('show') && k === UI._ovk; UI._ovk = k; UI.over.className = 'overlay show ' + (cls || '') + (again ? ' again' : ''); UI.over.innerHTML = html; UI.oHandlers = h || {}; UI.paintGuns(UI.over); };
 UI.closeOverlay = function () {
   if (!UI.over) return;
   UI.over.className = 'overlay'; UI.over.innerHTML = ''; UI.oHandlers = {};
@@ -190,7 +197,7 @@ UI.paintJob = function (j, time) {
     else if (j.kind === 'medal') { const s = Math.min(w, h); CB.drawMedal(x, j.id, (w - s) / 2, (h - s) / 2, s, j.tier); }
     else if (j.kind === 'tint') CB.drawTint(x, j.id, w, h);
     else if (j.kind === 'drill') CB.drawDrill(x, j.id, w, h);
-    else if (j.kind === 'tphoto') { const M = MISSION_BY_ID[j.id], s = M && UI.targetPhoto(M, w, h); if (s) x.drawImage(s, 0, 0, s.width, s.height, 0, 0, w, h); }
+    else if (j.kind === 'tphoto') { const M = MISSION_BY_ID[j.id], s = M && UI.targetPhoto(M, w, h, j.cv.dataset.empty !== undefined); if (s) { x.drawImage(s, 0, 0, s.width, s.height, 0, 0, w, h); j.cv.classList.add('here'); j.cv.parentElement.style.setProperty('--mx', s._mid * 100 + '%'); } }
     else if (j.kind === 'thumb') {
       const M = MISSION_BY_ID[j.id], s = M && UI.sceneShot(M, j.v, w, h);
       if (s) { x.drawImage(s.cv, 0, 0, s.cv.width, s.cv.height, 0, 0, w, h); if (j.cv.id === 'thumb') { const lab = document.getElementById('thtime'); if (lab) lab.textContent = s.label + '  ·  ' + s.dist + ' m'; } }
@@ -222,37 +229,43 @@ UI.watch = function (where, list) {
 };
 UI.unwatch = function (where) { (UI.io[where] || []).forEach((io) => io.disconnect()); UI.io[where] = []; };
 // Pictures waiting to be drawn are done a few at a time, so a long list never holds up a frame.
-UI.queue = function (j) { j.queued = true; UI.pq.push(j); if (!UI.pumping) { UI.pumping = true; setTimeout(UI.pump, 0); } };
+UI.queue = function (j) { j.queued = true; if (j.kind === 'tphoto' && j.cv.closest('.next')) UI.pq.unshift(j); else UI.pq.push(j); /* the contract to play next is developed first */ if (!UI.pumping) { UI.pumping = true; setTimeout(UI.pump, 0); } };
 UI.pump = function () {
-  const t0 = performance.now();
+  const t0 = performance.now(); let big = false;
   while (UI.pq.length && performance.now() - t0 < 7) {
     const j = UI.pq.shift(); j.queued = false;
     if (!j.cv.isConnected) continue;
     UI.paintJob(j); j.done = true;
-    if (j.kind === 'thumb' || j.kind === 'tphoto') break; // a scene or a target photo is a big job: one per turn
+    if (j.kind === 'thumb' || j.kind === 'tphoto') { big = true; break; } // a scene or a target photo is a big job: one per turn
   }
-  if (UI.pq.length) setTimeout(UI.pump, 16); else UI.pumping = false;
+  if (UI.pq.length) setTimeout(UI.pump, big ? 45 : 16); else UI.pumping = false;
 };
 // A picture of a mission's scene, drawn once at the size asked for and then kept.
 UI.sceneShot = function (M, vi, w, h) {
   w = Math.round(w); h = Math.round(h); vi = vi || 0;
   const key = M.id + '/' + vi + '/' + w + 'x' + h;
   if (UI.shots[key]) return UI.shots[key];
+  const s = UI.shoot(M, vi, w, h); if (!s) return null;
+  s.key = key; delete s.sim;
+  UI.shots[key] = s; UI.shotKeys.push(key);
+  if (UI.shotKeys.length > 28) delete UI.shots[UI.shotKeys.shift()];
+  return s;
+};
+// The same, but drawn afresh and handed over with the copy of the mission it was drawn from.
+//   quick: a softer, cheaper one for a small photograph (the place is out of focus behind the target anyway)
+UI.shoot = function (M, vi, w, h, quick) {
   try {
     const cv = document.createElement('canvas'), st = buildStats('halden');
     const sim = new Sim(M, st, vi, { flags: Save.data.flags, shotSeed: 1 });
-    for (let i = 0; i < 45; i++) sim.step(1 / 30);
+    for (let i = 0; i < (quick ? 6 : 45); i++) sim.step(1 / 30);
     sim.S.objects.forEach((o) => { if (o.kind === 'duck') o.alive = false; }); // a picture never gives away where the rubber duck is hidden
-    const V = new View(cv), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const V = new View(cv), dpr = quick ? 1 : Math.min(2, window.devicePixelRatio || 1);
     V.layout(w, h, dpr, 'plain');
     const b = sim.S.bounds, zr = sim.S.refZ - sim.eye0.z, spanMil = ((b.x1 - b.x0) / zr) * 1000;
     sim.sh.zoom = sim.sh.zoomT = clamp((FOV_AT_1X / (spanMil * 0.5)) * ((V.R * 2) / w), 1.5, 14);
     sim.sh.swx = sim.sh.swy = 0;
     V.draw(sim, 0.016, 0);
-    const s = { cv, label: timeLabel(sim.S), dist: Math.round(zr), key };
-    UI.shots[key] = s; UI.shotKeys.push(key);
-    if (UI.shotKeys.length > 28) delete UI.shots[UI.shotKeys.shift()];
-    return s;
+    return { cv, sim, label: timeLabel(sim.S), dist: Math.round(zr) };
   } catch (e) { return null; }
 };
 // Skins that have been on screen stop being "new" once you leave the screen that showed them.
@@ -321,33 +334,23 @@ UI.attractStep = function (dt) {
 UI.nextContract = function () { const d = Save.data; return MISSIONS.find((m) => Progress.missionOpen(m) && !(d.missions[m.id] && d.missions[m.id].done)) || null; };
 // Where a contract sits in the story, as on the case board: III.4 is the fourth of chapter three.
 UI.contractNo = function (M) { return ROMAN[M.ch] + '.' + (MISSIONS.filter((m) => m.ch === M.ch).indexOf(M) + 1); };
-// The title. Coming back, the tagline gives way to your card: the calling card you chose behind
-// your rank insignia, the xp to the next rank, the rifle you carry and the contract waiting.
+// The title. A night street seen from a roof: the sniper lies on the ledge at the bottom, and what
+// is in the glass is alive on the right (UI.attract, on the canvas underneath). Coming back, the
+// button says which contract is waiting.
 UI.title = function () {
-  const d = Save.data, has = Object.keys(d.missions).length > 0 || d.seen.prologue;
+  const d = Save.data, has = Object.keys(d.missions).length > 0 || d.seen.prologue, back = has && d.seen.prologue;
   UI.ensure();
   if (!UI.attract) UI.attractStart(); else UI.attractLayout();
-  let me = '<p class="t-tag">The first shot from a cold barrel.<br>The one you do not get back.</p>';
-  if (has && d.seen.prologue) {
-    const x = Progress.rankXp(), r = rankOf(x), nx = UI.nextContract(), g = GUN_BY_ID[d.equipped] || GUNS[0];
-    const nextLine = nx ? 'Next: ' + esc(nx.title) + '  ·  ' + UI.contractNo(nx) : 'Every contract closed';
-    me = `<div class="t-me"><canvas class="tm-card" data-card="${(d.cos && d.cos.card) || 'plain'}" data-live="1"></canvas><span class="tm-shade"></span>
-      <canvas class="tm-ins" data-insignia="${r.n}" data-pres="${d.prestige || 0}"></canvas>
-      <span class="tm-t"><i>${r.n}  ·  ${esc(r.name)}</i><i class="xp"><i style="width:${UI.xpPct(x).toFixed(0)}%"></i></i><b>${nextLine}</b>${UI.dailyLine && UI.dailyLine() ? '<em>' + UI.dailyLine() + '</em>' : ''}</span>
-      <span class="tm-gun"><canvas data-gun="${g.id}" ${uiCfgAttr(gunCfg(g.id))}></canvas><i>${esc(g.name)}</i></span></div>`;
-  }
-  const nC = d.caches.length;
+  const nx = back ? UI.nextContract() : null, nC = back ? d.caches.length : 0, daily = back && UI.dailyLine ? UI.dailyLine() : '';
   UI.render(`
     <div class="scr title">
-      <div class="t-main ${has && d.seen.prologue ? 'back' : ''}">
-        <div class="eyebrow">A long-range story in six chapters</div>
-        <h1 class="logo">COLD<span class="ret"></span>BORE</h1>
-        ${me}
-        <div class="t-acts">
-          <button class="btn pri big" data-a="play" data-snd="go">${has ? 'Continue' : 'Begin'}</button>
-          <div class="t-links"><button class="btn ghost" data-a="how">How to play</button><button class="btn ghost" data-a="settings">Settings</button>${nC && d.seen.prologue ? `<button class="btn ghost t-caches" data-a="caches" aria-label="${nC} ${nC === 1 ? 'cache' : 'caches'} to open">${ICON.box}<span>${nC}</span></button>` : ''}</div>
-        </div>
-        <div class="t-note">No ads and no real money. Everything is earned by playing.${Save.ok ? '' : '<br>This browser is blocking saves, so progress is lost when the tab closes.'}</div>
+      <canvas class="t-back"></canvas>
+      <div class="t-main">
+        <h1 class="logo" aria-label="Cold Bore"><span>COLD</span><span>B<i class="ret"></i>RE</span></h1>
+        <p class="t-tag">${back && daily ? daily : 'The first shot from a cold barrel.<br>The one you do not get back.'}</p>
+        <button class="btn pri big t-play" data-a="play" data-snd="go"><b>${has ? 'Continue' : 'Begin'}</b>${nx ? '<i>' + esc(nx.title) + '</i>' : ''}</button>
+        <div class="t-links"><button data-a="how">How to play</button><button data-a="settings">Settings</button>${nC ? `<button class="t-caches" data-a="caches" aria-label="${nC} ${nC === 1 ? 'cache' : 'caches'} to open">${nC} ${nC === 1 ? 'cache' : 'caches'}</button>` : ''}</div>
+        ${Save.ok ? '' : '<p class="t-note">This browser is blocking saves, so progress is lost when the tab closes.</p>'}
         <div class="t-turn">${ICON.turn}<span>Made to be played with the phone held sideways. Turn it for the full picture.</span></div>
       </div>
     </div>`, {
@@ -356,8 +359,53 @@ UI.title = function () {
     how() { UI.howTo(); },
     settings() { UI.settings(true); },
   }, 'is-title');
+  UI.titleBack();
   if (UI.medalSweep) UI.medalSweep(); // medals reached since the last contract (or by an older save) are paid here
 };
+// The picture behind the title: the street under the scope, wide and dark, with the roof ledge and
+// the sniper in front of it. Drawn once per screen size; the page cuts a round window in it for the glass.
+UI.titleBack = function () {
+  const cv = UI.root && UI.root.querySelector('.t-back'); if (!cv) return;
+  const c = UI.fitCanvas(cv); if (!c) return;
+  const x = c.x, w = c.w, h = c.h, tall = h > w, sf = Game.safe || { l: 0, r: 0, t: 0, b: 0 }, V = Game.view;
+  x.fillStyle = '#0c1118'; x.fillRect(0, 0, w, h);
+  const s = UI.sceneShot(MISSION_BY_ID.c1m3, 0, w, h); if (s) x.drawImage(s.cv, 0, 0, w, h);
+  x.save();
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = '#7f8fb0'; x.fillRect(0, 0, w, h);
+  x.restore();
+  // dark where the words are, and closing in at the edges
+  const lg = tall ? x.createLinearGradient(0, h * 0.35, 0, h) : x.createLinearGradient(0, 0, w * 0.62, 0);
+  lg.addColorStop(0, tall ? 'rgba(8,11,16,0)' : 'rgba(8,11,16,0.9)'); lg.addColorStop(tall ? 0.4 : 0.55, 'rgba(8,11,16,' + (tall ? 0.8 : 0.62) + ')'); lg.addColorStop(1, 'rgba(8,11,16,' + (tall ? 0.92 : 0.12) + ')');
+  x.fillStyle = lg; x.fillRect(0, 0, w, h);
+  if (tall) return;
+  // the ledge, and him on it, facing the glass
+  const top = h - sf.b - Math.max(26, h * 0.075), reach = V.cx - V.R - 6, m = Math.min(100, (reach - sf.l) / 4.4);
+  const px = reach - m * 1.72;
+  x.save(); x.translate(px - m * 0.2, top); x.scale(1, 0.42); // the town's glow behind him, so that he reads as a shape
+  const fg = x.createRadialGradient(0, 0, 0, 0, 0, m * 3.4); fg.addColorStop(0, 'rgba(150,176,220,0.62)'); fg.addColorStop(0.5, 'rgba(116,142,190,0.3)'); fg.addColorStop(1, 'rgba(90,116,170,0)'); x.fillStyle = fg; x.fillRect(-m * 4, -m * 4, m * 8, m * 4); x.restore();
+  x.fillStyle = '#07090d'; x.fillRect(0, top, w, h - top); x.fillRect(0, top - 5, w, 9);
+  x.fillStyle = 'rgba(164,186,224,0.34)'; x.fillRect(0, top - 5, w, 1);
+  uiSniper(x, px, top - 5, m, Save.data.equipped);
+};
+// A stick figure lying behind a rifle, facing right: (px, py) is on the ground under his chin, m is
+// how many pixels a metre is. The rifle is the one you carry, in its skin.
+function uiSniper(x, px, py, m, gunId) {
+  const P = (a, b) => [px + a * m, py - b * m], limb = (pts, wd) => { x.lineWidth = wd * m; x.beginPath(); pts.forEach((p, i) => { const q = P(p[0], p[1]); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); }); x.stroke(); };
+  const body = (col, dx, dy) => {
+    x.save(); x.translate(dx, dy); x.strokeStyle = x.fillStyle = col; x.lineCap = x.lineJoin = 'round';
+    limb([[-1.86, 0.17], [-1.8, 0.06], [-1.2, 0.09], [-0.66, 0.15]], 0.085); // far leg, toes down
+    limb([[-1.62, 0.2], [-1.58, 0.07], [-1.12, 0.2], [-0.66, 0.15]], 0.085);
+    limb([[-0.66, 0.15], [-0.3, 0.24], [-0.02, 0.38]], 0.115);
+    limb([[-0.02, 0.37], [0.2, 0.05], [0.42, 0.32]], 0.08); // the trigger arm, elbow down
+    limb([[-0.02, 0.37], [0.2, 0.05]], 0.08); limb([[0.5, 0.05], [0.86, 0.33]], 0.075); // the arm under the fore-end, reaching past it
+    const hd = P(0.13, 0.56); x.beginPath(); x.arc(hd[0], hd[1], 0.145 * m, 0, TAU); x.fill();
+    x.restore();
+  };
+  body('rgba(206,222,248,0.8)', -0.5, -1.2); body('#090c11', 0, 0); // moonlight along the top edge, then him
+  const L = 1.72 * m, H = L * 0.32, g = P(0, 0.37);
+  x.save(); drawGun(x, gunId, Object.assign({}, gunCfg(gunId), { support: 'sp_bipod' }), g[0] + L / 2, g[1] + H * 0.02, L, H, { time: 1.3, shadow: false, fit: 1 }); x.restore();
+  const q = P(0.43, 0.32); x.fillStyle = '#090c11'; x.beginPath(); x.arc(q[0], q[1], 0.05 * m, 0, TAU); x.fill(); // his hand, over the grip
+}
 
 // ---- story cards ---------------------------------------------------------------------------
 // Each page of the story is a moment in a film: the place it happens, seen wide and panning
@@ -373,7 +421,7 @@ UI.cards = function (cards, done, kicker, art) {
     UI.render(`<div class="scr story cine ${a ? 'has-pic' : ''} ${a && a.past ? 'past' : ''}" data-a="next" data-quiet="1">
       <div class="st-picbox"><canvas class="st-pic"></canvas></div><div class="st-grade"></div>
       <div class="st-lb top"></div><div class="st-lb bot"></div>
-      <div class="st-in ${c.p.length > 330 ? 'long' : ''}">${who ? `<canvas class="st-face" data-portrait="${who}" data-mood="talk"></canvas>` : ''}<div class="st-txt"><div class="eyebrow">${esc(kicker || '')}</div>${c.h ? '<h2>' + esc(c.h) + '</h2>' : ''}<p>${esc(c.p)}</p></div></div>
+      <div class="st-in ${c.p.length > 330 ? 'long' : ''}">${who ? `<canvas class="st-face" data-portrait="${who}" data-mood="talk"></canvas>` : ''}<div class="st-txt">${c.h ? '<p class="st-k">' + esc(kicker || '') + '</p>' : ''}${c.h ? '<h2>' + esc(c.h) + '</h2>' : ''}<p class="st-p">${esc(c.p)}</p></div></div>
       <div class="st-foot"><span>${i + 1} / ${cards.length}</span><span class="tap">Tap to continue</span></div>
       ${cards.length > 1 ? '<button class="st-skip" data-a="skip" data-snd="back">Skip</button>' : ''}</div>`, {
       next() {
@@ -385,7 +433,7 @@ UI.cards = function (cards, done, kicker, art) {
     const root = UI.root.querySelector('.story');
     if (a) UI.storyPicture(root.querySelector('.st-pic'), a);
     // a long page on a short screen: step the type down until it fits rather than cut it off
-    const box = UI.root.querySelector('.st-in'), p = box && box.querySelector('p');
+    const box = UI.root.querySelector('.st-in'), p = box && box.querySelector('.st-p');
     if (p) for (let fs = parseFloat(getComputedStyle(p).fontSize), n = 0; n < 10 && box.scrollHeight > box.clientHeight + 1 && fs > 13; n++) { fs -= 1; p.style.fontSize = fs + 'px'; }
     const face = root.querySelector('.st-face');
     tw = UI.typeIn(p, 62, () => { if (face && face.isConnected) { face.dataset.mood = 'calm'; UI.paintJob(face._job || UI.jobFor(face), 0); } });
@@ -420,7 +468,7 @@ UI.chapterIntro = function (n, done) {
   const c = CHAPTER_BY_N[n];
   const cards = c.intro.map((p, i) => ({ h: i === 0 ? c.title : '', p }));
   Save.data.seen['ch' + n] = 1; Save.write();
-  UI.cards(cards, done, 'Chapter ' + ROMAN[n] + '  ·  ' + c.place, STORY_ART.intro[n]);
+  UI.cards(cards, done, 'Chapter ' + ROMAN[n] + ', ' + c.place, STORY_ART.intro[n]);
 };
 
 // ---- hub shell -----------------------------------------------------------------------------
@@ -436,8 +484,8 @@ UI.shell = function (head, body, cls) {
     <div class="hubmain">
       <div class="top">
         <div class="top-l">${head || ''}</div>
-        <button class="rank" data-a="rankinfo"><canvas class="rk-ins" data-insignia="${r.n}" data-pres="${d.prestige || 0}"></canvas><span><i>${r.n}  ·  ${esc(r.name)}</i><i class="xp"><i style="width:${pct.toFixed(0)}%"></i></i></span></button>
-        <div class="cr"><b>${fmtCr(d.credits)}</b><small>credits</small></div>
+        <button class="rank" data-a="rankinfo" aria-label="Rank ${r.n}, ${esc(r.name)}"><canvas class="rk-ins" data-insignia="${r.n}" data-pres="${d.prestige || 0}"></canvas><i class="xp"><i style="width:${pct.toFixed(0)}%"></i></i></button>
+        <div class="cr"><b>${fmtCr(d.credits)}</b><small>cr</small></div>
       </div>
       ${body}
     </div></div>`;
@@ -470,7 +518,7 @@ UI.rankInfo = function () {
       ${sale ? `<em class="rs">${opens.guns.length ? opens.guns.length + (opens.guns.length === 1 ? ' rifle' : ' rifles') : ''}${opens.guns.length && opens.parts.length + opens.scopes.length ? ', ' : ''}${opens.parts.length + opens.scopes.length ? opens.parts.length + opens.scopes.length + ' parts' : ''} for sale</em>` : ''}
     </div>`;
   };
-  UI.overlay(`<div class="sheet tall rtrack"><div class="sh-head"><canvas class="rt-ins" data-insignia="${r.n}" data-pres="${pres}"></canvas><div class="sh-t"><div class="eyebrow">Rank ${r.n} of ${RANKS.length}${pres ? '  ·  prestige ' + pres : ''}</div><h3>${esc(r.name)}</h3></div>
+  UI.overlay(`<div class="sheet tall rtrack"><div class="sh-head"><canvas class="rt-ins" data-insignia="${r.n}" data-pres="${pres}"></canvas><div class="sh-t"><h3>${esc(r.name)}</h3><p>Rank ${r.n} of ${RANKS.length}${pres ? ', prestige ' + pres : ''}</p></div>
       <div class="rt-xp"><div class="xpbar"><i style="width:${UI.xpPct(x).toFixed(1)}%"></i></div><span>${nx ? fmtCr(nx.xp - x) + ' xp to ' + esc(nx.name) : 'The top of the track'}</span></div><button class="x" data-a="close">${ICON.cross}</button></div>
     <div class="sh-body"><div class="rtrail">${RANKS.map(node).join('')}</div>
       <div class="rt-foot"><p class="dim">Experience comes from contracts, stars, challenges, medals and rifle mastery. Every rank hands you something on the way, and the ten marked with a clearance open rifles and parts at Pip's. Rank only ever counts up: the shop never closes again.</p>
@@ -491,16 +539,16 @@ UI.rankInfo = function () {
 UI.walkthrough = function (M, title) {
   const g = missionText(M, 'guide');
   const steps = Array.isArray(g) && g.length ? '<ol>' + g.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol>' : '<p class="dim">No walkthrough written for this one yet.</p>';
-  return `<div class="walk"><div class="eyebrow">${esc(title || 'How to three-star it')}</div>${steps}</div>`;
+  return `<div class="walk"><h4>${esc(title || 'How to three-star it')}</h4>${steps}</div>`;
 };
 // "Show me how": the steps, the deal, and a way to start a guided run from the briefing.
 UI.showHow = function (M) {
   const d = Save.data, P = UI.pick, st = buildStats(d.equipped, gunCfg(d.equipped)), why = gunAllowed(M, st);
   const V = M.vantages || [{ name: 'Position' }], vname = V.length > 1 ? V[P.v || 0].name : '';
-  UI.overlay(`<div class="sheet tall showhow"><div class="sh-head"><div class="sh-t"><div class="eyebrow">${esc(M.title)}${vname ? '  ·  from the ' + esc(vname.toLowerCase()) : ''}</div><h3>Show me how</h3></div><button class="x" data-a="close">${ICON.cross}</button></div>
+  UI.overlay(`<div class="sheet tall showhow"><div class="sh-head"><div class="sh-t"><h3>Show me how</h3></div><button class="x" data-a="close">${ICON.cross}</button></div>
     <div class="sh-body split">
       <div class="side">
-        <div class="deal">${ICON.guide}<div><b>Guided run: you still earn stars, credits and xp, but no caches from this run.</b><span>A coach on the screen takes you through it as it happens: when to wait, when to hold your breath, a mark showing exactly where to aim, and FIRE NOW at the right moment. The caches stay there for a run of your own.</span></div></div>
+        <div class="deal"><b>Guided run</b><p>A coach talks you through it as it happens: when to wait, when to hold your breath, where to aim, and when to fire.</p><p>You still earn stars, credits and xp. No caches: those wait for a run of your own.</p></div>
         <div class="cta col"><button class="btn pri ${why ? 'off' : ''}" data-a="guided" data-snd="go">${why ? 'Rifle not suitable' : 'Start a guided run'}</button><button class="btn ghost" data-a="close" data-snd="back">Not now</button></div>
       </div>
       <div class="main scroll">${UI.walkthrough(M)}</div>
@@ -521,7 +569,7 @@ UI.gunPicker = function (M) {
   const d = Save.data;
   const rows = GUNS.filter((g) => d.guns[g.id]).map((g) => {
     const st = buildStats(g.id, gunCfg(g.id)), why = M ? gunAllowed(M, st) : null;
-    return `<button class="grow ${why ? 'bad' : ''} ${d.equipped === g.id ? 'on' : ''}" data-a="take" data-id="${g.id}"><span class="gc-pic plate"><canvas data-gun="${g.id}" data-lazy></canvas></span><span class="gc-t"><b>${esc(g.name)}</b><i>${why ? esc(why) : esc(g.calName) + '  ·  reach ' + st.eff + ' m  ·  ' + (st.silent ? 'silent' : st.quiet ? 'suppressed' : 'loud')}</i></span>${d.equipped === g.id ? '<span class="chg">In use</span>' : ''}</button>`;
+    return `<button class="grow ${why ? 'bad' : ''} ${d.equipped === g.id ? 'on' : ''}" data-a="take" data-id="${g.id}"><span class="gc-pic plate"><canvas data-gun="${g.id}" data-lazy></canvas></span><span class="gc-t"><b>${esc(g.name)}</b><i>${why ? esc(why) : esc(g.calName) + ', reaches ' + st.eff + ' m, ' + (st.silent ? 'silent' : st.quiet ? 'suppressed' : 'loud')}</i></span>${d.equipped === g.id ? '<span class="chg">In use</span>' : ''}</button>`;
   }).join('');
   UI.overlay(`<div class="sheet tall"><div class="sh-head"><h3>Choose a rifle</h3><button class="btn ghost sm" data-a="bench">Open the workbench</button><button class="x" data-a="close">${ICON.cross}</button></div>
     <div class="sh-body"><div class="ggrid">${rows}</div></div></div>`, {

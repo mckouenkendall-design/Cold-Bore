@@ -44,7 +44,7 @@ const path = require('path');
       if (!/complete/i.test(head || '')) { log.push('RESULTS SCREEN WRONG for ' + M.id + ': ' + head); break; }
       if (document.querySelector('.cachebox')) { click('caches'); drain(); }
       click('next'); drain();
-      log.push(M.id + ' ' + pick.gid + ' stars ' + r.res.stars + ' cr ' + d.credits + ' xp ' + d.xp + ' rank ' + CB.Test.rank() + (r.outcome ? ' outcome ' + r.outcome : '') + ' screen:' + (document.querySelector('.brief h2, .chhead h2') || {}).innerText);
+      log.push(M.id + ' ' + pick.gid + ' stars ' + r.res.stars + ' cr ' + d.credits + ' xp ' + d.xp + ' rank ' + CB.Test.rank() + (r.outcome ? ' outcome ' + r.outcome : '') + ' screen:' + (document.querySelector('.brief h2, .ch-t h2') || {}).innerText);
     }
     return { log, flags: d.flags, guns: Object.keys(d.guns), credits: d.credits, xp: d.xp, done: Object.keys(d.missions).filter((k) => d.missions[k].done).length, total: CB.MISSIONS.length, skins: Object.keys(d.skins).length, ending: d.seen.ending, epi: CB.Test.epi() };
   }, mode);

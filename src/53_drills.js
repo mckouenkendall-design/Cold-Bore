@@ -113,11 +113,11 @@ function drillFmt(D, v) { if (v === null || v === undefined) return 'none'; if (
 UI.drillsHtml = function () {
   const d = Save.data; if (!d.drills) d.drills = {};
   const n = DRILLS.reduce((a, D) => a + ((d.drills[D.id] || {}).medal || 0), 0);
-  return `<div class="drills"><p class="dim">Four short tests. Each one is scored for bronze, silver and gold. The first gold on each pays ${fmtCr(DRILL_GOLD.cr)} credits and a sealed cache; gold on all four pays a reticle tint. ${n} of 12 medals.</p>
+  return `<div class="drills"><p class="dim">The first gold on each pays ${fmtCr(DRILL_GOLD.cr)} credits and a sealed cache. Gold on all four pays a new colour for your scope marks.</p>
     <div class="dgrid">${DRILLS.map((D) => { const rec = d.drills[D.id] || {}, m = rec.medal || 0;
       return `<div class="dcard t${m}"><span class="dc-pic"><canvas data-drill="${D.id}" data-lazy></canvas></span><div class="dc-t"><b>${esc(D.name)}</b><p>${esc(D.how)}</p>
         <span class="dneed">${D.need.map((v, i) => `<i class="p${i + 1} ${m > i ? 'on' : ''}">${['Bronze', 'Silver', 'Gold'][i]} ${D.id === 'cold' ? '' : drillFmt(D, v)}</i>`).join('')}</span>
-        <span class="dbest">Best: ${drillFmt(D, rec.best)}${rec.paid ? '  ·  first gold paid' : ''}</span></div>
+        ${rec.best === null || rec.best === undefined ? '' : `<span class="dbest">Your best: ${drillFmt(D, rec.best)}</span>`}</div>
         <button class="btn pri" data-a="drill" data-id="${D.id}" data-snd="go">Start</button></div>`; }).join('')}</div></div>`;
 };
 UI.startDrill = function (id) { const D = DRILL_BY_ID[id]; if (!D) return; MISSION_BY_ID['drill_' + id] = drillMission(D); UI.launch('drill_' + id, {}); };
@@ -137,9 +137,9 @@ UI.drillResult = function (M, res, last) {
   const verdict = !res.win ? 'Out of time' : r.medal ? ['', 'Bronze', 'Silver', 'Gold'][r.medal] : D.id === 'cold' ? 'Missed' : 'No medal';
   UI.render(`<div class="scr drillres t${r.medal}">
     <div class="dr-l"><canvas class="dr-medal" data-medal="drills" data-tier="${r.medal}"></canvas></div>
-    <div class="dr-r"><div class="eyebrow">Range drill  ·  ${esc(D.name)}</div><h1>${verdict}</h1>
+    <div class="dr-r"><p>${esc(D.name)}</p><h1>${verdict}</h1>
       <div class="dr-score"><b>${res.win ? drillFmt(D, r.score) : 'Time ran out'}</b>${better && rec.best !== null ? '<em class="newrec">New best</em>' : '<i>Best: ' + drillFmt(D, rec.best) + '</i>'}</div>
-      <p class="dim">${res.win && D.id !== 'cold' && D.id !== 'ladder' ? r.miss + (r.miss === 1 ? ' miss' : ' misses') + ', ' + res.shots + (res.shots === 1 ? ' round' : ' rounds') + '. ' : ''}${D.need.map((v, i) => ['Bronze', 'Silver', 'Gold'][i] + ' ' + drillFmt(D, v)).join('  ·  ')}</p>
+      <p class="dim">${res.win && D.id !== 'cold' && D.id !== 'ladder' ? r.miss + (r.miss === 1 ? ' miss' : ' misses') + ', ' + res.shots + (res.shots === 1 ? ' round' : ' rounds') + '. ' : ''}${D.need.map((v, i) => ['Bronze', 'Silver', 'Gold'][i] + ' ' + drillFmt(D, v)).join(', ')}</p>
       ${rew.length ? `<div class="dr-rew"><span>First gold</span>${rew.map((t) => '<b>' + esc(t) + '</b>').join('')}</div>` : ''}
       <div class="dr-btns"><button class="btn ghost" data-a="leave" data-snd="back">The Range</button><button class="btn pri" data-a="again" data-snd="go">Again</button></div></div></div>`, {
     leave() { UI.tab = 'range'; UI.rangeTab = 'drills'; UI.hub(); },

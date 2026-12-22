@@ -202,7 +202,7 @@ CB.drawCase = function (c, tier, w, h, o) {
     c.save(); c.globalCompositeOperation = 'lighter';
     const k = Math.min(1, glow), fl = 0.85 + 0.15 * Math.sin(t * 23);
     const sg = c.createLinearGradient(0, ys - bh * 0.5, 0, ys + bh * 0.5); sg.addColorStop(0, ptRgba(gc, 0)); sg.addColorStop(0.5, ptRgba(gc, 0.55 * k * fl)); sg.addColorStop(1, ptRgba(gc, 0));
-    c.fillStyle = sg; c.fillRect(x0 - cw * 0.05, ys - bh * 0.5, cw * 1.1, bh);
+    c.fillStyle = sg; c.fillRect(x0 + 1, ys - bh * 0.5, cw - 2, bh);
     c.fillStyle = ptRgba('#ffffff', 0.85 * k); c.fillRect(x0 + 2, ys - 1, cw - 4, 2);
     if (glow > 0.5) { // rays through the gaps
       const rk = (glow - 0.5) * 2; c.fillStyle = ptRgba(gc, 0.18 * rk * fl);

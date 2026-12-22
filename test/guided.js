@@ -88,7 +88,7 @@ async function inTheGame(browser, errs) {
   await page.waitForTimeout(300);
   console.log('in the game: c1m1, sideways, guided from the briefing');
   ok(await tap('.brief [data-a="showhow"]'), 'the briefing has "Show me how"');
-  ok(await page.locator('.showhow .deal').count() === 1 && (await page.locator('.showhow .deal b').innerText()).includes('no caches from this run'), 'it explains the deal');
+  ok(await page.locator('.showhow .deal').count() === 1 && /no caches/i.test(await page.locator('.showhow .deal').innerText()), 'it explains the deal');
   ok(await tap('.showhow [data-a="guided"]'), 'it offers a guided run');
   await page.waitForTimeout(600);
   ok(await page.evaluate(() => !!CB.Game.coach && document.body.classList.contains('guided') && getComputedStyle(document.querySelector('.h-coach')).display !== 'none'), 'the guided run starts with the coach on screen');
