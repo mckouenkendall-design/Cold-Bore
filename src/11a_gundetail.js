@@ -32,7 +32,7 @@ function gdGroove(c, pts, w, a) {
 function gdSlot(c, x, y, w, h, r, floor) {
   gdRR(c, x + 0.05, y + 0.16, w, h, r); c.fillStyle = gdW(0.2); c.fill();
   gdRR(c, x, y, w, h, r); c.fillStyle = floor || '#0b0c0f'; c.fill();
-  c.save(); c.clip(); c.fillStyle = gdK(0.55); c.fillRect(x, y, w, h * 0.3); c.fillStyle = gdW(0.07); c.fillRect(x, y + h * 0.72, w, h * 0.3); c.restore();
+  c.save(); c.clip(); c.fillStyle = gdK(0.55); c.fillRect(x, y, w, h * 0.3); if (w !== h) { c.fillStyle = gdW(0.07); c.fillRect(x, y + h * 0.72, w, h * 0.3); } c.restore();
 }
 // A screw head in its recess. kind: 'slot' | 'hex' | 'torx' | 'pin'
 function gdScrew(c, x, y, r, kind, rot, col) {

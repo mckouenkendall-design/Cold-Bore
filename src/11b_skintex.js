@@ -82,7 +82,14 @@ function stShade(ctx, w, h, res, fn) {
   ctx.putImageData(img, 0, 0);
 }
 // The direction of the light on every skin: from the upper left and in front.
+// The layers of the Damascus skins run a whole (even) number of times over the tile, so no seam shows.
+const ST_DAM = (12 * TAU) / (1.35 * 96), stWrap = (d, n) => d - Math.round(d / n) * n;
 const ST_L = [-0.42, -0.62, 0.66];
+
+// Skins that lay several coats of one pattern (the base, then its light) work the pattern out once and
+// share it: a store of the last few, by name. n numbers are kept for every pixel.
+const _stMemo = new Map();
+function stShared(key, len, n) { let m = _stMemo.get(key); if (m) { m.ready = true; return m; } m = { a: [], ready: false }; for (let i = 0; i < n; i++) m.a.push(new Float32Array(len)); _stMemo.set(key, m); while (_stMemo.size > 3) _stMemo.delete(_stMemo.keys().next().value); if (_stMemo.size === 1) setTimeout(() => _stMemo.clear(), 4000); return m; }
 
 // ---- Kintsugi -------------------------------------------------------------------------------------
 // Black lacquer broken into shards and mended with gold: the seams meander and branch, run thick and
@@ -100,12 +107,14 @@ PAT_KINDS.kintsugi = [128, 96, (x, w, h, R, p, res) => {
   const warp = (X, Y) => [X + (Wx(X, Y) - 0.5) * 9 + (Jx(X, Y) - 0.5) * 1.2, Y + (Wy(X, Y) - 0.5) * 9 + (Jy(X, Y) - 0.5) * 1.2];
   // a chip is a whole fine cell that sits on a main seam and lost its piece: filled with gold
   const chipOK = F.P.map((c, i) => { if (stHash2(i, i, seed + 11) > 0.16) return false; const wq = warp(c.x, c.y), q = C.q(wq[0], wq[1]); return q.e < 2.2 && stHash2(q.i, q.j, seed) >= 0.06; });
-  const col = [0, 0, 0];
+  const col = [0, 0, 0], M7 = stShared('kin' + p.seed + w + res, Math.round(w * res) * Math.round(h * res), 7), Q7 = M7.a; let ix = -1;
   stShade(x, w, h, res, (X, Y, o) => {
+    ix++; let ga = 0, nx = 0, ny = 0, nz = 1, e = 0, hw = 0, shard = 0;
+    if (M7.ready) { ga = Q7[0][ix]; nx = Q7[1][ix]; ny = Q7[2][ix]; nz = Q7[3][ix]; e = Q7[4][ix]; hw = Q7[5][ix]; shard = Q7[6][ix]; } else {
     const wq = warp(X, Y), wx = wq[0], wy = wq[1];
-    let q = C.q(wx, wy), e = q.e, ux = q.ux, uy = q.uy, hp = stHash2(q.i, q.j, seed);
-    let hw = hp < 0.06 ? 0 : (0.42 + 0.8 * stHash2(q.i, q.j, seed + 31)) * (0.55 + 0.9 * Wd(X, Y));
-    const shard = q.i;
+    let q = C.q(wx, wy), ux = q.ux, uy = q.uy, hp = stHash2(q.i, q.j, seed); e = q.e;
+    hw = hp < 0.06 ? 0 : (0.42 + 0.8 * stHash2(q.i, q.j, seed + 31)) * (0.55 + 0.9 * Wd(X, Y));
+    shard = q.i;
     // the smaller breaks, only where the rifle took the blow
     const sm = Smash(X, Y);
     if (sm > 0.52) {
@@ -115,13 +124,13 @@ PAT_KINDS.kintsugi = [128, 96, (x, w, h, R, p, res) => {
     const f = F.q(wx, wy), fe = f.e, fux = f.ux, fuy = f.uy;
     const hairW = stHash2(f.i, f.j, seed + 3) < 0.4 && Hair(X, Y) > 0.5 ? 0.16 + 0.12 * Wd(Y, X) : 0;
     // how much gold covers this pixel, and which way its surface faces
-    let ga = 0, nx = 0, ny = 0, nz = 1;
     if (hw > 0 && e < hw + 0.5) {
       ga = clamp((hw - e) * res + 0.5, 0, 1); const s = clamp(e / hw, 0, 1) * 0.95;
       nx = -ux * s; ny = -uy * s; nz = Math.sqrt(Math.max(0.05, 1 - s * s));
     }
     if (chipOK[f.i]) { const ca = clamp(fe * res + 0.5, 0, 1); if (ca > ga) { const r = clamp(1 - fe / 0.9, 0, 1) * 0.8; ga = ca; nx = fux * r; ny = fuy * r; nz = Math.sqrt(1 - r * r); } }
     if (hairW > 0 && fe < hairW + 0.4) { const ha = clamp((hairW - fe) * res + 0.5, 0, 1) * 0.9; if (ha > ga) { ga = ha; nx = -fux * 0.5; ny = -fuy * 0.5; nz = 0.86; } }
+    Q7[0][ix] = ga; Q7[1][ix] = nx; Q7[2][ix] = ny; Q7[3][ix] = nz; Q7[4][ix] = e; Q7[5][ix] = hw; Q7[6][ix] = shard; }
     const lit = Math.max(0, nx * ST_L[0] + ny * ST_L[1] + nz * ST_L[2]), spec = Math.pow(lit, 26);
     if (gleam) { o[0] = 255; o[1] = 246; o[2] = 214; o[3] = 255 * ga * clamp(spec * 1.6 + Math.pow(lit, 8) * 0.35, 0, 1); return; }
     // the lacquer: nearly black, each shard a shade apart, a slow sheen, the faintest brush marks
@@ -153,15 +162,17 @@ function stGlowCracks(x, w, h, R, p, res) {
   const gc = lava ? [255, 120, 24] : rgbOf(p.b || '#ff6a2a'), hot = lava ? [255, 250, 214] : stMix(gc, [255, 255, 255], 0.78);
   const ramp = lava ? [[0, [255, 252, 222]], [0.28, [255, 222, 120]], [0.55, [255, 150, 36]], [0.8, [228, 70, 12]], [1, [150, 26, 6]]]
     : [[0, hot], [0.45, stMix(gc, [255, 255, 255], 0.35)], [1, gc]];
-  const heat = lava ? [170, 34, 6] : gc, col = [0, 0, 0];
+  const heat = lava ? [170, 34, 6] : gc, col = [0, 0, 0], M5 = stShared('crk' + p.seed + w + res + (cool ? 'c' : '') , Math.round(w * res) * Math.round(h * res), 5), Q5 = M5.a; let ix = -1;
   stShade(x, w, h, res, (X, Y, o) => {
+    ix++; let e, g, hw, qi, qd; if (M5.ready) { e = Q5[0][ix]; g = Q5[1][ix]; hw = Q5[2][ix]; qi = Q5[3][ix]; qd = Q5[4][ix]; } else {
     const wx = X + (Wx(X, Y) - 0.5) * 10 + (Jx(X, Y) - 0.5) * 1.3, wy = Y + (Wy(X, Y) - 0.5) * 10 + (Jy(X, Y) - 0.5) * 1.3;
     const q = C.q(wx, wy), hp = stHash2(q.i, q.j, seed), grp = Math.floor(stHash2(q.j, q.i, seed + 9) * 3);
-    let e = q.e, g = grp;
-    let hw = hp < (cool ? 0.3 : 0.07) ? 0 : (hp > 0.85 ? 1.9 + (hp - 0.85) * 14 : 0.45 + hp * 1.1) * (0.5 + 0.9 * Wd(X, Y)) * (cool ? 0.6 : 1);
+    e = q.e; g = grp; qi = q.i; qd = q.d;
+    hw = hp < (cool ? 0.3 : 0.07) ? 0 : (hp > 0.85 ? 1.9 + (hp - 0.85) * 14 : 0.45 + hp * 1.1) * (0.5 + 0.9 * Wd(X, Y)) * (cool ? 0.6 : 1);
     // small branch cracks off the big ones
     const m = M.q(wx, wy), mh = stHash2(m.i, m.j, seed + 5);
     if (mh < 0.3 && Sub(X, Y) > 0.48) { const mw = 0.22 + 0.25 * mh; if (m.e - mw < e - hw) { e = m.e; hw = mw; g = Math.floor(mh * 10) % 3; } }
+    Q5[0][ix] = e; Q5[1][ix] = g; Q5[2][ix] = hw; Q5[3][ix] = qi; Q5[4][ix] = qd; }
     const inA = hw > 0 ? clamp((hw - e) * res + 0.5, 0, 1) : 0, k = hw > 0 ? clamp(e / hw, 0, 1) : 1;
     const out = hw > 0 ? Math.max(0, e - hw) : 99, halo = Math.exp(-out / (0.9 + hw * 0.7)), wide = Math.exp(-out / (3 + hw * 2));
     if (glowOnly) {
@@ -169,8 +180,8 @@ function stGlowCracks(x, w, h, R, p, res) {
       stRamp(ramp, k * 0.7, col); o[0] = col[0]; o[1] = col[1]; o[2] = col[2]; o[3] = 255 * clamp(inA * (1 - 0.35 * k) + halo * 0.55 + wide * 0.18, 0, 1); return;
     }
     // the plates: black glass with a rough skin, faint ripples where it broke, each plate its own shade
-    const v = C.P[q.i].v, rough = (Rough(X, Y) - 0.5) * (lava ? 22 : 14);
-    const rip = Math.sin(q.d * 1.6 + v * 9) * 0.5 + 0.5, gloss = Math.pow(rip, 10) * smooth((Sheen(X, Y) - 0.45) / 0.3) * 26;
+    const v = C.P[qi].v, rough = (Rough(X, Y) - 0.5) * (lava ? 22 : 14);
+    const rip = Math.sin(qd * 1.6 + v * 9) * 0.5 + 0.5, gloss = Math.pow(rip, 10) * smooth((Sheen(X, Y) - 0.45) / 0.3) * 26;
     let r = base[0] + rough + (v - 0.5) * 8 + gloss, gg = base[1] + rough * 0.9 + (v - 0.5) * 7 + gloss, b = base[2] + rough * 0.9 + (v - 0.5) * 8 + gloss * 1.15;
     // rock beside a fissure is hot
     r += heat[0] * (halo * 0.75 + wide * 0.22); gg += heat[1] * (halo * 0.75 + wide * 0.22); b += heat[2] * (halo * 0.75 + wide * 0.22);
@@ -419,7 +430,7 @@ PAT_KINDS.damascus = [128, 96, (x, w, h, R, p, res) => {
   const A = rgbOf(p.a || '#8d98a3'), B = rgbOf(p.b || '#3d454e'), W1 = stFbm(R, w, h, 48, 3), W2 = stFbm(R, w, h, 20, 3), Fn = stNoise(R, w, h, 0.8), Dr = stCells(R, w, h, 5, 3, 0.4);
   stShade(x, w, h, res, (X, Y, o) => {
     const q = Dr.q(X, Y), eye = Math.exp(-q.d * q.d / 40) * 7; // raindrop eyes: the layers swirl round a point
-    const f = Y * 0.55 + (W1(X, Y) - 0.5) * 34 + (W2(X, Y) - 0.5) * 9 + 2.2 * Math.sin(X * TAU / 32) + eye * Math.sin(Math.atan2(Y - q.e, X) * 2);
+    const c = Dr.P[q.i], f = Y * ST_DAM + (W1(X, Y) - 0.5) * 34 + (W2(X, Y) - 0.5) * 9 + 2.2 * Math.sin(X * TAU / 32) + eye * (c.v * 2.4 - 1.2);
     const band = 0.5 + 0.5 * Math.sin(f * 1.35), fine = 0.5 + 0.5 * Math.sin(f * 4.05 + 1.3);
     let t = Math.pow(band, 1.6) * 0.75 + fine * 0.25; t = smooth((t - 0.15) / 0.75);
     const n = (Fn(X, Y) - 0.5) * 14;
@@ -474,7 +485,7 @@ PAT_KINDS.marble = [128, 96, (x, w, h, R, p, res) => {
   const A = rgbOf(p.a || '#efebe5'), Bv = rgbOf(p.b || '#6f727a'), G = p.c ? rgbOf(p.c) : null, T1 = stFbm(R, w, h, 48, 5), T2 = stFbm(R, w, h, 24, 4), Cl = stFbm(R, w, h, 32, 3), Fn = stNoise(R, w, h, 0.9);
   const vein = (v, sharp) => Math.pow(1 - Math.abs(Math.sin(v)), sharp);
   stShade(x, w, h, res, (X, Y, o) => {
-    const t1 = (X * 0.9 + Y * 0.5) * TAU / 128 * 2 + T1(X, Y) * 13, t2 = (X * 0.4 - Y * 0.8) * TAU / 128 * 3 + T2(X, Y) * 10;
+    const t1 = (2 * X / w + Y / h) * TAU + T1(X, Y) * 13, t2 = (X / w - 2 * Y / h) * TAU + T2(X, Y) * 10;
     const v1 = vein(t1, 10), v2 = vein(t2, 26) * smooth((Cl(X, Y) - 0.4) / 0.3), soft = vein(t1 * 0.5 + 0.7, 2.5) * 0.25 + (Cl(X, Y) - 0.5) * 0.25;
     const dk = clamp(v1 * 1.1 + v2 * 0.85 + soft * 1.4, 0, 1), n = (Fn(X, Y) - 0.5) * 6;
     let r = A[0] + (Bv[0] - A[0]) * dk + n, g = A[1] + (Bv[1] - A[1]) * dk + n, b = A[2] + (Bv[2] - A[2]) * dk + n;
@@ -487,33 +498,33 @@ PAT_KINDS.marble = [128, 96, (x, w, h, R, p, res) => {
 // Hand-cut gunsmith's scroll: spiralling vines that tighten into curls, acanthus leaves with a centre
 // vein and shading cuts along one side, a fine border, and a stippled ground. a: ground ('none' to lay
 // over metal), b: the ink of the cuts.
-PAT_KINDS.scroll = [96, 80, (x, w, h, R, p) => {
-  txBg(x, w, h, p.a); const ink = p.b || '#2c3138';
-  x.strokeStyle = ink; x.fillStyle = ink; x.lineCap = 'round'; x.lineJoin = 'round';
-  // a curl: a spiral that tightens from radius r0 over turns, winding d (1 or -1)
-  const curl = (cx, cy, r0, turns, a0, d) => { const pts = []; for (let k = 0; k <= 60; k++) { const u = k / 60, th = a0 + d * u * turns * TAU, r = r0 * Math.pow(1 - u, 1.3) + 0.4; pts.push(cx + Math.cos(th) * r, cy + Math.sin(th) * r); } return pts; };
-  // a leaf from (bx, by) pointing along an, length L: outline, centre vein, cuts on its shaded side
-  const leaf = (bx, by, an, L, d) => {
-    const ca = Math.cos(an), sa = Math.sin(an), P = (u, v) => [bx + ca * u - sa * v, by + sa * u + ca * v], o = [];
-    for (let i = 0; i <= 12; i++) { const u = i / 12, wv = Math.sin(u * Math.PI) * L * 0.3 * (1 + 0.25 * Math.sin(u * 9)); o.push(P(u * L, wv * d)); }
-    for (let i = 12; i >= 0; i--) { const u = i / 12; o.push(P(u * L, -Math.sin(u * Math.PI) * L * 0.12 * d)); }
-    x.lineWidth = 0.45; x.beginPath(); o.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.closePath(); x.stroke();
-    x.lineWidth = 0.22; x.beginPath(); let q = P(0, 0); x.moveTo(q[0], q[1]); for (let i = 1; i <= 8; i++) { q = P((i / 8) * L * 0.92, Math.sin((i / 8) * Math.PI) * L * 0.06 * d); x.lineTo(q[0], q[1]); } x.stroke();
-    x.lineWidth = 0.14; for (let i = 1; i < 9; i++) { const u = i / 10, a = P(u * L, Math.sin(u * Math.PI) * L * 0.05 * d), b = P(u * L + L * 0.06, Math.sin(u * Math.PI) * L * 0.27 * d); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); }
-  };
-  const vine = (y0, sx, d) => {
-    const main = []; for (let xx = -8; xx <= w + 8; xx += 2) main.push(xx + sx, y0 + 9 * Math.sin(((xx) / w) * TAU) * d);
-    x.lineWidth = 1.3; txLine(x, main, true); x.stroke(); x.lineWidth = 0.35; x.globalAlpha = 0.7; x.save(); x.translate(0.6, 0.6); txLine(x, main, true); x.stroke(); x.restore(); x.globalAlpha = 1;
-    for (const c of [[w * 0.25, -1], [w * 0.75, 1]]) {
-      const cx = c[0] + sx, cy = y0 + 9 * Math.sin((c[0] / w) * TAU) * d - c[1] * d * 10, sp = curl(cx, cy, 11, 1.8, c[1] * d > 0 ? Math.PI / 2 : -Math.PI / 2, c[1] * d);
-      x.lineWidth = 1.1; txLine(x, sp, true); x.stroke(); x.beginPath(); x.arc(sp[sp.length - 2], sp[sp.length - 1], 1.3, 0, TAU); x.fill();
-      for (let k = 0; k < 4; k++) { const i = 6 + k * 9, an = Math.atan2(sp[i * 2 + 3] - sp[i * 2 + 1], sp[i * 2 + 2] - sp[i * 2]); leaf(sp[i * 2], sp[i * 2 + 1], an - c[1] * d * 0.9, 9 - k * 1.5, c[1] * d); }
-      leaf(cx - 8, cy + c[1] * d * 8, -Math.PI / 2 * c[1] * d - 0.5, 10, 1); leaf(cx + 8, cy + c[1] * d * 8, -Math.PI / 2 * c[1] * d + 0.5, 10, -1); leaf(cx, cy + c[1] * d * 11, Math.PI / 2 * c[1] * d, 8, 1);
+// Curls of every size are packed together until the metal is covered, each one a spiral that ends in a
+// bud, throwing leaves off its outer turn; the gaps between are filled with small buds.
+function stPack(R, w, h, sizes, gap) {
+  const P = []; sizes.forEach((s) => { for (let k = 0, n = 0; k < s[2] * 60 && n < s[2]; k++) { const c = { x: R.r(0, w), y: R.r(0, h), r: R.r(s[0], s[1]), a: R.r(0, TAU), d: R.chance(0.5) ? 1 : -1 }; if (P.every((q) => txWrapDist(q.x, q.y, c.x, c.y, w, h) > q.r + c.r + gap)) { P.push(c); n++; } } }); return P;
+}
+function stScroll(x, w, h, R, ink, k) {
+  k = k || 1; x.strokeStyle = ink; x.fillStyle = ink; x.lineCap = 'round'; x.lineJoin = 'round';
+  stPack(R, w, h, [[13, 15, 5], [8.5, 11, 9], [5, 7, 20], [2.6, 3.8, 50]], 0.5).forEach((c) => txRep(x, w, h, () => {
+    const turns = c.r > 8 ? 2.1 : c.r > 4 ? 1.6 : 1.1, n = Math.round(26 * turns), at = (u, o) => { const th = c.a + c.d * u * turns * TAU, r = c.r * 0.95 * Math.pow(1 - u, 1.05) + c.r * 0.06 + (o || 0); return [c.x + Math.cos(th) * r, c.y + Math.sin(th) * r]; };
+    // the stem: thick on the outside, thinning as it winds in
+    x.beginPath(); for (let i = 0; i <= n; i++) { const u = i / n, q = at(u, 0.5 * k * (1 - u * 0.5)); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); } for (let i = n; i >= 0; i--) { const u = i / n, q = at(u, -0.12 * k * (1 - u * 0.5)); x.lineTo(q[0], q[1]); } x.closePath(); x.fill();
+    const e = at(1); x.beginPath(); x.arc(e[0], e[1], Math.max(0.5, c.r * 0.12), 0, TAU); x.fill();
+    if (c.r < 4) return;
+    // leaves between the turns, each a hooked blade with shading cuts
+    const m = c.r > 8 ? 9 : 6;
+    for (let i = 0; i < m; i++) {
+      const u = 0.04 + (i / m) * 0.62, q = at(u), th = c.a + c.d * u * turns * TAU, L = c.r * (0.4 - u * 0.3), an = th + Math.PI - c.d * 0.95, ca = Math.cos(an), sa = Math.sin(an), pt = (a, b) => [q[0] + ca * a - sa * b * c.d, q[1] + sa * a + ca * b * c.d];
+      const a = pt(L * 0.5, L * 0.42), b = pt(L, L * 0.12), f = pt(L * 0.55, -L * 0.1);
+      x.beginPath(); x.moveTo(q[0], q[1]); x.quadraticCurveTo(a[0], a[1], b[0], b[1]); x.quadraticCurveTo(f[0], f[1], q[0], q[1]); x.lineWidth = 0.3 * k; x.stroke(); x.globalAlpha = 0.45; x.fill(); x.globalAlpha = 1;
+      x.lineWidth = 0.16 * k; x.beginPath(); for (let s = 1; s < 4; s++) { const g = pt(L * s * 0.22, L * 0.05), g2 = pt(L * (s * 0.22 + 0.1), L * 0.22); x.moveTo(g[0], g[1]); x.lineTo(g2[0], g2[1]); } x.stroke();
     }
-  };
-  txRep(x, w, h, () => { vine(20, 0, 1); vine(60, w / 2, -1); });
-  x.globalAlpha = 0.5; for (let i = 0; i < 260; i++) { const cx = R.r(0, w), cy = R.r(0, h); txRep(x, w, h, () => { x.beginPath(); x.arc(cx, cy, 0.18, 0, TAU); x.fill(); }); }
-  x.globalAlpha = 1;
+  }));
+}
+PAT_KINDS.scroll = [128, 96, (x, w, h, R, p) => {
+  txBg(x, w, h, p.a); const ink = p.b || '#2c3138';
+  x.fillStyle = ink; x.globalAlpha = 0.34; for (let i = 0; i < 1500; i++) { const cx = R.r(0, w), cy = R.r(0, h); x.beginPath(); x.arc(cx, cy, 0.2, 0, TAU); x.fill(); } x.globalAlpha = 1; // a stippled ground
+  stScroll(x, w, h, R, ink);
 }, { res: ST_RES }];
 
 // ---- Camouflage ----------------------------------------------------------------------------------------
@@ -562,10 +573,10 @@ PAT_KINDS.bloom = [128, 96, (x, w, h, R, p, res) => {
   // and a thin hot red-orange line traces the edge of every other bright layer
   const deep = [24, 8, 52], brights = [[120, 60, 235], [48, 92, 230], [30, 150, 215], [150, 70, 225]], hot = rgbOf(p.hot || '#ff3f22');
   const W1 = stFbm(R, w, h, 48, 3), W2 = stFbm(R, w, h, 20, 3), Fn = stNoise(R, w, h, 0.8), Dr = stCells(R, w, h, 5, 3, 0.4), Hue = stFbm(R, w, h, 64, 2), linesOnly = !!p.lines;
-  const nb = brights.length, hc = [0, 0, 0];
+  const nb = brights.length, hc = [0, 0, 0], M1 = stShared('blm' + p.seed + w + res, Math.round(w * res) * Math.round(h * res), 1), Q1 = M1.a[0]; let ix = -1;
   stShade(x, w, h, res, (X, Y, o) => {
-    const q = Dr.q(X, Y), eye = Math.exp(-q.d * q.d / 40) * 7;
-    const f = Y * 0.55 + (W1(X, Y) - 0.5) * 34 + (W2(X, Y) - 0.5) * 9 + 2.2 * Math.sin(X * TAU / 32) + eye * Math.sin(Math.atan2(Y - q.e, X) * 2);
+    ix++; let f; if (M1.ready) f = Q1[ix]; else { const q = Dr.q(X, Y), eye = Math.exp(-q.d * q.d / 40) * 7;
+    const c = Dr.P[q.i]; f = Y * ST_DAM + (W1(X, Y) - 0.5) * 34 + (W2(X, Y) - 0.5) * 9 + 2.2 * Math.sin(X * TAU / 32) + eye * (c.v * 2.4 - 1.2); Q1[ix] = f; }
     const band = 0.5 + 0.5 * Math.sin(f * 1.35), fine = 0.5 + 0.5 * Math.sin(f * 4.05 + 1.3);
     let t = Math.pow(band, 1.6) * 0.75 + fine * 0.25; t = smooth((t - 0.15) / 0.75);
     // the hot line: where a bright layer starts, on every other layer (a narrow strip of the phase)

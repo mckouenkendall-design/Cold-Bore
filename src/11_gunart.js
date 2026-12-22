@@ -49,6 +49,7 @@ const SKINS = [
   { id: 'trail', name: 'Trailhead', r: 0, furn: '#5e4129', metal: '#5c6846', acc: '#b99a68' },
   { id: 'benchworn', name: 'Bench Worn', r: 0, furn: { pat: 'worn', a: '#34383d', b: '#aab0b6' }, metal: { pat: 'worn', a: '#25282c', b: '#b9bec4' }, acc: '#17191c' },
   { id: 'mint', name: 'Mint Condition', r: 0, furn: '#9fdcc0', metal: '#e9edeb', acc: '#33443d' },
+  { id: 'oxblood', name: 'Oxblood', r: 0, furn: '#5c1f22', metal: { grad: ['#33373d', '#4b5057', '#2b2f35'] }, acc: '#1b1d21' },
   // uncommon: woods and simple camouflage
   { id: 'walnut', name: 'Oiled Walnut', r: 1, furn: { pat: 'wood', a: '#6b4026', b: '#4a2a17' }, metal: '#1d2024', acc: '#131518' },
   { id: 'birch', name: 'Birch Laminate', r: 1, furn: { pat: 'laminate', a: '#c9a36b', b: '#8a6238' }, metal: '#2b2e33', acc: '#17191c' },
@@ -71,6 +72,8 @@ const SKINS = [
   { id: 'frog', name: 'Pond Skipper', r: 1, furn: { pat: 'spots', cols: ['#8ba57c', '#35552f', '#6b4a2a', '#e6dca8'] }, metal: '#262b24', acc: '#35552f' },
   { id: 'rattle', name: 'Rattle Can', r: 1, furn: { pat: 'rattle', a: '#5f6a44', cols: ['#cbb88a', '#3a2e20', '#8c7c54'] }, metal: { pat: 'rattle', a: '#5f6a44', cols: ['#cbb88a', '#3a2e20', '#8c7c54'] }, acc: '#2a2f20' },
   { id: 'blaze', name: 'Hunter\'s Blaze', r: 1, furn: { pat: 'camo', cols: ['#f07a1c', '#c4500c', '#2a1a10', '#ffa64a'] }, metal: '#1f1c1a', acc: '#141210' },
+  { id: 'cedar', name: 'Charred Cedar', r: 1, furn: { pat: 'char' }, metal: { pat: 'brushed', a: '#5d646c', b: '#33383e', c: '#9aa3ac' }, acc: '#1b1c1f' },
+  { id: 'tweed', name: 'Gamekeeper\'s Tweed', r: 1, furn: { pat: 'tweed', cols: ['#7d7a55', '#3c3f2c', '#a8532c', '#c9b98a', '#4f6a78'] }, metal: '#2c2b28', acc: '#4a3323' },
   // rare: patterns
   { id: 'digital', name: 'Pixel Storm', r: 2, furn: { pat: 'digital', cols: ['#3b4a5c', '#232c38', '#6d7f93', '#141a22'] }, metal: { pat: 'digital', cols: ['#3b4a5c', '#232c38', '#6d7f93', '#141a22'] }, acc: '#0f1217' },
   { id: 'tiger', name: 'Tiger Stripe', r: 2, furn: { pat: 'tiger', a: '#b98a3a', b: '#1f1a12' }, metal: { pat: 'tiger', a: '#6b5a2e', b: '#15120c' }, acc: '#15120c' },
@@ -95,12 +98,15 @@ const SKINS = [
   { id: 'graffiti', name: 'Back Alley', r: 2, furn: { pat: 'graffiti', a: '#8f9499', s: 0.55, off: [-4, -24] }, metal: { col: '#232427', over: { pat: 'graffiti', only: 'tags', a: 'none', s: 0.8 } }, acc: '#f2d21a' },
   { id: 'dazzle', name: 'Razzle Dazzle', r: 2, furn: { pat: 'dazzle', cols: ['#e6eaed', '#15171a', '#6f8799', '#2f4a66'] }, metal: { pat: 'dazzle', cols: ['#e6eaed', '#15171a', '#6f8799', '#2f4a66'] }, acc: '#15171a' },
   { id: 'koi', name: 'Koi Pond', r: 2, furn: { pat: 'koi', a: '#1d4c86', b: '#bfe0f5', c: '#f2702a', d: '#fff6ea' }, metal: '#16283c', acc: '#f2702a' },
+  { id: 'litter', name: 'Leaf Litter', r: 2, furn: { pat: 'leaves', seed: 'l1' }, metal: { pat: 'leaves', seed: 'l2', s: 0.8 }, acc: { pat: 'leaves', seed: 'l2', s: 0.7 }, line: 'rgba(12,8,4,0.7)' },
+  { id: 'fang', name: 'Cobalt Fang', r: 2, furn: { pat: 'fang', seed: 'g1' }, metal: { pat: 'fang', seed: 'g2', s: 0.75 }, acc: '#0c1220', line: 'rgba(2,6,20,0.75)' },
+  { id: 'shelf', name: 'Ice Shelf', r: 2, furn: { pat: 'shards', seed: 'i1' }, metal: { pat: 'shards', seed: 'i2', s: 0.7 }, acc: '#1b2f45', line: 'rgba(10,24,44,0.65)' },
   // epic
   { id: 'damascus', name: 'Damascus', r: 3, furn: { pat: 'wood', a: '#3a2418', b: '#1f120b' }, metal: { pat: 'damascus', a: '#8d98a3', b: '#3d454e' }, acc: { pat: 'damascus', a: '#8d98a3', b: '#3d454e' } },
-  { id: 'circuit', name: 'Motherboard', r: 3, furn: { pat: 'circuit', a: '#0f3d2a', b: '#52e0a0' }, metal: '#151a18', acc: '#52e0a0' },
+  { id: 'circuit', name: 'Motherboard', r: 3, furn: { pat: 'circuit', a: '#0f3d2a', b: '#52e0a0' }, metal: { grad: ['#1d2622', '#2c3a34', '#18201c'] }, acc: { grad: ['#f0d592', '#b88f33', '#f6e3a1', '#a07c28'] } },
   { id: 'galaxy', name: 'Dark Sky', r: 3, furn: { pat: 'galaxy' }, metal: { pat: 'galaxy' }, acc: '#1a1430' },
-  { id: 'sunset', name: 'Port Calder Sunset', r: 3, furn: { grad: ['#2a2a5c', '#b0447a', '#f2925a'] }, metal: { grad: ['#1a1a3c', '#70305a', '#b2603a'] }, acc: '#15152c' },
-  { id: 'ivory', name: 'Ivory and Brass', r: 3, furn: '#efe6cf', metal: { grad: ['#d9b65a', '#a8822f', '#e8cc7a'] }, acc: '#a8822f', line: '#7a5c1c' },
+  { id: 'sunset', name: 'Port Calder Sunset', r: 3, furn: { grad: ['#2a2a5c', '#b0447a', '#f2925a'], over: { pat: 'dusk', a: 'none', seed: 's1' } }, metal: { grad: ['#1a1a3c', '#70305a', '#b2603a'], over: { pat: 'dusk', a: 'none', seed: 's2', s: 0.7 } }, acc: '#15152c' },
+  { id: 'ivory', name: 'Ivory and Brass', r: 3, furn: { pat: 'ivoryg', a: '#efe6cf', b: '#b79a68' }, metal: { grad: ['#d9b65a', '#a8822f', '#e8cc7a'], over: { pat: 'scroll', a: 'none', b: '#5f430e', s: 0.65 } }, acc: { grad: ['#a8822f', '#d9b65a', '#8f6c22'] }, line: '#7a5c1c' },
   { id: 'frost', name: 'Black Ice', r: 3, furn: { pat: 'frost', a: '#0e1a26', b: '#9fd8ff' }, metal: { pat: 'frost', a: '#0b141d', b: '#6fb6ff' }, acc: '#08111a' },
   // epic, second batch: every zone gets its own treatment
   { id: 'casehard', name: 'Case Hardened', r: 3, furn: { pat: 'wood', a: '#5a3319', b: '#2c160a' }, metal: { pat: 'casehard' }, acc: { pat: 'casehard', s: 0.8 }, line: 'rgba(10,10,30,0.6)' },
@@ -114,15 +120,19 @@ const SKINS = [
   { id: 'sakura', name: 'Cherry Blossom', r: 3, furn: { pat: 'sakura', a: '#1b2150' }, metal: { grad: ['#14121c', '#33203c', '#14121c'], over: { pat: 'sakura', a: 'none', sparse: 1 } }, acc: '#f2a7c3', line: 'rgba(8,8,24,0.65)' },
   { id: 'deco', name: 'Jazz Age', r: 3, furn: { pat: 'deco', a: '#4a0f1e', b: '#e2b84a' }, metal: { grad: ['#f0d88a', '#b88f33', '#f6e3a1', '#9a7526'], over: { pat: 'deco', a: 'none', b: '#6a4a10', s: 0.6 } }, acc: { pat: 'deco', a: '#16080d', b: '#c9a03c', s: 0.6 }, line: '#2a1606' },
   { id: 'stained', name: 'Cathedral Glass', r: 3, furn: { pat: 'stained', cols: ['#d1342f', '#2f62c9', '#e8b72e', '#2f9a5a', '#7a3fb5', '#e8742e', '#2fb0c4'] }, metal: { pat: 'parker', a: '#34373c', b: '#1f2125', c: '#4d5157' }, acc: { grad: ['#f0d88a', '#b88f33', '#f6e3a1'] }, line: '#0c0c0e', lineW: 0.36 },
+  // epic, third batch
+  { id: 'meteor', name: 'Meteorite', r: 3, furn: { pat: 'stipple', a: '#1d1f24', b: '#0f1013' }, metal: { pat: 'meteor', seed: 'w1' }, acc: { pat: 'meteor', seed: 'w1', s: 0.8, off: [40, 20] }, line: 'rgba(8,9,12,0.7)' },
+  { id: 'mokume', name: 'Mokume', r: 3, furn: { pat: 'wood', a: '#2b1c16', b: '#140c09' }, metal: { pat: 'mokume', seed: 'k1' }, acc: { pat: 'mokume', seed: 'k1', s: 0.85, off: [30, 40] }, line: 'rgba(24,10,6,0.7)' },
+  { id: 'dragonhide', name: 'Dragonhide', r: 3, furn: { pat: 'hide', seed: 'd1' }, metal: { col: '#17110f', over: { pat: 'scroll', a: 'none', b: '#c08a34', s: 0.7 } }, acc: { grad: ['#d9a648', '#8a5a1c', '#e8c070', '#a87428'] }, line: '#1c0806', lens: ['#ffd27a', '#8a1a10', '#ff5a2a'] },
   // legendary
-  { id: 'midas', name: 'Midas', r: 4, furn: { pat: 'filigree', a: '#d9aa2e', b: '#fff0b0' }, metal: { grad: ['#fff2b8', '#d9aa2e', '#8a6412', '#f4d568'] }, acc: { grad: ['#fff2b8', '#d9aa2e', '#8a6412'] }, line: '#5a3f08', shimmer: '#fff8d8' },
+  { id: 'midas', name: 'Midas', r: 4, furn: { pat: 'relief', a: '#d9a92e', b: '#fff0b0', seed: 'm1' }, metal: { grad: ['#fff2b8', '#d9aa2e', '#8a6412', '#f4d568', '#b98a22', '#fff2b8'], over: { pat: 'brushed', a: 'none', b: '#6a4a08', c: '#fffbe0', alpha: 0.4 } }, acc: { pat: 'relief', a: '#c2942a', b: '#ffeeb0', seed: 'm2', s: 0.75 }, line: '#5a3f08', shimmer: '#fff8d8' },
   { id: 'kintsugi', name: 'Kintsugi', r: 4, furn: { pat: 'kintsugi', a: '#121316', b: '#f0c14a', seed: 'f1', over: { pat: 'kintsugi', gleam: 1, a: '#121316', b: '#f0c14a', seed: 'f1', blend: 'lighter', pulse: [0.2, 1, 0.21] } },
     metal: { pat: 'kintsugi', a: '#0c0d10', b: '#e9b843', seed: 'm1', s: 0.8, over: { pat: 'kintsugi', gleam: 1, a: '#0c0d10', b: '#e9b843', seed: 'm1', s: 0.8, blend: 'lighter', pulse: [0.2, 1, 0.21, 0.5] } },
     acc: { pat: 'kintsugi', a: '#0e0f12', b: '#f0c14a', seed: 'a1', s: 0.65, over: { pat: 'kintsugi', gleam: 1, a: '#0e0f12', b: '#f0c14a', seed: 'a1', s: 0.65, blend: 'lighter', pulse: [0.2, 1, 0.21, 0.25] } }, line: 'rgba(40,28,6,0.7)', shimmer: '#ffe9a8' },
-  { id: 'aurora', name: 'Aurora', r: 4, furn: { anim: 'aurora' }, metal: { anim: 'aurora' }, acc: '#0b1420', shimmer: '#d8fff0' },
+  { id: 'aurora', name: 'Aurora', r: 4, furn: { anim: 'aurora' }, metal: { anim: 'aurora' }, acc: '#0b1420', line: 'rgba(120,255,210,0.3)', shimmer: '#d8fff0', lens: ['#a8ffe0', '#1a6a7a', '#a05cff'] },
   { id: 'obsidian', name: 'Magma', r: 4, furn: { pat: 'magma', a: '#161012', seed: 'mf', over: { pat: 'magma', glowOnly: 1, group: 0, a: 'none', seed: 'mf', blend: 'lighter', pulse: [0, 0.8, 0.33, 0], over: { pat: 'magma', glowOnly: 1, group: 1, a: 'none', seed: 'mf', blend: 'lighter', pulse: [0, 0.8, 0.33, 0.33], over: { pat: 'magma', glowOnly: 1, group: 2, a: 'none', seed: 'mf', blend: 'lighter', pulse: [0, 0.8, 0.33, 0.66] } } } },
     metal: { pat: 'magma', a: '#161012', seed: 'mm', cool: 1, s: 0.8, over: { pat: 'magma', glowOnly: 1, group: 0, a: 'none', seed: 'mm', cool: 1, s: 0.8, blend: 'lighter', pulse: [0, 0.8, 0.33, 0], over: { pat: 'magma', glowOnly: 1, group: 1, a: 'none', seed: 'mm', cool: 1, s: 0.8, blend: 'lighter', pulse: [0, 0.8, 0.33, 0.33], over: { pat: 'magma', glowOnly: 1, group: 2, a: 'none', seed: 'mm', cool: 1, s: 0.8, blend: 'lighter', pulse: [0, 0.8, 0.33, 0.66] } } } }, acc: '#1a0f0c', line: 'rgba(30,6,0,0.7)', glow: '#ff5a1f', shimmer: '#ffd0a0', lens: ['#fff0a8', '#ff7a1a', '#7a1404'] },
-  { id: 'blueprint', name: 'Blueprint', r: 4, furn: { pat: 'grid', a: '#1c4fa0', b: '#cfe3ff' }, metal: { pat: 'grid', a: '#173f82', b: '#cfe3ff' }, acc: '#123368', line: '#eaf2ff', shimmer: '#ffffff' },
+  { id: 'blueprint', name: 'Blueprint', r: 4, furn: { pat: 'draft', a: '#1c4fa0', b: '#dbe9ff', seed: 'b1' }, metal: { pat: 'draft', a: '#173f82', b: '#dbe9ff', seed: 'b2', s: 0.8 }, acc: { pat: 'draft', a: '#123368', b: '#dbe9ff', seed: 'b3', plain: 1, s: 0.8 }, line: '#eaf2ff', shimmer: '#ffffff' },
   // legendary, second batch: every one of these moves
   { id: 'eruption', name: 'Eruption', r: 4, furn: { anim: 'lava' }, metal: { anim: 'lava', cool: 1 }, acc: '#1a0d0a', line: 'rgba(20,4,0,0.7)', glow: '#ff6a1f', shimmer: '#ffe2a8', lens: ['#fff0a8', '#ff7a1a', '#7a1404'] },
   { id: 'prism', name: 'Prism Foil', r: 4, furn: { anim: 'holo', over: { pat: 'prism', a: 'none' } }, metal: { anim: 'holo', lit: 80, sat: 70, cycles: 5, over: { pat: 'prism', a: 'none', s: 0.5 } }, acc: '#f1f3f8', line: 'rgba(40,30,80,0.55)', rubber: '#2a2c36', shimmer: '#ffffff' },
@@ -134,6 +144,12 @@ const SKINS = [
   { id: 'thunder', name: 'Thunderhead', r: 4, furn: { anim: 'storm' }, metal: { anim: 'storm', dark: 1 }, acc: '#0d0f18', line: 'rgba(170,160,255,0.35)', glow: '#8f7dff', shimmer: '#f2ecff' },
   { id: 'lagoon', name: 'Lagoon', r: 4, furn: { anim: 'caustic' }, metal: { anim: 'caustic', deep: 1 }, acc: '#efe2b8', line: 'rgba(0,40,60,0.6)', shimmer: '#eaffff' },
   { id: 'bloom', name: 'Damascus Bloom', r: 4, furn: { pat: 'bloom', seed: 'f', over: { pat: 'bloom', lines: 1, a: 'none', seed: 'f', blend: 'lighter', pulse: [0.15, 0.85, 0.3] } }, metal: { pat: 'bloom', seed: 'm', over: { pat: 'bloom', lines: 1, a: 'none', seed: 'm', blend: 'lighter', pulse: [0.15, 0.85, 0.3] } }, acc: { pat: 'bloom', seed: 'a', over: { pat: 'bloom', lines: 1, a: 'none', seed: 'a', blend: 'lighter', pulse: [0.15, 0.85, 0.3] } }, line: 'rgba(10,4,30,0.75)', rubber: '#120a24', shimmer: '#bfe8ff', lens: ['#ffb08a', '#3a1a9a', '#25c4d8'] },
+  // legendary, third batch: their pictures change as you watch
+  { id: 'living', name: 'Living Damascus', r: 4, furn: { anim: 'living' }, metal: { anim: 'living', off: [50, 30] }, acc: { anim: 'living', off: [20, 60], s: 0.85 }, line: 'rgba(4,8,16,0.7)', rubber: '#12161d', lens: ['#a8fff0', '#1a3a7a', '#c86bff'] },
+  { id: 'crucible', name: 'Crucible', r: 4, furn: { anim: 'crucible' }, metal: { anim: 'crucible', off: [0, 40] }, acc: { anim: 'crucible', off: [0, 64], s: 0.9 }, line: 'rgba(16,6,2,0.75)', rubber: '#17110f', lens: ['#fff0a8', '#ff7a1a', '#5a1004'] },
+  { id: 'inkfloat', name: 'Floating Ink', r: 4, furn: { anim: 'ink' }, metal: { anim: 'ink', off: [60, 40], s: 0.8 }, acc: { col: '#14151a', over: { pat: 'scroll', a: 'none', b: '#c2402c', s: 0.6 } }, line: 'rgba(16,16,24,0.75)', rubber: '#17181d', lens: ['#ffe9dc', '#c2402c', '#1b1b28'] },
+  { id: 'clockwork', name: 'Clockwork', r: 4, furn: { anim: 'clockwork' }, metal: { grad: ['#e6c375', '#a87a2c', '#f0d592', '#8f6420'], over: { pat: 'brushed', a: 'none', b: '#4a300a', c: '#fff4d0', alpha: 0.35, over: { pat: 'scroll', a: 'none', b: '#4a300a', s: 0.7 } } }, acc: { anim: 'clockwork', off: [64, 20], s: 0.85 }, line: 'rgba(24,14,4,0.75)', rubber: '#1a1512', lens: ['#ffe9b0', '#3a5a9a', '#c23a5a'] },
+  { id: 'opal', name: 'Black Opal', r: 4, furn: { anim: 'opal' }, metal: { anim: 'opal', off: [70, 48], s: 0.8 }, acc: { grad: ['#d7dce3', '#8c95a1', '#eef1f5', '#a1aab6'] }, line: 'rgba(4,6,14,0.75)', rubber: '#0e1016', lens: ['#9dfbff', '#3a2a9a', '#ff7ac0'] },
 ];
 const SKIN_BY_ID = {}; SKINS.forEach((s) => { SKIN_BY_ID[s.id] = s; });
 
@@ -163,7 +179,7 @@ const GUN_ART = {
 // pixel: details smaller than two or three tile pixels turn to mush, and
 // shapes wider than about sixty do not fit on a stock.
 // ---------------------------------------------------------------------------
-const _patCache = {};
+const _patCache = {}; let _patPx = 0;
 // res: pixels per texture pixel. The fine textures (11b_skintex.js) are drawn at three times the
 // usual detail so they stay sharp on a phone when the rifle is shown close; paintFill scales them back.
 function patTile(key, w, h, fn, seed, res) {
@@ -172,7 +188,9 @@ function patTile(key, w, h, fn, seed, res) {
   const c = document.createElement('canvas'); c.width = Math.round(w * res); c.height = Math.round(h * res);
   const x = c.getContext('2d'); if (res !== 1) x.scale(res, res);
   fn(x, w, h, makeRng(hashStr(seed === undefined ? key : seed)), res);
-  c._res = res; _patCache[key] = c; return c;
+  c._res = res; _patCache[key] = c; _patPx += c.width * c.height;
+  if (_patPx > 22e6) for (const k in _patCache) { if (k === key || _patPx < 18e6) break; _patPx -= _patCache[k].width * _patCache[k].height; delete _patCache[k]; } // oldest first (they are quick to draw again)
+  return c;
 }
 
 // ---- helpers for drawing tiles ----
@@ -204,15 +222,15 @@ const txMix3 = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t,
 function cellTile(x, w, h, R, nx, ny, jit, shade) {
   const pts = [], cw = w / nx, ch = h / ny;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) pts.push([(i + 0.5 + R.r(-jit, jit)) * cw, (j + 0.5 + R.r(-jit, jit)) * ch, R.f()]);
-  const img = x.createImageData(w, h), d = img.data;
-  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
-    const gi = Math.floor(px / cw), gj = Math.floor(py / ch); let d1 = 1e9, d2 = 1e9, id = 0;
+  const res = x.getTransform().a || 1, W = Math.round(w * res), H = Math.round(h * res), img = x.createImageData(W, H), d = img.data;
+  for (let qy = 0; qy < H; qy++) for (let qx = 0; qx < W; qx++) {
+    const px = (qx + 0.5) / res, py = (qy + 0.5) / res, gi = Math.floor(px / cw), gj = Math.floor(py / ch); let d1 = 1e18, d2 = 1e18, id = 0;
     for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) {
       const ii = (gi + a + nx * 2) % nx, jj = (gj + b + ny * 2) % ny, q = pts[jj * nx + ii];
-      const dx = px + 0.5 - (q[0] + (gi + a - ii) * cw), dy = py + 0.5 - (q[1] + (gj + b - jj) * ch), dd = Math.sqrt(dx * dx + dy * dy);
+      const dx = px - (q[0] + (gi + a - ii) * cw), dy = py - (q[1] + (gj + b - jj) * ch), dd = dx * dx + dy * dy;
       if (dd < d1) { d2 = d1; d1 = dd; id = jj * nx + ii; } else if (dd < d2) d2 = dd;
     }
-    const c = shade(d1, (d2 - d1) / 2, pts[id][2], id), o = (py * w + px) * 4;
+    d1 = Math.sqrt(d1); const c = shade(d1, (Math.sqrt(d2) - d1) / 2, pts[id][2], id), o = (qy * W + qx) * 4;
     d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = c[3] === undefined ? 255 : c[3];
   }
   x.putImageData(img, 0, 0);
@@ -236,7 +254,7 @@ const txDrop = (L, W, k) => { // outline of a paisley drop: round at the bottom,
 // Every kind of texture: [tile width, tile height, how to draw it, options].
 // The draw function gets (context, width, height, random numbers, the paint, res).
 // options.res draws the tile at that many pixels per texture pixel (the context is already scaled,
-// so vector drawing needs no change; code that writes pixels directly must use width * res).
+// so vector drawing needs no change; code that writes pixels directly must use width * res). Default 3.
 const PAT_KINDS = {
   // ---- the original set (kept exactly as it was) ----
   wood: [160, 48, (x, w, h, R, p) => { x.fillStyle = p.a; x.fillRect(0, 0, w, h); x.strokeStyle = p.b; for (let i = 0; i < 16; i++) { x.globalAlpha = R.r(0.25, 0.8); x.lineWidth = R.r(0.6, 2.2); const y = R.r(0, h); x.beginPath(); x.moveTo(-5, y); x.bezierCurveTo(w * 0.3, y + R.r(-5, 5), w * 0.6, y + R.r(-5, 5), w + 5, y); x.stroke(); } x.globalAlpha = 0.5; x.fillStyle = p.b; for (let i = 0; i < 3; i++) { x.beginPath(); x.ellipse(R.r(0, w), R.r(0, h), R.r(5, 12), R.r(1.5, 3), 0, 0, TAU); x.fill(); } }],
@@ -262,8 +280,8 @@ const PAT_KINDS = {
   // Brushed metal: fine lines along the grain. a is the base, b the dark lines, c the light ones.
   brushed: [128, 32, (x, w, h, R, p) => {
     txBg(x, w, h, p.a);
-    for (let y = 0; y < h; y++) { x.globalAlpha = R.r(0.05, 0.55); x.fillStyle = R.chance(0.5) ? p.b : (p.c || '#ffffff'); x.fillRect(0, y, w, 1); }
-    for (let i = 0; i < 44; i++) { const cx = R.r(0, w), y = R.i(0, h - 1), l = R.r(10, 60), al = R.r(0.15, 0.55), c = R.chance(0.5) ? p.b : (p.c || '#ffffff'); txRep(x, w, h, () => { x.globalAlpha = al; x.fillStyle = c; x.fillRect(cx, y, l, 1); }); }
+    for (let y = 0; y < h; y += 0.35) { x.globalAlpha = R.r(0.04, 0.42); x.fillStyle = R.chance(0.5) ? p.b : (p.c || '#ffffff'); x.fillRect(0, y, w, 0.36); }
+    for (let i = 0; i < 150; i++) { const cx = R.r(0, w), y = R.r(0, h), l = R.r(8, 60), al = R.r(0.1, 0.42), c = R.chance(0.5) ? p.b : (p.c || '#ffffff'); txRep(x, w, h, () => { x.globalAlpha = al; x.fillStyle = c; x.fillRect(cx, y, l, R.r(0.2, 0.5)); }); }
   }],
   // Parkerised: a flat grainy coat.
   parker: [64, 64, (x, w, h, R, p) => { txBg(x, w, h, p.a); for (let i = 0; i < 620; i++) { x.globalAlpha = R.r(0.2, 0.7); x.fillStyle = R.chance(0.55) ? p.b : (p.c || p.a); x.fillRect(R.i(0, w - 1), R.i(0, h - 1), R.chance(0.25) ? 2 : 1, 1); } }],
@@ -511,9 +529,9 @@ const PAT_KINDS = {
   }],
   // Liquid chrome: bands of sky and ground bent as if seen in a wobbling mirror. hi: 1 gives the bright streaks only.
   chromet: [128, 96, (x, w, h, R, p) => {
-    const img = x.createImageData(w, h), d = img.data, ramp = [[0, [16, 21, 27]], [0.18, [74, 85, 96]], [0.4, [201, 211, 220]], [0.5, [255, 255, 255]], [0.54, [226, 240, 255]], [0.6, [120, 162, 200]], [0.76, [42, 58, 76]], [0.9, [12, 16, 22]], [1, [16, 21, 27]]];
-    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
-      const u = px / w, v = py / h, o = (py * w + px) * 4;
+    const res = x.getTransform().a || 1, W = Math.round(w * res), H = Math.round(h * res), img = x.createImageData(W, H), d = img.data, ramp = [[0, [16, 21, 27]], [0.18, [74, 85, 96]], [0.4, [201, 211, 220]], [0.5, [255, 255, 255]], [0.54, [226, 240, 255]], [0.6, [120, 162, 200]], [0.76, [42, 58, 76]], [0.9, [12, 16, 22]], [1, [16, 21, 27]]];
+    for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+      const u = px / W, v = py / H, o = (py * W + px) * 4;
       const f = p.hi ? v * 2 + 0.3 * Math.sin(TAU * (u * 2 + 0.4 * Math.sin(TAU * v))) + 0.15 * Math.sin(TAU * (u - 2 * v)) : v * 3 + 0.33 * Math.sin(TAU * (u + 0.5 * Math.sin(TAU * v))) + 0.2 * Math.sin(TAU * (2 * u - v)) + 0.08 * Math.sin(TAU * (3 * u + 2 * v));
       const t = f - Math.floor(f);
       if (p.hi) { const e = (t - 0.5) / 0.07; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = 255 * Math.exp(-e * e); continue; }
@@ -555,7 +573,7 @@ function tileKey(p) {
 function paintTile(p) {
   const kind = p && PAT_KINDS[p.pat];
   if (!kind) return null;
-  return patTile(tileKey(p), kind[0], kind[1], (x, w, h, R, res) => kind[2](x, w, h, R, p, res), p.seed === undefined ? undefined : p.pat + ':' + p.seed, kind[3] && kind[3].res);
+  return patTile(tileKey(p), kind[0], kind[1], (x, w, h, R, res) => kind[2](x, w, h, R, p, res), p.seed === undefined ? undefined : p.pat + ':' + p.seed, (kind[3] && kind[3].res) || 3);
 }
 
 // ---- moving paints ----
@@ -578,9 +596,18 @@ const ANIM_PAINTS = {
   // Two nets of light on water crossing each other.
   caustic: (p) => ({ pat: 'caustic', a: p.deep ? '#0b5f9a' : '#11a5b5', b: p.deep ? '#b8f0ff' : '#eafff6', drift: [4, 2], over: { pat: 'caustic', a: 'none', b: '#ffffff', seed: 'c2', drift: [-5, 3], blend: 'lighter', alpha: 0.6 } }),
 };
+// Paints whose own picture changes from frame to frame (the recipes are in 11c_skins2.js).
+Object.assign(ANIM_PAINTS, {
+  living: (p) => ({ cyc: 'living', off: p.off, s: p.s }),
+  crucible: (p) => ({ cyc: 'crucible', off: p.off, s: p.s }),
+  ink: (p) => ({ cyc: 'ink', off: p.off, s: p.s }),
+  opal: (p) => ({ cyc: 'opal', off: p.off, s: p.s }),
+  clockwork: (p) => ({ cyc: 'clockwork', off: p.off, s: p.s }),
+  // The northern lights: a night sky with stars, and two curtains of light swaying past each other.
+  aurora: (p) => ({ pat: 'nightsky', over: { pat: 'curtain', a: 'none', cols: ['#1fe0a0', '#2ad0c8', '#5a8cff'], seed: 'c1', drift: [3.5, 0], blend: 'lighter', pulse: [0.75, 1, 0.11], over: { pat: 'curtain', a: 'none', cols: ['#7a5cff', '#d05cff', '#1fe0a0'], seed: 'c2', drift: [-5, 0], blend: 'lighter', pulse: [0.35, 0.85, 0.16] } } }),
+});
 // Moving paints that are a blend of colours rather than a tile.
 const ANIM_GRADS = {
-  aurora: (ctx, p, b, t) => { const g = ctx.createLinearGradient(b.x0, -14, b.x1, 14); t *= 0.12; const cols = ['#0b2a3a', '#19d3a2', '#4a7dff', '#b05cff', '#19d3a2', '#0b2a3a']; cols.forEach((c, i) => g.addColorStop(((i / (cols.length - 1)) * 0.6 + t) % 1, c)); return g; },
   // A slow rainbow sweeping down the rifle on a slant, like foil tilted in the light.
   holo: (ctx, p, b, t) => { const span = b.x1 - b.x0, g = ctx.createLinearGradient(b.x0, -span * 0.35, b.x1, span * 0.35), n = 30, cyc = p.cycles || 3.4, sat = p.sat || 90, lit = p.lit || 68; for (let i = 0; i <= n; i++) { const u = i / n, hue = (((u * cyc - t * (p.speed || 0.2)) % 1) + 1) % 1; g.addColorStop(u, 'hsl(' + Math.round(hue * 360) + ',' + sat + '%,' + Math.round(lit + 9 * Math.sin(u * cyc * TAU * 2.5 + t)) + '%)'); } return g; },
 };
@@ -613,7 +640,7 @@ function paintFill(ctx, p, bounds, time) {
   if (p.col) return p.col;
   if (p.grad) { const g = ctx.createLinearGradient(bounds.x0, 0, bounds.x1, 0); p.grad.forEach((c, i) => g.addColorStop(i / (p.grad.length - 1), c)); return g; }
   if (p.anim && ANIM_GRADS[p.anim]) return ANIM_GRADS[p.anim](ctx, p, bounds, time || 0);
-  const tile = paintTile(p);
+  const tile = p.cyc ? cycTile(p, time || 0) : paintTile(p);
   if (!tile) return p.a || '#444';
   const pt = ctx.createPattern(tile, 'repeat');
   if (pt.setTransform) {
@@ -710,7 +737,9 @@ function gunShapesRaw(gunId, cfg) {
     // Stormglass: twin rails with coils between, capacitor under, angular stock
     Rc('metal', 20, -7, bLen, 2, 0.4); Rc('metal', 20, -2.2, bLen, 2, 0.4);
     K(2.3, (c) => { gdGroove(c, [24, -5.5, 19 + bLen, -5.5], 0.16, 0.6); gdGroove(c, [24, -0.75, 19 + bLen, -0.75], 0.16, 0.6); for (let x = 27.5; x < 17 + bLen; x += 9) { gdScrew(c, x + 6.5, -6.2, 0.36, 'torx'); gdScrew(c, x + 6.5, -1.4, 0.36, 'torx'); } });
-    P('furn', S3([1.5, -6.5, 0, -8, -6.5, 3, -34, -4.7, 1.5, -37, -3.7, 0.3, -37, 8, 0.4, -32, 8.5, 1.5, -22, 1.5, 3, -8, 2, 2.4, -6.2, 9.5, 1.2, -1, 9.5, 1.4, 1.6, 2.2, 2.2, 22, 2.5, 0.8, 22, -0.2, 0.3, 20.4, -0.9, 0.3, 20.4, -4.4, 0.3, 22, -5.2, 0.3, 22, -6.5, 0.4]));
+    P('furn', S3([1.5, -6.5, 0, -8, -6.5, 3, -34, -4.7, 1.5, -37, -3.7, 0.3, -37, 8, 0.4, -32, 8.5, 1.5, -22, 1.5, 3, -8, 2, 2.4, -6.2, 9.5, 1.2, -1, 9.5, 1.4, 1.6, 2.2, 2.2, 22, 2.5, 0.8, 22, -0.2, 0.3, 20.4, -0.9, 0.3, 20.4, -4.4, 0.3, 22, -5.2, 0.3, 22, -6.5, 0.4]), stock === 'st_skel' ? { hole: roundPts([-33.4, -1.6, -13.4, -2.6, -22.6, -0.4, -33.4, 6.0], 1.4, 4) } : null);
+    if (stock === 'st_cheek' || stock === 'st_chassis') { P('acc', S3([-28.6, -4.9, 0.3, -27.6, -7.8, 1.2, -13, -8.6, 1.2, -11.6, -6.0, 0.3])); K(4, (c) => { gdScrew(c, -24.6, -6.2, 0.42, 'torx'); gdScrew(c, -15.4, -6.9, 0.42, 'torx'); }); }
+    if (stock === 'st_chassis' && support !== 'sp_bag') { Rc('metal', -35.4, 7.6, 1.5, 5.2, 0.4, { mono: 1 }); Rc('rubber', -36.1, 12.2, 2.8, 0.9, 0.3); }
     const dense = barrelPart === 'cl_dense', step = dense ? 6.2 : 9, cw = dense ? 4.1 : 5;
     for (let x = 26; x < 20 + bLen - 6; x += step) {
       Rc('coil', x, -5, cw, 2.8, 0.5, { glow: true });
@@ -727,12 +756,12 @@ function gunShapesRaw(gunId, cfg) {
     K(4, (c) => { gdSlot(c, 0.9, 2.7, 4.9, 2.4, 0.7); c.fillStyle = '#59626c'; gdPath(c, gdSoft([3.0, 2.6, 0, 4.1, 2.6, 0, 3.9, 4.0, 1, 3.2, 4.9, 0.2, 2.6, 4.8, 0.2, 3.2, 3.8, 1]), true); c.fill(); });
     // lab-built panels: seams, a service hatch, vents, status lamps, a bus cable, a warning triangle
     K(2.3, (c) => {
-      gdGroove(c, [19.2, -3.3, 9.2, -3.3, 7.4, -1.4, -10, -1.4, -13.5, -3.2, -34, -2.4], 0.2, 0.42); gdGroove(c, [-9.5, -6.2, -9.5, -1.6], 0.16, 0.36); gdGroove(c, [-22.5, 1.4, -24.5, -2.7], 0.16, 0.36);
+      const cut = stock === 'st_skel'; gdGroove(c, cut ? [19.2, -3.3, 9.2, -3.3, 7.4, -1.4, -9.4, -1.4] : [19.2, -3.3, 9.2, -3.3, 7.4, -1.4, -10, -1.4, -13.5, -3.2, -34, -2.4], 0.2, 0.42); gdGroove(c, [-9.5, -6.2, -9.5, -1.6], 0.16, 0.36); if (!cut) gdGroove(c, [-22.5, 1.4, -24.5, -2.7], 0.16, 0.36);
       gdRR(c, -6.8, -5.4, 10.6, 3.1, 0.5); c.fillStyle = gdK(0.07); c.fill(); c.strokeStyle = gdK(0.4); c.lineWidth = 0.16; c.stroke(); [[-6.1, -4.8], [3.1, -4.8], [-6.1, -2.9], [3.1, -2.9]].forEach((q) => gdScrew(c, q[0], q[1], 0.3, 'torx'));
-      for (let i = 0; i < 5; i++) gdSlot(c, -20.4 + i * 1.7, -1.3, 0.95, 2.0, 0.4);
+      if (!cut) for (let i = 0; i < 5; i++) gdSlot(c, -20.4 + i * 1.7, -1.3, 0.95, 2.0, 0.4);
       gdStipple(c, gdSoft([-6.7, 3.2, 0.8, -1.5, 3.2, 0.8, -1.7, 8.7, 0.8, -5.6, 8.7, 0.8]), 0.55, 3);
-      c.fillStyle = '#f2b632'; c.beginPath(); c.moveTo(-30.6, 4.6); c.lineTo(-27.4, 4.6); c.lineTo(-29, 1.8); c.closePath(); c.fill(); c.strokeStyle = '#17181a'; c.lineWidth = 0.22; c.lineJoin = 'round'; c.stroke(); c.fillStyle = '#17181a'; c.beginPath(); c.moveTo(-28.8, 2.6); c.lineTo(-29.4, 3.7); c.lineTo(-29.0, 3.7); c.lineTo(-29.2, 4.4); c.lineTo(-28.5, 3.4); c.lineTo(-28.9, 3.4); c.closePath(); c.fill();
-      gdText(c, -5.2, -3.35, 1.15, 'AUREL X1'); gdText(c, -26.5, -3.1, 0.9, 'PROTOTYPE 003'); gdText(c, 10, -4.0, 0.8, 'COIL BUS 1200 V');
+      if (!cut) { c.fillStyle = '#f2b632'; c.beginPath(); c.moveTo(-30.6, 4.6); c.lineTo(-27.4, 4.6); c.lineTo(-29, 1.8); c.closePath(); c.fill(); c.strokeStyle = '#17181a'; c.lineWidth = 0.22; c.lineJoin = 'round'; c.stroke(); c.fillStyle = '#17181a'; c.beginPath(); c.moveTo(-28.8, 2.6); c.lineTo(-29.4, 3.7); c.lineTo(-29.0, 3.7); c.lineTo(-29.2, 4.4); c.lineTo(-28.5, 3.4); c.lineTo(-28.9, 3.4); c.closePath(); c.fill(); gdText(c, -26, -3.35, 0.85, 'PROTOTYPE 003'); }
+      gdText(c, -5.2, -3.35, 1.15, 'AUREL X1'); gdText(c, 10, -4.0, 0.8, 'COIL BUS 1200 V');
       ['#6fe3ff', '#6fe3ff', '#6fe3ff', '#2c4a58'].forEach((q, i) => { gdSlot(c, 10.2 + i * 1.5, -1.9, 1.0, 0.6, 0.3, q); });
     });
     rx1 = 20; hgEnd = 44; foreBot = -0.2; cuff = { x: -31, y: 0.4, len: 6.2 };
@@ -765,7 +794,7 @@ function gunShapesRaw(gunId, cfg) {
       const lace = []; for (let x = -27.2, k = 0; x < -15; x += 1.5, k++) lace.push(x, k % 2 ? -3.15 : -5.05);
       Ln('#e6d3a4', lace, 0.26); Ln('rgba(0,0,0,0.35)', [-27.9, -4.1, -14.6, -4.0], 0.2);
     }
-    if (pg) { Rc('metal', -30 * s, 9.6 * s, 1.3, 4.5, 0.4, { mono: 1 }); Rc('metal', 19.9, 2.0, fore - 23, 1.1, 0.3); K(4, (c) => { for (let x = 22; x < fore - 4; x += 3.2) gdSlot(c, x, 2.35, 1.9, 0.5, 0.25); }); P('acc', S3([-28, -2.7, 0.4, -27, -5.2, 1, -13, -5.6, 1, -12, -3.0, 0.4])); K(4, (c) => { [-24, -15.6].forEach((x) => gdScrew(c, x, -3.9, 0.42, 'hex')); }); }
+    if (pg) { if (support !== 'sp_bag') Rc('metal', -30 * s, 9.6 * s, 1.3, 4.5, 0.4, { mono: 1 }); Rc('metal', 19.9, 2.0, fore - 25, 1.1, 0.3); K(4, (c) => { for (let x = 22; x < fore - 4; x += 3.2) gdSlot(c, x, 2.35, 1.9, 0.5, 0.25); }); P('acc', S3([-28, -2.7, 0.4, -27, -5.2, 1, -13, -5.6, 1, -12, -3.0, 0.4])); K(4, (c) => { [-24, -15.6].forEach((x) => gdScrew(c, x, -3.9, 0.42, 'hex')); }); }
     Rc('rubber', -37.8 * s, padTop - 0.1, 1.7, 12.1 * s + (-2.1 - padTop), 0.6);
     K(4, (c) => { const x = -37.8 * s, h = 12.1 * s + (-2.1 - padTop); c.fillStyle = gunId === 'fenwick' ? '#e8dfc8' : gdW(0.12); c.fillRect(x + 1.42, padTop, 0.26, h - 0.3); if (gunId === 'kessler') { gdScrew(c, x + 0.75, padTop + 1.6, 0.36, 'slot', 0); gdScrew(c, x + 0.75, padTop + h - 2, 0.36, 'slot', 0); } else for (let y = padTop + 1.4; y < padTop + h - 1.6; y += 1.25) { c.fillStyle = gdW(0.1); c.fillRect(x + 0.1, y, 1.0, 0.3); } });
     stockBack = -37.8 * s;
@@ -911,7 +940,7 @@ function gunShapesRaw(gunId, cfg) {
       else { for (let i = 0; i < 4; i++) gdSlot(c, -22.4 * s + i * 2.8, -4.4 * s, 1.8, 1.6 * s, 0.4); gdScrew(c, -25.6 * s, 4.4 * s, 0.42, 'hex'); }
     });
     if (stock === 'st_cheek') { Rc('acc', -22 * s, -7.6 * s, 11, 2.4 * s, 0.7); K(4, (c) => { [-20.6 * s, -13.6 * s].forEach((x) => gdScrew(c, x, -6.2 * s, 0.4, 'hex')); }); }
-    if (stock === 'st_chassis') { Rc('metal', -26 * s, 5.6 * s, 1.4, 5.0, 0.4, { mono: 1 }); Rc('acc', -22 * s, -7.2 * s, 11, 1.9 * s, 0.6); K(4, (c) => { [-20.6 * s, -13.6 * s].forEach((x) => gdScrew(c, x, -6.2 * s, 0.4, 'hex')); }); }
+    if (stock === 'st_chassis') { if (support !== 'sp_bag') Rc('metal', -26 * s, 5.6 * s, 1.4, 5.0, 0.4, { mono: 1 }); Rc('acc', -22 * s, -7.2 * s, 11, 1.9 * s, 0.6); K(4, (c) => { [-20.6 * s, -13.6 * s].forEach((x) => gdScrew(c, x, -6.2 * s, 0.4, 'hex')); }); }
     Rc('rubber', -28.4 * s, -5.7 * s, 1.7, 11.8 * s, 0.6); K(4, (c) => { for (let y = -4.8 * s; y < 5.2 * s; y += 1.25) { c.fillStyle = gdW(0.1); c.fillRect(-28.3 * s, y, 1.0, 0.3); } });
     stockBack = -28.4 * s;
     guard(2.6 * s, 0.98 * s); blade(6.75, 2.4 * s, 2.3 * s);
@@ -970,7 +999,7 @@ function gunShapesRaw(gunId, cfg) {
       // thumbhole wooden stock with a cut-out
       P('furn', S3([0.6, -2.2, 0, -9, -1.4, 6, -34, -3.4, 0, -36.4, -3.2, 0.2, -36.6, 8.2, 0.3, -33, 8.6, 1.4, -13, 3.8, 2.6, -8.5, 9.6, 1.3, -3.6, 9.0, 1.2, -1.2, 1.6, 1.6, 0.6, 1.2, 0]), { hole: roundPts(sk ? [-29, -0.6, -14, -0.2, -15, 2.8, -30, 5.4] : [-27, 0.2, -15, 0.4, -16, 2.6, -28, 4.6], 1, 4) });
       if (stock === 'st_cheek' || stock === 'st_chassis') { P('acc', S3([-30.2, -2.9, 0.3, -29, -6.0, 1.1, -15, -5.6, 1.1, -13.8, -2.0, 0.3])); K(4, (c) => { gdScrew(c, -26.4, -4.2, 0.42, 'slot'); gdScrew(c, -17.6, -3.9, 0.42, 'slot'); }); }
-      if (stock === 'st_chassis') Rc('metal', -31, 8.3, 1.3, 4.4, 0.4, { mono: 1 });
+      if (stock === 'st_chassis' && support !== 'sp_bag') Rc('metal', -31, 8.3, 1.3, 4.4, 0.4, { mono: 1 });
       Rc('rubber', -37.8, -3.3, 1.7, 11.9, 0.6);
       stockBack = -37.8;
       cuff = { x: -35.2, y: 1.2, len: 5.4 };
@@ -1146,7 +1175,7 @@ function gunShapesRaw(gunId, cfg) {
   };
   for (const q of sh) {
     if (q.mono) { const top = under(q.x + q.w / 2); if (isFinite(top) && top < q.y + q.h - 1) { const bot = q.y + q.h; q.y = top - 0.4; q.h = bot - q.y; } }
-    else if (q.rest === 'bag') { for (let i = 0; i < q.pts.length; i += 2) if (q.pts[i + 1] < 12) { const top = under(q.pts[i]); if (isFinite(top) && top < 13.5) q.pts[i + 1] = top + 0.1; } }
+    else if (q.rest === 'bag') { for (let i = 0; i < q.pts.length; i += 2) if (q.pts[i + 1] < 12) { const top = under(q.pts[i]); if (isFinite(top) && top < 13.5) q.pts[i + 1] = top + 0.1; } if (q.pts[3] < q.pts[1] - 2.6) q.pts[3] = q.pts[1] - 2.6; }
     else if (q.rest === 'ears') { const top = under(q.mid); if (isFinite(top) && top < 14) { const dy = top + 0.1 - 11.6; for (let i = 1; i < q.pts.length; i += 2) if (q.pts[i] < 13) q.pts[i] += dy; } }
   }
   return { sh, x0: stockBack - 1, x1: tip + 1, art: A };
@@ -1281,7 +1310,7 @@ function drawGun(ctx, gunId, cfg, cx, cy, w, h, o) {
   const X0 = G.x0 - 6, Y0 = -22, LW = span + 12, LH = bot + 5 - Y0;
   // glow: a soft halo behind the rifle, built once from many faint outlines (no blur needed), breathing slowly
   if (skin.glow) {
-    const q = Math.min(px, 5), mk = (g) => { g.scale(q, q); g.translate(-X0, -Y0); g.lineJoin = 'round'; g.strokeStyle = skin.glow; gunRuns(G); for (let i = 0; i < 12; i++) { g.globalAlpha = 0.035; g.lineWidth = 0.8 + i * 0.72; g.stroke(G.all); } }; mk.now = 1;
+    const q = Math.min(px, 5), mk = (g) => { g.scale(q, q); g.translate(-X0, -Y0); g.lineJoin = 'round'; g.strokeStyle = skin.glow; gunRuns(G); for (let i = 0; i < 12; i++) { g.globalAlpha = 0.04; g.lineWidth = 0.6 + i * 0.44; g.stroke(G.all); } }; mk.now = 1;
     ctx.globalAlpha = 0.72 + 0.28 * Math.sin(time * 1.6); ctx.drawImage(gunLayer(G.key + '|glow' + skin.glow + q.toFixed(2), LW * q, LH * q, mk).cv, X0, Y0, LW, LH); ctx.globalAlpha = 1;
   }
   let L = null;
