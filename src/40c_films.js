@@ -65,16 +65,16 @@ const FILMS = {
   prologue: () => [
     { key: 'past', look: 'cnPast', set: () => SCN.ridge({ z: 900, eye: [0, 126, 0], seed: 6 }), wind: { v: 5, gust: 2 },
       dress(H) { H.hill = K.hills(H.S, 60, { seed: 4, h: 1.2, base: 119, col: '#dfe6ee', rough: 30 }); CN.prone(H, H.hill, 0, H.hill.heightAt(0) - 0.05, { spotter: true }); },
-      cam: (H) => ({ z: H.hill, a: [2.2, H.hill.heightAt(0) + 0.6, 5.2, 30], b: [0.6, H.hill.heightAt(0) + 0.7, 4.0, 22], up: 1.2 }) },
+      cam: (H) => ({ z: H.hill, a: [2.2, H.hill.heightAt(0) + 0.6, 5.2, 30], b: [0.4, H.hill.heightAt(0) + 0.55, 3.9, 22], up: 1.2, off: 0.22 }) },
     { look: 'cnPast', key: 'past2', set: () => SCN.ridge({ z: 900, eye: [0, 126, 0], seed: 6 }), wind: { v: 5, gust: 2 },
       cast: (H) => [CN.who(H.yard(3), 'man', { coat: '#6a5a48', long: true, hair: 'short', hairCol: '#3a2a20', glasses: true }, -1, [['wait', 999, 'hands', -1]])],
-      cam: (H) => ({ z: H.PM, a: [3, 1.1, 5.6, 300], b: [3, 1.15, 4.4, 300], up: 8 }),
+      cam: (H) => ({ z: H.PM, a: [3, 1.1, 5.6, 300], b: [3, 1.15, 4.4, 300], up: 8, off: 0 }),
       over(c, W, Hh, t, sim, V) {
         const T = 4.5, k = clamp((t - T) / 0.5, 0, 1); CN.scope(c, W, Hh, clamp(t / 0.7, 0, 1), k * W * 0.05 * (1 - 0.4 * k) + Math.sin(t * 0.9) * 3, Math.sin(t * 1.3) * 2);
         if (t > T && !sim._shot) { sim._shot = 1; V.flash = 0.35; CN.puff(V, 4.6, 0.1, sim.A.PM.z, 10, '#ffffff', 0.7); }
       } },
     { look: 'c6m2', key: 'past3', set: () => SCN.ridge({ z: 900, eye: [0, 126, 0], time: 'dusk', weather: 'clear', lamps: true, seed: 9 }),
-      cam: (H) => ({ z: H.PM, a: [-6, 9, 46, 240], b: [2, 12, 38, 220], up: 16 }), min: 4.5,
+      cam: (H) => ({ z: H.PM, a: [-6, 9, 46, 240], b: [2, 12, 38, 220], up: 16 }), min: 5,
       over(c, W, Hh, t, sim, V) { [0.5, 0.9, 1.15, 1.7, 2.1, 2.9, 3.3].forEach((q, i) => { if (t > q && !(sim['f' + i])) { sim['f' + i] = 1; V.flash = 0.3; const x = [-22, 9, -4, 20, -12, 4, 26][i]; V.add({ k: 'fire', t: 0, x, y: 2 + (i % 3) * 5, z: sim.A.PRr.z, r: 1.5, grow: 7, life: 0.5 }); CN.puff(V, x, 2, sim.A.PRr.z, 5, '#4a4c52', 5); } }); } },
     { look: 'cnPast', key: 'past4', set: () => SCN.ridge({ z: 900, eye: [0, 126, 0], seed: 6 }), wind: { v: 6, gust: 2 },
       cast: (H) => [CN.who(H.front(-7), 'k', CN.with('kestrel', { hat: null, hair: 'short', hairCol: '#3a2f26', bag: 'duffel', bagCol: '#4f5b46' }), 1, [['walk', 40, 0.8]])],
@@ -86,25 +86,29 @@ const FILMS = {
 
   // ---- chapter 1 ----
   in1: () => [
-    { set: 'c1m1', key: 'a',
+    { look: 'c1m1', key: 'a', set: () => SCN.street({ z: 155, time: 'dusk', seed: 3, cars: [['sedan', -30, 1, '#7a2e2e'], ['sedan', 36, 1, '#2f4a6b']] }),
       cast: (H) => [
         CN.who(H.street(21.4), 'shop', { vest: '#e9e4d6', hair: 'white', build: 'big' }, -1, [['wait', 2.2, 'stand', -1], ['wait', 1.6, 'handover', -1], ['wait', 999, 'stand', -1]]),
         CN.who(H.street(16.2), 'col', CN.with('heavy', { bag: 'duffel', bagCol: '#4a5b3a' }), 1, [['walk', 20.3, 1], ['wait', 1.4, 'handover', 1], ['wait', 1.0, 'stand', 1], ['walk', 4]]),
         CN.who(H.street(14.6), 'col2', { hat: 'fedora', hatCol: '#2a2d33', coat: '#22262d', long: true }, 1, [['walk', 18.4, 1], ['wait', 2.6, 'smoke', 1], ['walk', 2]])],
       cam: (H) => ({ z: H.PS, a: [16.5, 2.6, 11, 46], b: [18.4, 1.0, 6.4, 34], up: 1.6 }) },
-    { set: 'c1m1', key: 'a', cam: (H) => ({ z: H.PS, a: [14, 1.2, 7, 34], b: [4, 7, 22, 60], up: 2 }) },
+    { key: 'a', cam: (H) => ({ z: H.PS, a: [14, 1.2, 7, 34], b: [4, 7, 22, 60], up: 2 }) },
   ],
   out1: () => [
     { set: 'c1m7', key: 'a',
       cast: (H) => [
-        CN.who(H.street(1.6), 'varga', CN.with('varga', { bag: 'umbrella', bagCol: '#1d2026' }), -1, [['walk', -1.2, 0.8], ['wait', 1.2, 'stand', -1], ['wait', 999, 'look', -1]]),
-        CN.who(H.street(-5.4), 'cop', { hat: 'peaked', hatCol: '#27365a', coat: '#27365a' }, 1, [['wait', 999, 'kneel', 1]]),
-        CN.who(H.street(5.4), 'cop2', { hat: 'peaked', hatCol: '#27365a', coat: '#27365a', build: 'big' }, 1, [['wait', 999, 'arms', 1]])],
-      dress(H) { CN.draw(H.PS, -4.6, -2.0, 1, (ctx) => { // a sheet over somebody
+        CN.who(H.street(8.2), 'varga', CN.with('varga', { bag: 'umbrella', bagCol: '#1d2026' }), -1, [['walk', 5.0, 0.8], ['wait', 1.2, 'stand', -1], ['wait', 999, 'look', -1]]),
+        CN.who(H.street(0.7), 'cop', { hat: 'peaked', hatCol: '#27365a', coat: '#27365a' }, 1, [['wait', 999, 'kneel', 1]]),
+        CN.who(H.street(8.6), 'cop2', { hat: 'peaked', hatCol: '#27365a', coat: '#27365a', build: 'big' }, -1, [['wait', 999, 'arms', -1]])],
+      dress(H) { CN.draw(H.PS, 1, 4.2, 1, (ctx) => { // a sheet over somebody
+        ctx.save(); ctx.translate(5.9, 0);
         ctx.fillStyle = H.S.tone('#cfd6de', H.PS); ctx.beginPath(); ctx.moveTo(-4.4, 0); ctx.quadraticCurveTo(-4.3, 0.34, -4.0, 0.3); ctx.quadraticCurveTo(-3.6, 0.2, -3.2, 0.36); ctx.quadraticCurveTo(-2.7, 0.3, -2.45, 0.26); ctx.quadraticCurveTo(-2.3, 0.3, -2.25, 0); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = 'rgba(60,72,90,0.6)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(-3.9, 0.26); ctx.lineTo(-3.8, 0.02); ctx.moveTo(-3.2, 0.3); ctx.lineTo(-3.0, 0.02); ctx.stroke(); }); },
-      cam: (H) => ({ z: H.PS, a: [-1, 0.9, 6.0, 34], b: [-0.8, 1.25, 4.8, 30], up: 1.4 }) },
-    { set: 'c1m7', key: 'a', cam: (H) => ({ z: H.PS, a: [-0.8, 3, 9, 40], b: [-1, 15, 26, 70], up: 1 }) },
+        ctx.strokeStyle = 'rgba(60,72,90,0.6)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(-3.9, 0.26); ctx.lineTo(-3.8, 0.02); ctx.moveTo(-3.2, 0.3); ctx.lineTo(-3.0, 0.02); ctx.stroke(); ctx.restore(); });
+        // a police car at the kerb, its lamp going round
+        K.parked(H.S, H.PB, 'sedan', 11.2, -1, '#e4e8ee', { y: 0, layer: 2 });
+        CN.draw(H.PB, -30, 40, 2, (ctx) => { const u = Math.sin(performance.now() / 1000 * 7), a = 0.25 + 0.75 * Math.max(0, u); R4(ctx, 11.1, 1.44, 0.36, 0.17, '#2f6bff'); ctx.globalCompositeOperation = 'lighter'; kxGlow(ctx, '#3f7dff', 11.3, 1.55, 6.5, 0.5 * a); kxGlow(ctx, '#bcd2ff', 11.3, 1.55, 0.5, 0.9 * a); ctx.globalCompositeOperation = 'source-over'; }); },
+      cam: (H) => ({ z: H.PS, a: [4.6, 1.3, 7, 38], b: [4.0, 0.9, 5.2, 32], up: 1.4 }) },
+    { set: 'c1m7', key: 'a', cam: (H) => ({ z: H.PS, a: [4.4, 2.4, 9, 40], b: [2, 15, 26, 70], up: 1 }) },
   ],
 
   // ---- chapter 2 ----
@@ -119,12 +123,12 @@ const FILMS = {
     { set: 'c2m4', key: 'b', cam: (H) => ({ z: H.PQ, a: [4, 5, 26, 110], b: [18, 4, 30, 120], up: 4 }) },
   ],
   out2: () => [
-    { look: 'c2m7', key: 'a', wind: { v: 6, gust: 3 }, set: () => SCN.docks({ z: 245, time: 'night', weather: 'storm', seed: 15, lamps: [-13, 11], lampReach: 7, stacks: [[-25.6, 2], [-19.3, 1], [-2.6, 2], [3.7, 3], [12.5, 1]], crane: { x: -9.5, reach: -8 } }),
+    { look: 'c2m7', key: 'a', wind: { v: 6, gust: 3 }, set: () => SCN.docks({ z: 245, time: 'night', weather: 'storm', seed: 15, lamps: [-13, 7.4, 17], lampReach: 8, stacks: [[-25.6, 2], [-19.3, 1], [-2.6, 2], [3.7, 3], [12.5, 1]], crane: { x: -9.5, reach: -8 } }),
       dress(H) { const P = H.PQ, S = H.S; CN.draw(P, 8.6, 12.4, 0, (ctx, env) => { // the crate
-        const wd = S.tone('#a57c4c', P), dk = S.tone('#5f452a', P), lt = S.tone('#c79a64', P); R4(ctx, 9.0, 0, 3.0, 1.75, wd); ctx.fillStyle = dk; for (let i = 1; i < 5; i++) ctx.fillRect(9.0, i * 0.35, 3.0, 0.02);
+        const wd = S.tone('#c99a5e', P, true), dk = S.tone('#5f452a', P), lt = S.tone('#e0b478', P, true); R4(ctx, 9.0, 0, 3.0, 1.75, wd); ctx.fillStyle = dk; for (let i = 1; i < 5; i++) ctx.fillRect(9.0, i * 0.35, 3.0, 0.02);
         ctx.fillStyle = lt; ctx.fillRect(9.0, 0, 0.2, 1.75); ctx.fillRect(11.8, 0, 0.2, 1.75); ctx.fillRect(9.0, 1.58, 3.0, 0.17); ctx.fillRect(9.0, 0, 3.0, 0.17);
         env.text(ctx, 'AUREL', 10.5, 0.62, 0.72, S.tone('#1a1410', P), 'center'); }); },
-      cast: (H) => [CN.who(H.quay(13.6), 'a', CN.with('suit', { bag: 'umbrella', bagCol: '#15171b' }), -1, [['wait', 999, 'stand', -1]]), CN.who(H.quay(6.4), 'd', { hat: 'hood', hatCol: '#d8c23a', coat: '#d8c23a', long: true }, 1, [['walk', 8.2, 0.8], ['wait', 999, 'work', 1]])],
+      cast: (H) => [CN.who(H.quay(13.6), 'a', CN.with('suit', { bag: 'umbrella', bagCol: '#15171b' }), -1, [['wait', 999, 'stand', -1]]), CN.who(H.quay(5.0), 'd', { hat: 'hood', hatCol: '#d8c23a', coat: '#d8c23a', long: true }, 1, [['walk', 8.2, 0.8], ['wait', 999, 'work', 1]])],
       cam: (H) => ({ z: H.PQ, a: [10.4, 2.2, 9, 44], b: [10.5, 0.95, 4.6, 32], up: 1.4 }) },
     { set: 'c3m6', key: 'b', cam: (H) => ({ z: H.PD, a: [-6, 10, 40, 180], b: [4, 16, 50, 210], up: 6 }),
       vehicles: (H) => [{ id: 'car', kind: 'limo', plane: H.PR, x: -34, y: H.roadY, dir: 1, col: '#15171b', routine: [['drive', 60, 9]] }] },
@@ -148,22 +152,25 @@ const FILMS = {
 
   // ---- chapter 4 ----
   in4: () => [
-    { set: 'c4m1', key: 'a', cast: (H) => { const A = H.A, x = A.winX(2); return [CN.who(H.office('A', 7, x), 'acc', { coat: '#39404a', hair: 'short', hairCol: '#6b4a2b', glasses: true }, -1, [['wait', 999, 'type', -1]]), CN.who(H.office('A', 7, x + 9), 'man', CN.with('suit'), -1, [['wait', 1.5], ['walk', x + 3, 0.7], ['wait', 999, 'arms', -1]])]; },
-      cam: (H) => ({ z: H.PA, a: [H.A.winX(2) + 6, H.A.floorY(7) + 5, 18, 90], b: [H.A.winX(2) + 2.4, H.A.floorY(7) + 1.4, 7, 60], up: 1 }) },
-    { set: 'c4m1', key: 'a', cam: (H) => ({ z: H.PA, a: [H.A.winX(2) + 2, H.A.floorY(7) + 2, 12, 70], b: [H.A.winX(2) + 8, H.A.floorY(7) - 6, 44, 160], up: 4 }) },
+    { set: 'c4m1', key: 'a', cast: (H) => { const A = H.A, x = A.winX(4); return [CN.who(H.office('A', 7, x), 'acc', { coat: '#39404a', hair: 'short', hairCol: '#6b4a2b', glasses: true }, -1, [['wait', 999, 'type', -1]]), CN.who(H.office('A', 7, x - 9), 'man', CN.with('suit'), 1, [['wait', 0.6], ['walk', x - 2.6, 0.75], ['wait', 999, 'arms', 1]])]; },
+      cam: (H) => ({ z: H.PA, a: [H.A.winX(4) - 5, H.A.floorY(7) + 4, 16, 90], b: [H.A.winX(4) - 1.2, H.A.floorY(7) + 0.9, 6, 60], up: 1 }) },
+    { set: 'c4m1', key: 'a', cam: (H) => ({ z: H.PA, a: [H.A.winX(4) - 1, H.A.floorY(7) + 1.4, 9, 64], b: [H.A.winX(4) + 2, H.A.floorY(7) - 6, 44, 160], up: 4 }) },
   ],
   out4: () => [
     { set: 'c4m7', key: 'a', wind: { v: 3, gust: 2 },
-      cast: (H) => [CN.who(H.near(-34), 'pip', CN.with('pip', { bag: 'guitar', bagCol: '#20242c' }), 1, [['walk', -27.6, 1.05], ['look', { bag: null }], ['wait', 999, 'stand', -1]]), CN.who(H.near(-20), 'k', CN.with('kestrel'), -1, [['walk', -25.4, 0.9], ['wait', 999, 'stand', -1]])],
-      cam: (H) => ({ z: H.PF, a: [-30, 1.6, 8.4, 44], b: [-27.6, 1.0, 5.6, 34], up: 1.4 }) },
-    { set: 'c4m7', key: 'a', cam: (H) => ({ z: H.PF, a: [-27, 1.4, 6.4, 36], b: [-24, 5, 20, 60], up: 1.4 }) },
+      vehicles: (H) => [{ id: 'van', kind: 'van', plane: H.PF, x: -19.6, y: 0, dir: 1, col: '#c98a2b' }],
+      cast: (H) => [CN.who(H.near(-28), 'pip', CN.with('pip', { bag: 'guitar', bagCol: '#20242c' }), 1, [['walk', -22.9, 1.2], ['look', { bag: null }], ['wait', 1.2, 'handover', 1], ['wait', 999, 'stand', -1]]),
+        CN.who(H.near(-31.4), 'k', CN.with('kestrel', { gun: 'rifle' }), 1, [['wait', 0.6, 'guard', -1], ['walk', -25.2, 1], ['wait', 999, 'guard', -1]])],
+      min: 6.2, cam: (H) => ({ z: H.PF, a: [-26, 1.6, 8.4, 44], b: [-23.4, 1.1, 6.2, 36], up: 1.4 }) },
+    { key: 'a', go(sim) { ['pip', 'k'].forEach((id) => { sim.byId[id].gone = true; }); sim.byId.van.routine = [['wait', 0.5], ['drive', 60, 7]]; sim.byId.van.pc = 0; },
+      cam: (H) => ({ z: H.PF, a: [-19, 1.6, 8, 40], b: [-8, 3.4, 16, 56], up: 1.6 }) },
   ],
 
   // ---- chapter 5 ----
   in5: () => [
     { set: 'c5m1', key: 'a',
       cast: (H) => [CN.who(H.strip(-1), 'k', CN.with('kestrel', { bag: 'guitar', bagCol: '#20242c' }), 1, [['walk', 6, 0.7], ['wait', 999, 'stand', 1]])],
-      cam: (H) => ({ z: H.PM, a: [3, 3, 14, 60], b: [5, 1.3, 7.4, 44], up: 1.6 }) },
+      cam: (H) => ({ z: H.PM, a: [2, 2.6, 12, 60], b: [4.6, 1.2, 6.4, 44], up: 1.6 }) },
     { set: 'c5m2', key: 'b',
       cast: (H) => [CN.who(H.lawn(4), 'aurel', CN.with('aurel'), 1, [['wait', 999, 'stand', 1]]), CN.who(H.lawn(5.6), 'x', { coat: COL.cream, hair: 'white', tie: COL.red, build: 'big' }, -1, [['wait', 1, 'stand', -1], ['wait', 2, 'handover', -1], ['wait', 999, 'talk', -1]]), CN.who(H.lawn(1.4), 'g', CN.with('suit'), 1, [['wait', 999, 'guard', -1]])],
       cam: (H) => ({ z: H.PG, a: [1.4, 2.4, 10, 50], b: [3.8, 1.0, 5.6, 36], up: 1.4 }) },
@@ -198,11 +205,14 @@ const FILMS = {
   savedBrandt: (yes) => [{ set: 'c4m5', key: 'e4', cast: (H) => yes ? [CN.who(H.flat(4, 2, 0.8), 'brandt', CN.with('brandt'), -1, [['wait', 999, 'type', -1]])] : [CN.who(H.flat(4, 2, 0.9), 'x', { coat: COL.navy, hair: 'short', hairCol: '#3a2a20' }, -1, [['wait', 999, 'stand', -1]])],
     cam: (H) => ({ z: H.PF, a: [H.F.winX(2), H.F.floorY(4) + 2, 8, 50], b: [H.F.winX(2), H.F.floorY(4) + 0.9, 4.8, 40], up: 1 }) }],
   sparedReyes: (yes) => [{ set: 'c2m1', key: 'e5', cast: (H) => yes ? [CN.who(H.quay(-22), 'reyes', CN.with('reyes'), 1, [['walk', -17, 0.8], ['wait', 999, 'wave', 1]])] : [CN.who(H.quay(-20), 'k', CN.with('kestrel'), 1, [['walk', -17.6, 0.6], ['wait', 999, 'stand', 1]])],
+    dress(H) { if (yes) return; const P = H.PQ, S = H.S; CN.draw(P, -17, -15, 0, (ctx, env) => { // the gate post and its plate
+      const st = S.tone('#6a7078', P), dk = S.tone('#3c4148', P), br = S.tone('#e3b44a', P, true); R4(ctx, -16.7, 0, 0.7, 2.7, st); R4(ctx, -16.8, 2.6, 0.9, 0.16, dk); R4(ctx, -16.8, 0, 0.9, 0.22, dk); R4(ctx, -16.62, 1.34, 0.54, 0.32, br); ctx.fillStyle = dk; for (let i = 0; i < 3; i++) ctx.fillRect(-16.54, 1.42 + i * 0.075, i ? 0.38 : 0.26, 0.025);
+      const u = (env.t % 4) / 0.8; if (u < 1) { ctx.fillStyle = 'rgba(255,255,240,' + (0.7 * Math.sin(u * Math.PI)).toFixed(2) + ')'; ctx.fillRect(-16.62 + u * 0.46, 1.34, 0.08, 0.32); } }); },
     cam: (H) => ({ z: H.PQ, a: [-18, 2.2, 10, 48], b: [-16.6, 1, 5.4, 36], up: 1.6 }) }],
   verdict: () => [{ set: 'c1m2', key: 'e6', cast: (H) => [CN.who(H.street(-3), 'varga', CN.with('varga', { bag: 'paper' }), 1, [['walk', 1.2, 0.7], ['wait', 999, 'stand', 1]])],
     cam: (H) => ({ z: H.PS, a: [0.6, 1.2, 5.6, 34], b: [0, 5, 16, 54], up: 1.6 }) }],
-  pip: () => [{ set: 'c4m5', key: 'e7', cast: (H) => [CN.who(H.near(-33), 'pip', CN.with('pip', { bag: 'cup' }), 1, [['wait', 999, 'drink', 1]])],
-    cam: (H) => ({ z: H.PF, a: [-34, 3, 11, 50], b: [-34, 1.2, 5.6, 36], up: 1.6 }) }],
+  pip: () => [{ look: 'c4m5', key: 'e7', set: () => SCN.towers({ focus: 'flat', range: 380, seed: 55, eyeY: 26, F: { shop: { lit: true } } }), cast: (H) => [CN.who(H.near(-34), 'pip', CN.with('pip', { bag: 'cup' }), 1, [['wait', 4, 'drink', 1], ['walk', -31.4, 0.7], ['wait', 999, 'drink', -1]])],
+    cam: (H) => ({ z: H.PF, a: [-34, 3, 11, 50], b: [-32.6, 1.3, 5.8, 36], up: 1.6 }) }],
   thanks: () => [{ set: 'c1m1', key: 'e8', cam: (H) => ({ z: H.PS, a: [0, 8, 24, 70], b: [0, 14, 34, 90], up: 2 }) }],
 };
 

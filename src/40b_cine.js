@@ -12,11 +12,12 @@
 //   cam    { z, a: [x, y, h, d], b: [x, y, h, d], up }  the camera at the start and end of the shot:
 //          x, y the middle of the picture on the plane at z (metres), h how many metres of that
 //          plane the screen is high, d how far away the camera stands (less is a stronger
-//          sideways slide between near and far), up how far above the middle the eye is
+//          sideways slide between near and far), up how far above the middle the eye is,
+//          off how far right of the middle of the screen x lies, as a share of its width
 //   go(sim, H, f)    called as the shot starts
 //   lines  the words, one or two short sentences each; h a title, k a line over it, who a face
 //   side   'r' puts the words on the right;  min  the shortest the shot may be, in seconds
-//   over(ctx, W, H, t)   drawn over the picture, on the screen
+//   over(ctx, W, H, t, sim, V)   drawn over the picture, on the screen
 // How long a shot lasts is worked out from its words, so nobody is ever rushed or kept waiting.
 // ---------------------------------------------------------------------------
 const CINE_WORD = 0.27, CINE_GAP = 0.75; // seconds to read a word, and to take a line in
@@ -47,8 +48,10 @@ function cineCam(shot, sim, W, H, k, t) {
   const c = typeof shot.cam === 'function' ? shot.cam(sim.A, sim) : shot.cam, e = c.ease === 'in' ? k * k : smooth(k), q = [0, 1, 2, 3].map((i) => lerp(c.a[i], (c.b || c.a)[i], e));
   const z = typeof c.z === 'number' ? c.z : (c.z || sim.A.PS).z, up = c.up === undefined ? 1.2 : c.up, still = UI.calm();
   const x = q[0] + (still ? 0 : 0.012 * q[2] * vnoise(t * 0.35, 3)), y = q[1] + (still ? 0 : 0.008 * q[2] * vnoise(t * 0.3, 9));
+  // the words stand at the left, so the people stand to the right of the middle
+  const off = c.off === undefined ? (shot.h ? 0.15 : shot.who ? 0.12 : 0.07) : c.off, ox = off * W * (q[2] / H);
   const d = q[3], ppm = ((H / q[2]) * d) / 1000, ey = y + up;
-  return { cx: W / 2, cy: H / 2, hw: W / 2, hh: H / 2, ex: x, ey, ez: z - d, ax: 0, ay: ((y - ey) / d) * 1000, ppm };
+  return { cx: W / 2, cy: H / 2, hw: W / 2, hh: H / 2, ex: x - ox, ey, ez: z - d, ax: 0, ay: ((y - ey) / d) * 1000, ppm };
 }
 
 // Play a film. done() is called when it ends or is skipped.
@@ -60,7 +63,7 @@ UI.film = function (shots, done, o) {
   let i = -1, sim = null, key = null, T = null, t = 0, V = null, shot = null, last = false, H = null, slow = 0, n = 0;
   UI.render(`<div class="scr story cine film" data-a="next" data-quiet="1">
     <canvas class="cn-pic"></canvas><div class="cn-shade"></div>
-    <div class="st-lb top"></div><div class="st-lb bot"></div>
+    <div class="cn-lb"></div><div class="cn-lb bot"></div>
     <div class="st-in"></div>
     <div class="cn-bar" aria-hidden="true">${shots.length > 1 ? shots.map(() => '<i><b></b></i>').join('') : ''}</div>
     <span class="cn-tap">Tap to continue</span>
