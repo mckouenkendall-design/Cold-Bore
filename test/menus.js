@@ -52,6 +52,7 @@ const SCREENS = {
   dossierend: () => { document.querySelector('#ui .scroll').scrollTop = 9999; },
   looks: () => { CB.UI.looks(); },
   range: () => { CB.UI.closeOverlay(); CB.UI.tab = 'range'; CB.UI.rangeTab = 'free'; CB.UI.hub(); },
+  goals: () => { CB.UI.tab = 'contracts'; CB.UI.chapter = 3; CB.UI.hub(); CB.UI.goalSheet(); },
   drills: () => { CB.UI.rangeTab = 'drills'; CB.UI.hub(); },
   drillres: () => { CB.UI.drillResult(CB.drillMission('plates'), { win: true, time: 15, shots: 6, stats: { dhits: 5, dLast: 13.2 } }, {}); },
   settings: () => { CB.UI.tab = 'settings'; CB.UI.hub(); },

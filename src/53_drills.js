@@ -123,6 +123,7 @@ UI.drillsHtml = function () {
 UI.startDrill = function (id) { const D = DRILL_BY_ID[id]; if (!D) return; MISSION_BY_ID['drill_' + id] = drillMission(D); UI.launch('drill_' + id, {}); };
 // After a drill: the score, the medal it earned, a new best, the first-gold reward; again or leave.
 UI.drillResult = function (M, res, last) {
+  if (M && M.ow) return UI.owResult(M, res, last); // Overwatch and the daily contract (56_ui_overwatch.js)
   const D = M && DRILL_BY_ID[M.drill]; if (!D) return false;
   const d = Save.data; if (!d.drills) d.drills = {};
   const rec = d.drills[D.id] || (d.drills[D.id] = { best: null, medal: 0, paid: false });
