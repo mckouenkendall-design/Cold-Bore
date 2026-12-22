@@ -28,6 +28,10 @@ const CHAPTERS = [
   { n: 6, title: 'Harrow Ridge', place: 'The proving ground',
     intro: ['It ends where it started. The old army ground at Harrow Ridge belongs to Aurel now: bunkers, towers, a helicopter pad, snow. The distances are measured in kilometres.', 'Every shot here is the first shot from a cold barrel. You do not get it back.'],
     outro: '' },
+  // After the ending. A set of extra contracts, not part of the five choices.
+  { n: 7, title: 'The Back Room', place: 'After Harrow Ridge',
+    intro: ['Pip\'s locksmith shop has a good back room. People find their way to it: the ones who tried the police first, and the ones who never could.', 'Somebody has picked up the Ledger\'s old client book. He calls himself the Auditor, he wants every name in it to start paying again, and he has hired a marksman of his own.'],
+    outro: 'The book is ash and the Auditor\'s chair is empty. Pip has painted the back room and hung a bell on the door. The rifle is under the bench. It will be cold again by morning.' },
 ];
 const CHAPTER_BY_N = {}; CHAPTERS.forEach((c) => { CHAPTER_BY_N[c.n] = c; });
 
@@ -62,8 +66,9 @@ const STORY_ART = {
     4: [{ m: 'c4m1' }, { m: 'c4m3', who: 'pip' }],
     5: [{ m: 'c5m1', who: 'aurel' }, { m: 'c5m2', who: 'varga' }],
     6: [{ m: 'c6m1' }, { m: 'c6m6' }],
+    7: [{ m: 'c7m3', who: 'pip' }, { m: 'c7m1' }],
   },
-  outro: { 1: { m: 'c1m7', who: 'marlow' }, 2: { m: 'c2m7', who: 'aurel' }, 3: { m: 'c3m7', who: 'aurel' }, 4: { m: 'c4m7', who: 'pip' }, 5: { m: 'c5m7', who: 'rook' }, 6: { m: 'c6m6' } },
+  outro: { 1: { m: 'c1m7', who: 'marlow' }, 2: { m: 'c2m7', who: 'aurel' }, 3: { m: 'c3m7', who: 'aurel' }, 4: { m: 'c4m7', who: 'pip' }, 5: { m: 'c5m7', who: 'rook' }, 6: { m: 'c6m6' }, 7: { m: 'c7m6', who: 'pip' } },
   // the epilogue: one page per person, then the verdict, then Pip, then the thanks
   epilogue: [{ m: 'c6m6', who: 'aurel' }, { m: 'c6m2', who: 'rook' }, { m: 'c5m5', who: 'marlow' }, { m: 'c4m5', who: 'brandt' }, { m: 'c2m5', who: 'reyes' }, { m: 'c1m7', who: 'varga' }, { m: 'c1m5', who: 'pip' }, { m: 'c1m1' }],
 };

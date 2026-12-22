@@ -35,7 +35,7 @@ const ICON = {
   look: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5l5.5 5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M8 10.5h5M10.5 8v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
 };
 const fmtCr = (n) => Math.round(n).toLocaleString('en-US');
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 function starsHtml(n, cls) { let s = '<span class="stars ' + (cls || '') + '">'; for (let i = 0; i < 3; i++) s += '<i class="' + (i < n ? 'on' : '') + '">' + ICON.star + '</i>'; return s + '</span>'; }
 function timeLabel(S) { const t = { day: 'Day', dawn: 'Dawn', dusk: 'Dusk', night: 'Night', overcast: 'Overcast', snow: 'Snow light' }[S.time] || S.time; const w = { clear: '', rain: ', rain', storm: ', storm', snow: ', snowing', fog: ', fog' }[S.weather] || ''; return t + w; }
 // A rifle's fitted parts as an attribute for a picture canvas.

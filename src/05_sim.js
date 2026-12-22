@@ -1009,7 +1009,7 @@ Sim.prototype.hitObject = function (ob, b, bx, by) {
   } else if (ob.breakable) { if (ob.alive) { ob.alive = false; sim.ev.push({ k: 'spark', x: ob.x, y: ob.y, plane: P }); }
   } else { sim.impact(b, bx, by, P, ob.mat || 'metal', { quiet: true }); }
   if (ob.alive === false || k === 'bell' || k === 'horn') sim.emit('obj:' + ob.id);
-  if (ob.onHit) ob.onHit(sim, ob);
+  if (ob.onHit) ob.onHit(sim, ob, b); // (the round too, for steel that turns it: K.steel)
 };
 Sim.prototype.explode = function (ob) {
   const sim = this, R = ob.blast || (ob.kind === 'tank' ? 7.5 : 4.2);
@@ -1042,6 +1042,7 @@ Sim.prototype.stepBullet = function (b, dt) {
       const f = (P.z - z0) / (b.z - z0);
       const bx = lerp(x0, b.x, f), by = lerp(y0, b.y, f);
       if (sim.hitPlane(P, b, bx, by)) { b.x = bx; b.y = by; b.z = P.z; }
+      else if (b.turned) { b.turned = false; b.x = bx; b.y = by; b.z = P.z + 1e-6; break; } // off a slab of steel: it goes on from there, the new way
     }
     if (!b.alive) break;
     const g = sim.groundAt(b.x, b.z);
@@ -1186,7 +1187,7 @@ Sim.prototype.rangeAt = function (ax, ay) {
     if (P.groundY !== undefined) { const gy = P.groundFn ? P.groundFn(x) : P.groundY; if (y < gy) { const dd = ay < 0 ? Math.min(d, ((gy - e.y) / ay) * 1000) : d; return { d: P.groundFn ? d : Math.max(1, dd), x, y: gy, P, ground: true }; } }
     for (let j = 0; j < sim.actors.length; j++) { const a = sim.actors[j]; if (a.plane === P && !a.gone && !a.hidden && Math.abs(x - a.x) < 0.4 && y > a.y && y < a.y + 1.9) return { d, x, y, P, actor: a }; }
     for (let j = 0; j < sim.vehicles.length; j++) { const v = sim.vehicles[j]; if (v.plane === P && !v.gone && Math.abs(x - v.x) < v.def.len / 2 && y > v.y && y < v.y + v.def.h) return { d, x, y, P }; }
-    for (let j = 0; j < S.objects.length; j++) { const o = S.objects[j]; if (o.plane === P && o.r > 0 && Math.hypot(x - o.x, y - o.y) < o.r + 0.2) return { d, x, y, P }; }
+    for (let j = 0; j < S.objects.length; j++) { const o = S.objects[j]; if (o.plane === P && o.r > 0 && Math.hypot(x - o.x, y - o.y) < (o.readR || o.r + 0.2)) return { d, x, y, P }; }
     for (let j = 0; j < P.openings.length; j++) { const op = P.openings[j]; if (!op.through && x >= op.x && x <= op.x + op.w && y >= op.y && y <= op.y + op.h) return { d, x, y, P }; }
     for (let j = 0; j < P.solids.length; j++) { const s = P.solids[j]; if (s.mat !== 'leaf' && s.mat !== 'grid' && x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) return { d, x, y, P }; }
   }

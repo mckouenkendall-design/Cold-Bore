@@ -227,7 +227,7 @@ mission({
     'You need a rifle that reaches 1,000 m. Keep Varga (and anyone with her) alive until she reaches the bunker door, and note that the helicopter drowns out every shot.',
     'Four gunmen in red hats kneel up one at a time with rifles, and the clock shows the one closest to firing. Each is at a different range, so read HOLD again on each man.',
     'First: on the roof of the checkpoint down by the road, about 6 seconds in (about 830 m, HOLD about 6.9 up, 1.3 left).',
-    'At about 18 seconds a marksman comes up in the right-hand tower (about 1,000 m, HOLD about 9.0 up, 1.6 left). He is looking for you, not Varga. Shoot him straight away, before his scope lights up.',
+    'At about 18 seconds a marksman comes up in the right-hand tower (about 1,000 m, HOLD about 9.0 up, 1.6 left). He is looking for you, so shoot him straight away, before his scope lights up.',
     'Second gunman: in the tower on the left, about 24 seconds in (about 1,000 m, HOLD about 9.0 up, 1.6 left).',
     'Then two at once, about 37 seconds in. Shoot the one on the low bunker roof by the tanks first, because he is quicker (HOLD about 9.6 up, 1.9 left), then the far tower at the back (HOLD about 10.5 up, 2.0 left).',
     'The wind blows left to right, so always aim left. If your scope has a zero dial (the ZERO box with + and -), you can set it to each man\'s range and aim dead on for height.',

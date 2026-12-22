@@ -91,16 +91,19 @@ Sim.prototype.huntFire = function (a) {
   const sim = this, h = a.hunter, flight = clamp((a.plane.z - sim.eye0.z) / 850, 0.2, 1.6);
   h.firedT = sim.t; sim.huntMode(a, 'search', h.hold + flight);
   sim.ev.push({ k: 'npcshot', x: a.x, y: a.y });
-  sim.after(flight, () => { // once it has left his barrel, dropping him no longer helps
-    if (sim.winAt || sim.failInfo || sim.state !== 'play') return;
-    const sh = sim.sh, n = sim.stats.grazed = (sim.stats.grazed || 0) + 1, side = a.x >= sim.eye0.x + (sh.ax / 1000) * (a.plane.z - sim.eye0.z) ? 1 : -1;
-    sim.giveaway(a, 'flash', { what: 'saw your muzzle flash and shot back' });
-    sim.ev.push({ k: 'grazed', n, side });
-    sim.ev.push({ k: 'objhit', kind: 'you', id: 'you', x: a.x, y: a.y, plane: a.plane, tof: 0, dist: 1 }); // (a round striking metal, right beside you)
-    sim.holdBreath(false); sh.exhausted = 2.6; sh.breath *= 0.3; sh.recvx -= side * 90; sh.recvy += 130; sim.jolt(0.7);
-    if (n >= h.hits) sim.fail('hunted', h.failText || 'He put the second round where the first one had told him to. You never saw which window it came from.', 0.9);
-    else sim.msg('hint', 'That was your scope. The next one will not miss. Hold your fire and he will lose you, or drop him.', 7);
-  });
+  sim.after(flight, () => sim.huntHit(a)); // once it has left his barrel, dropping him no longer helps
+};
+// A round arrives at your end. Scripts can call this too, for a gunman who keeps his own time.
+Sim.prototype.huntHit = function (a, o) {
+  const sim = this, h = Object.assign({}, HUNT, a.hunter, o);
+  if (sim.winAt || sim.failInfo || sim.state !== 'play') return;
+  const sh = sim.sh, n = sim.stats.grazed = (sim.stats.grazed || 0) + 1, side = a.x >= sim.eye0.x + (sh.ax / 1000) * (a.plane.z - sim.eye0.z) ? 1 : -1;
+  sim.giveaway(a, 'flash', { what: h.what || 'saw your muzzle flash and shot back' });
+  sim.ev.push({ k: 'grazed', n, side });
+  sim.ev.push({ k: 'objhit', kind: 'you', id: 'you', x: a.x, y: a.y, plane: a.plane, tof: 0, dist: 1 }); // (a round striking metal, right beside you)
+  sim.holdBreath(false); sh.exhausted = 2.6; sh.breath *= 0.3; sh.recvx -= side * 90; sh.recvy += 130; sim.jolt(0.7);
+  if (n >= h.hits) sim.fail('hunted', h.failText || 'He put the second round where the first one had told him to. You never saw which window it came from.', 0.9);
+  else sim.msg('hint', h.hitText || 'That was your scope. The next one will not miss. Hold your fire and he will lose you, or drop him.', 7);
 };
 
 // ---- on the scope ------------------------------------------------------------------------------
@@ -109,7 +112,7 @@ Sim.prototype.huntFire = function (a) {
 const HUNT_COL = { search: '#ffb347', lock: '#ff4a3d' };
 Game.canFF = (function (f0) { return function () { return !(Game.sim && Game.sim.hunted) && f0.call(Game); }; })(Game.canFF);
 Game.drawSeen = (function (f0) {
-  return function (V) { const F = Game.seenFx; if (F && F.a && F.a.hunter) Game.seenFx = null; /* he has a ring of his own */ f0.call(Game, V); if (Game.sim && Game.sim.hunters) Game.drawHunters(V, Game.sim); };
+  return function (V) { const F = Game.seenFx; if (F && F.a && F.a.hunter) Game.seenFx = null; /* he has a ring of his own */ f0.call(Game, V); if (Game.sim && (Game.sim.hunters || Game.sim.stats.grazed)) Game.drawHunters(V, Game.sim); };
 })(Game.drawSeen);
 
 // A broken lens: drawn once, then only copied.
@@ -144,7 +147,7 @@ Game.drawHunters = function (V, sim) {
   const ctx = V.ctx, sf = Game.safe || { l: 0, r: 0 }, n = sim.stats.grazed || 0;
   if (sim._grazeSeen !== n) { sim._grazeSeen = n; sim._grazeRt = V.rt; if (n && navigator.vibrate) { try { navigator.vibrate(120); } catch (e) { /* fine */ } } }
   ctx.save(); ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
-  for (let i = 0; i < sim.hunters.length; i++) {
+  for (let i = 0; i < (sim.hunters || []).length; i++) {
     const a = sim.hunters[i], h = a.hunter;
     if (!hunterUp(a) || !a.plane || sim.winAt) continue;
     const J = actorJoints(a), hx = a.x + J.head[0] + a.face * 0.3, hy = a.y + J.head[1] - 0.02, p = V.project(sim, hx, hy, a.plane.z), x = p[0], y = p[1], m = p[2];
