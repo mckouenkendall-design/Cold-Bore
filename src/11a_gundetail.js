@@ -20,6 +20,8 @@ function gdSoft(tri, steps) {
 }
 // The same for an open line (trigger guards, triggers, levers).
 const gdOpen = gdSoft; // (the two ends carry radius 0, so they stay put)
+// Light turning round a wheel or a polished spot (older phones without that kind of gradient get a slanted one).
+const gdConic = (c, a, x, y, r) => (c.createConicGradient ? c.createConicGradient(a, x, y) : c.createLinearGradient(x - r, y - r, x + r, y + r));
 const gdPath = (c, pts, close) => { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); if (close) c.closePath(); };
 const gdRR = (c, x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 // A line cut into the surface: dark, with its lower lip catching the light.
@@ -128,8 +130,8 @@ const GUN_MARKS = {
     if (d.stock === 'st_skel') return;
     const L = [[-22, 1.4], [-21.1, 1.3], [-20.2, 1.45], [-19.3, 1.35]]; L.forEach((q) => gdGroove(c, [q[0], q[1], q[0] + 0.15, q[1] + 2.1], 0.22, 0.6)); gdGroove(c, [-22.7, 3.1, -18.6, 1.7], 0.22, 0.6); gdGroove(c, [-17.4, 1.5, -17.2, 3.4], 0.22, 0.6); gdGroove(c, [-16.5, 1.4, -16.4, 3.5], 0.22, 0.6);
   },
-  kessler: (c) => { // service rifle: takedown disc and sling slot in the butt, cross bolt, a serial and proof marks
-    gdScrew(c, -27.6, 2.6, 1.15, 'pin', 0, '#8a9097'); gdSlot(c, -22.6, 0.9, 1.1, 3.4, 0.5, '#1a100a');
+  kessler: (c, d) => { // service rifle: takedown disc and sling slot in the butt, cross bolt, a serial and proof marks
+    if (d.stock !== 'st_skel') { gdScrew(c, -27.6, 2.6, 1.15, 'pin', 0, '#8a9097'); gdSlot(c, -22.6, 0.9, 1.1, 3.4, 0.5, '#1a100a'); }
     gdScrew(c, 11.4, 0.2, 0.75, 'slot', 0.5); gdText(c, 16.4, -3.15, 0.82, '4417'); gdProof(c, 19.7, -3.5, 0.46);
     gdText(c, -15.5, 1.0, 1.3, 'K', { align: 'center' }); c.strokeStyle = gdK(0.5); c.lineWidth = 0.16; c.beginPath(); c.arc(-15.5, 0.52, 1.15, 0, TAU); c.stroke();
   },

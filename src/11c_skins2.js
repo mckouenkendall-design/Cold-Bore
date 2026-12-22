@@ -73,7 +73,7 @@ CYC_KINDS.clockwork = { w: 128, h: 96, res: 3, draw: (g, S, t, w, h, res) => {
   make: (w, h, res) => {
     const R = makeRng(4242), mk = (a, b) => { const c = document.createElement('canvas'); c.width = Math.ceil(a); c.height = Math.ceil(b); return c; }, plate = mk(w * res, h * res), x = plate.getContext('2d'); x.scale(res, res);
     x.fillStyle = '#2a3442'; x.fillRect(0, 0, w, h);
-    for (let j = 0; j < 12; j++) for (let i = 0; i < 16; i++) { const cx = i * 8 + (j & 1) * 4, cy = j * 8; txRep(x, w, h, () => { if (cx < -8 || cy < -8) return; const g = x.createConicGradient(R.r(0.4, 0.7), cx, cy); g.addColorStop(0, '#62738a'); g.addColorStop(0.15, '#2b3645'); g.addColorStop(0.35, '#2b3646'); g.addColorStop(0.5, '#58697f'); g.addColorStop(0.65, '#2b3645'); g.addColorStop(0.85, '#1f2733'); g.addColorStop(1, '#62738a'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 5.6, 0, TAU); x.fill(); x.strokeStyle = 'rgba(0,0,0,0.25)'; x.lineWidth = 0.2; x.stroke(); }); }
+    for (let j = 0; j < 12; j++) for (let i = 0; i < 16; i++) { const cx = i * 8 + (j & 1) * 4, cy = j * 8; txRep(x, w, h, () => { if (cx < -8 || cy < -8) return; const g = gdConic(x, R.r(0.4, 0.7), cx, cy, 5.6); g.addColorStop(0, '#62738a'); g.addColorStop(0.15, '#2b3645'); g.addColorStop(0.35, '#2b3646'); g.addColorStop(0.5, '#58697f'); g.addColorStop(0.65, '#2b3645'); g.addColorStop(0.85, '#1f2733'); g.addColorStop(1, '#62738a'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 5.6, 0, TAU); x.fill(); x.strokeStyle = 'rgba(0,0,0,0.25)'; x.lineWidth = 0.2; x.stroke(); }); }
     // the train: each wheel is set against the one before it, at the angle and with the teeth that make them mesh
     const M = 1.05, wheel = (N, kind) => { const r = (M * N) / 2; return { N, kind, r }; }, G = [], put = (q, x0, y0, w0, rot) => { Object.assign(q, { x: ((x0 % w) + w) % w, y: ((y0 % h) + h) % h, px: x0, py: y0, w: w0, rot }); G.push(q); return q; };
     const mesh = (A, q, an, gap) => { const d = A.r + q.r + (gap || 0), rot = an + Math.PI - (Math.PI - (an - A.rot) * A.N) / q.N; return put(q, A.px + Math.cos(an) * d, A.py + Math.sin(an) * d, -A.w * A.N / q.N, rot); };
@@ -92,7 +92,7 @@ CYC_KINDS.clockwork = { w: 128, h: 96, res: 3, draw: (g, S, t, w, h, res) => {
         g.strokeStyle = 'rgba(40,20,0,0.3)'; g.lineWidth = 0.12; for (let k2 = 1; k2 < 4; k2++) { g.beginPath(); g.arc(0, 0, lerp(rim, ri, k2 / 4), 0, TAU); g.stroke(); } g.fillStyle = C[1]; g.beginPath(); g.arc(0, 0, hub, 0, TAU); g.fill(); g.strokeStyle = 'rgba(20,10,0,0.6)'; g.stroke();
       });
       // what does not turn: the light across the wheel, and its jewel
-      const g = S[2].getContext('2d'); g.scale(z, z); g.translate(r, r); g.save(); g.beginPath(); g.arc(0, 0, ro, 0, TAU); if (sp) { g.moveTo(rim, 0); g.arc(0, 0, rim, 0, TAU, true); } g.clip(); const cg = g.createConicGradient(-2.4, 0, 0); [[0, 'rgba(255,255,255,0.42)'], [0.09, 'rgba(255,255,255,0)'], [0.25, 'rgba(0,0,0,0.26)'], [0.42, 'rgba(255,255,255,0)'], [0.5, 'rgba(255,255,255,0.24)'], [0.58, 'rgba(255,255,255,0)'], [0.75, 'rgba(0,0,0,0.3)'], [0.91, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0.42)']].forEach((v) => cg.addColorStop(v[0], v[1])); g.fillStyle = cg; g.fillRect(-r, -r, r * 2, r * 2); g.restore();
+      const g = S[2].getContext('2d'); g.scale(z, z); g.translate(r, r); g.save(); g.beginPath(); g.arc(0, 0, ro, 0, TAU); if (sp) { g.moveTo(rim, 0); g.arc(0, 0, rim, 0, TAU, true); } g.clip(); const cg = gdConic(g, -2.4, 0, 0, ro); [[0, 'rgba(255,255,255,0.42)'], [0.09, 'rgba(255,255,255,0)'], [0.25, 'rgba(0,0,0,0.26)'], [0.42, 'rgba(255,255,255,0)'], [0.5, 'rgba(255,255,255,0.24)'], [0.58, 'rgba(255,255,255,0)'], [0.75, 'rgba(0,0,0,0.3)'], [0.91, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0.42)']].forEach((v) => cg.addColorStop(v[0], v[1])); g.fillStyle = cg; g.fillRect(-r, -r, r * 2, r * 2); g.restore();
       const jr = hub * 0.62, jg = g.createRadialGradient(-jr * 0.35, -jr * 0.4, 0, 0, 0, jr); jg.addColorStop(0, '#ffb0c0'); jg.addColorStop(0.4, '#d81f4a'); jg.addColorStop(1, '#5a0618'); g.fillStyle = jg; g.beginPath(); g.arc(0, 0, jr, 0, TAU); g.fill(); g.strokeStyle = '#f0d592'; g.lineWidth = jr * 0.3; g.stroke();
       q.cv = S[0]; q.shade = S[1]; q.top = S[2];
     });
@@ -120,7 +120,7 @@ PAT_KINDS.mokume = [128, 96, (x, w, h, R, p, res) => {
   const H = stFbm(R, w, h, 40, 3), Wd = stFbm(R, w, h, 14, 2), Fn = stNoise(R, w, h, 0.8), Ln = stNoise(R, w, h, 2), C = stCells(R, w, h, 4, 3, 0.45);
   const M = [[196, 108, 66], [226, 222, 214], [92, 52, 38], [214, 134, 92], [58, 36, 32], [178, 178, 180], [204, 116, 74], [120, 68, 46]];
   stShade(x, w, h, res, (X, Y, o) => {
-    const q = C.q(X, Y), k = Math.exp(-q.d * q.d / 60) * 2.6, f = H(X, Y * 2) * 27 + (Wd(X, Y * 2) - 0.5) * 3 + k * 1.6 + 8 * Y / h, i = Math.floor(f), u = f - i, c = M[((i % 8) + 8) % 8], b = M[(((i + 1) % 8) + 8) % 8], e = smooth((u - 0.86) / 0.14), rim = smooth(u / 0.1) * Math.exp(-u / 0.2) * 44 - smooth((1 - u) / 0.1) * Math.exp(-(1 - u) / 0.2) * 40, n = (Fn(X, Y) - 0.5) * 12 + (Ln(X * 0.2, Y * 2) - 0.5) * 10 + rim;
+    const q = C.q(X, Y), k = Math.exp(-q.d * q.d / 60) * 2.6, f = H(X, Y * 2) * 21 + (Wd(X, Y * 2) - 0.5) * 3 + k * 1.6 + 8 * Y / h, i = Math.floor(f), u = f - i, c = M[((i % 8) + 8) % 8], b = M[(((i + 1) % 8) + 8) % 8], e = smooth((u - 0.86) / 0.14), rim = smooth(u / 0.1) * Math.exp(-u / 0.2) * 44 - smooth((1 - u) / 0.1) * Math.exp(-(1 - u) / 0.2) * 40, n = (Fn(X, Y) - 0.5) * 12 + (Ln(X * 0.2, Y * 2) - 0.5) * 10 + rim;
     o[0] = lerp(c[0], b[0], e) + n; o[1] = lerp(c[1], b[1], e) + n; o[2] = lerp(c[2], b[2], e) + n * 0.9;
   });
 }, { res: ST_RES }];
@@ -266,4 +266,30 @@ PAT_KINDS.ghostly = [128, 96, (x, w, h, R, p, res) => {
     if (mist) { const v = smooth((F(X, Y) - 0.42) / 0.3); o[0] = 236; o[1] = 244; o[2] = 252; o[3] = 225 * v; return; }
     const row = Math.floor(Y / 6), bx = X + (row & 1 ? 8 : 0), u = ((bx % 16) + 16) % 16, v = Y - row * 6, m = Math.min(u, 16 - u, v, 6 - v), t = Bt(((Math.floor(bx / 16) % 8) + 8) % 8 * 7.3 + 1, row * 5.1), n = (G(X, Y) - 0.5) * 26 + (t - 0.5) * 34; if (m < 0.5) { o[0] = 58; o[1] = 68; o[2] = 82; } else { const k = v < 1 ? 16 : v > 5 ? -14 : 0; o[0] = 128 + n + k; o[1] = 146 + n + k; o[2] = 168 + n + k; }
   });
+}, { res: ST_RES }];
+// Dark Sky: a real nebula. Folds of violet and blue gas with dark dust lanes in front, and stars.
+PAT_KINDS.galaxy = [128, 96, (x, w, h, R, p, res) => {
+  const A = stFbm(R, w, h, 40, 5), B = stFbm(R, w, h, 52, 4), D = stFbm(R, w, h, 30, 5), Wx = stFbm(R, w, h, 36, 3), Wy = stFbm(R, w, h, 36, 3);
+  stShade(x, w, h, res, (X, Y, o) => { const u = X + (Wx(X, Y) - 0.5) * 40, v = Y + (Wy(X, Y) - 0.5) * 40, a = Math.pow(clamp((A(u, v) - 0.36) / 0.42, 0, 1), 1.5), b = Math.pow(clamp((B(v, u) - 0.4) / 0.4, 0, 1), 1.4), d = 1 - 0.8 * smooth((D(u, v) - 0.5) / 0.16), core = Math.pow(a * b, 1.5) * 1.5; o[0] = 9 + (150 * a + 30 * b + 150 * core) * d; o[1] = 7 + (44 * a + 70 * b + 110 * core) * d; o[2] = 26 + (170 * a + 190 * b + 60 * core) * d; });
+  for (let i = 0; i < 190; i++) { const cx = R.r(0, w), cy = R.r(0, h), big = i < 7, r = big ? R.r(0.5, 0.75) : R.r(0.12, 0.34), c = R.pick(['255,255,255', '196,214,255', '255,226,196']); txRep(x, w, h, () => { if (big) { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r * 6); g.addColorStop(0, 'rgba(' + c + ',0.7)'); g.addColorStop(0.3, 'rgba(' + c + ',0.16)'); g.addColorStop(1, 'rgba(' + c + ',0)'); x.fillStyle = g; x.fillRect(cx - r * 6, cy - r * 6, r * 12, r * 12); } x.fillStyle = 'rgba(' + c + ',0.92)'; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); }); }
+}, { res: ST_RES }];
+// Case Hardened: steel packed in bone and charcoal, then quenched. Pools of straw, purple, deep blue
+// and bare grey run into each other, with darker tide lines where they meet.
+PAT_KINDS.casehard = [128, 96, (x, w, h, R, p, res) => {
+  const A = stFbm(R, w, h, 34, 4), Wx = stFbm(R, w, h, 28, 3), Wy = stFbm(R, w, h, 28, 3), Fn = stNoise(R, w, h, 0.9), G = stFbm(R, w, h, 10, 3), c = [0, 0, 0];
+  const S = [[0, [150, 156, 162]], [0.14, [188, 178, 150]], [0.26, [206, 158, 78]], [0.36, [156, 82, 60]], [0.46, [104, 58, 122]], [0.56, [46, 58, 150]], [0.68, [54, 104, 186]], [0.8, [104, 150, 186]], [0.9, [158, 170, 176]], [1, [150, 156, 162]]];
+  stShade(x, w, h, res, (X, Y, o) => { const v = A(X + (Wx(X, Y) - 0.5) * 46, Y + (Wy(X, Y) - 0.5) * 46) * 3.1 + (G(X, Y) - 0.5) * 0.24, u = v - Math.floor(v), n = (Fn(X, Y) - 0.5) * 12 + (G(Y, X) - 0.5) * 22; stRamp(S, u, c); const t = 1 - 0.28 * Math.exp(-Math.pow((u - 0.41) / 0.035, 2)) - 0.16 * Math.exp(-Math.pow((u - 0.74) / 0.03, 2)); o[0] = c[0] * t + n; o[1] = c[1] * t + n; o[2] = c[2] * t + n; });
+}, { res: ST_RES }];
+// Verdigris: old copper going green from the edges of every stain, crusted where it is thickest.
+PAT_KINDS.patina = [128, 96, (x, w, h, R, p, res) => {
+  const A = rgbOf(p.a), B = rgbOf(p.b), M = stFbm(R, w, h, 30, 5), F = stFbm(R, w, h, 5, 3), L = stNoise(R, w, h, 1.2), Fn = stNoise(R, w, h, 0.9), Dk = stFbm(R, w, h, 24, 3);
+  stShade(x, w, h, res, (X, Y, o) => {
+    const m = M(X, Y) + (F(X, Y) - 0.5) * 0.16, a = smooth((m - 0.5) / 0.05), rim = Math.exp(-Math.pow((m - 0.49) / 0.018, 2)), th = smooth((m - 0.54) / 0.14), n = (Fn(X, Y) - 0.5) * 14, br = (L(X * 0.12, Y * 2) - 0.5) * 26 - 46 * smooth((Dk(X, Y) - 0.46) / 0.3), cr = (F(Y, X) - 0.5) * 60 * th;
+    for (let i = 0; i < 3; i++) { const cu = A[i] + br * (i ? 0.7 : 1) + n, gr = lerp(B[i] * 0.72, B[i] * 1.06 + 26, th) + cr + n; o[i] = lerp(cu, gr, a) * (1 - 0.42 * rim); }
+  });
+}, { res: ST_RES }];
+// Imperial Jade: clouded green stone, milky in the depths, with darker drifts and a few pale threads.
+PAT_KINDS.jade = [128, 96, (x, w, h, R, p, res) => {
+  const A = rgbOf(p.a), B = rgbOf(p.b), C = rgbOf(p.c), M = stFbm(R, w, h, 40, 5), N = stFbm(R, w, h, 52, 4), V = stFbm(R, w, h, 36, 4), Fn = stNoise(R, w, h, 1.4), Wx = stFbm(R, w, h, 30, 3);
+  stShade(x, w, h, res, (X, Y, o) => { const u = X + (Wx(X, Y) - 0.5) * 36, milk = smooth((M(u, Y) - 0.44) / 0.3) * 0.7, dk = smooth((N(u, Y) - 0.46) / 0.26) * 0.8, th = 0.55 * Math.exp(-Math.pow((V(u, Y) - 0.5) / 0.006, 2)) * milk, n = (Fn(X, Y) - 0.5) * 7; for (let i = 0; i < 3; i++) o[i] = lerp(lerp(lerp(A[i], C[i], dk), B[i], milk), 240, th) + n; });
 }, { res: ST_RES }];

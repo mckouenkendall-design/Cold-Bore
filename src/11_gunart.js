@@ -122,7 +122,7 @@ const SKINS = [
   { id: 'stained', name: 'Cathedral Glass', r: 3, furn: { pat: 'stained', cols: ['#d1342f', '#2f62c9', '#e8b72e', '#2f9a5a', '#7a3fb5', '#e8742e', '#2fb0c4'] }, metal: { pat: 'parker', a: '#34373c', b: '#1f2125', c: '#4d5157' }, acc: { grad: ['#f0d88a', '#b88f33', '#f6e3a1'] }, line: '#0c0c0e', lineW: 0.36 },
   // epic, third batch
   { id: 'meteor', name: 'Meteorite', r: 3, furn: { pat: 'stipple', a: '#1d1f24', b: '#0f1013' }, metal: { pat: 'meteor', seed: 'w1' }, acc: { pat: 'meteor', seed: 'w1', s: 0.8, off: [40, 20] }, line: 'rgba(8,9,12,0.7)' },
-  { id: 'mokume', name: 'Mokume', r: 3, furn: { pat: 'wood', a: '#2b1c16', b: '#140c09' }, metal: { pat: 'mokume', seed: 'k1' }, acc: { pat: 'mokume', seed: 'k1', s: 0.85, off: [30, 40] }, line: 'rgba(24,10,6,0.7)' },
+  { id: 'mokume', name: 'Mokume', r: 3, furn: { pat: 'wood', a: '#2b1c16', b: '#140c09' }, metal: { pat: 'mokume', seed: 'k1', s: 1.35 }, acc: { pat: 'mokume', seed: 'k1', s: 1.2, off: [30, 40] }, line: 'rgba(24,10,6,0.7)' },
   { id: 'dragonhide', name: 'Dragonhide', r: 3, furn: { pat: 'hide', seed: 'd1' }, metal: { col: '#17110f', over: { pat: 'scroll', a: 'none', b: '#c08a34', s: 0.7 } }, acc: { grad: ['#d9a648', '#8a5a1c', '#e8c070', '#a87428'] }, line: '#1c0806', lens: ['#ffd27a', '#8a1a10', '#ff5a2a'] },
   // legendary
   { id: 'midas', name: 'Midas', r: 4, furn: { pat: 'relief', a: '#d9a92e', b: '#fff0b0', seed: 'm1' }, metal: { grad: ['#fff2b8', '#d9aa2e', '#8a6412', '#f4d568', '#b98a22', '#fff2b8'], over: { pat: 'brushed', a: 'none', b: '#6a4a08', c: '#fffbe0', alpha: 0.4 } }, acc: { pat: 'relief', a: '#c2942a', b: '#ffeeb0', seed: 'm2', s: 0.75 }, line: '#5a3f08', shimmer: '#fff8d8' },
@@ -1274,7 +1274,7 @@ function gunCoil(ctx, s, time) {
 }
 // Pictures of finished layers, kept while they are in use: the body of a rifle that is drawn again and
 // again at one size (a moving skin, the inspection view), and the halo of a glowing skin.
-const _gunLay = new Map(); let _gunLayPx = 0;
+const _gunLay = new Map(), _gunNear = { k: '', L: null }; let _gunLayPx = 0;
 function gunLayer(key, w, h, make) {
   let L = _gunLay.get(key);
   if (L) { _gunLay.delete(key); _gunLay.set(key, L); }
@@ -1316,13 +1316,15 @@ function drawGun(ctx, gunId, cfg, cx, cy, w, h, o) {
   let L = null;
   if (upright && LW * px * LH * px < 6.5e6) {
     const fx = (m.e + X0 * px) - Math.floor(m.e + X0 * px), fy = (m.f + Y0 * px) - Math.floor(m.f + Y0 * px); // (kept, so that a still rifle lands exactly on the pixels)
-    L = gunLayer(G.key + '|' + px.toFixed(3) + E.line + E.lineW + (skin.rubber || '') + (skin.lens || '') + (fac ? 'f' : ''), LW * px + 2, LH * px + 2, (g) => { g.translate(fx, fy); g.scale(px, px); g.translate(-X0, -Y0); g.lineJoin = 'round'; g.lineCap = 'round'; const keep = ctx; ctx = g; own(); ctx = keep; drawGunBody(g, G, Object.assign({}, E, { cut: true })); });
-    if (L.cv && L.fx === undefined) { L.fx = fx; L.fy = fy; }
+    const look = G.key + E.line + E.lineW + (skin.rubber || '') + (skin.lens || '') + (fac ? 'f' : '');
+    if (o.zooming && _gunNear.k === look && _gunNear.L.cv && _gunNear.L.cv.width) L = _gunNear.L; // on its way in or out: stretch the last picture, and draw a sharp one on arrival
+    else L = gunLayer(look + px.toFixed(3), LW * px + 2, LH * px + 2, (g) => { g.translate(fx, fy); g.scale(px, px); g.translate(-X0, -Y0); g.lineJoin = 'round'; g.lineCap = 'round'; const keep = ctx; ctx = g; own(); ctx = keep; drawGunBody(g, G, Object.assign({}, E, { cut: true })); });
+    if (L.cv && L.fx === undefined) { L.fx = fx; L.fy = fy; L.px = px; } if (L.cv && !o.zooming) { _gunNear.k = look; _gunNear.L = L; }
   }
   if (L && L.cv) {
     const R = gunRuns(G);
     for (let i = 0; i < R.length; i++) { const Q = fills[R[i].zone]; for (let k = 0; k < Q.length; k++) { const q = Q[k]; ctx.globalAlpha = q.alpha; ctx.globalCompositeOperation = q.blend; ctx.fillStyle = q.fill; ctx.fill(R[i].path, R[i].hole ? 'evenodd' : 'nonzero'); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
-    ctx.save(); ctx.scale(1 / px, 1 / px); ctx.drawImage(L.cv, X0 * px - L.fx, Y0 * px - L.fy); ctx.restore();
+    ctx.save(); ctx.scale(1 / L.px, 1 / L.px); ctx.drawImage(L.cv, X0 * L.px - L.fx, Y0 * L.px - L.fy); ctx.restore();
     for (let i = 0; i < G.order.length; i++) { const s = G.order[i]; if (s.zone === 'coil' || (s.glow && s.zone === 'glass')) gunCoil(ctx, s, time); }
   } else { own(); drawGunBody(ctx, G, E); }
   // legendary sheen: every few seconds a thin, soft streak of light slides along part of the rifle
