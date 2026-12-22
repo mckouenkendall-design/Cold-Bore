@@ -1378,6 +1378,7 @@ body.portrait .brief .split > .side > * { margin-bottom: 0; }
 html, body { height: 100%; }
 body { position: relative; inset: auto; }
 </style>
+<div id="boot" style="position:fixed;inset:0;z-index:999;background:#07090d;color:#ece5d6;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 34px/1 'Avenir Next Condensed','Helvetica Neue',Arial,sans-serif;letter-spacing:.34em;text-indent:.34em">COLD BORE<i style="display:block;width:132px;height:1px;margin-top:18px;background:#ffaa3c"></i></div>
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="hud"></div>
@@ -4891,7 +4892,7 @@ function kxVeil(S, P) {
       pic = kxStrip(mix(S.pal.fog, S.pal.dark > 0.5 ? S.key.col : S.pal.skyBot, S.pal.dark > 0.5 ? 0.16 : 0.45));
     }
     if (!on || y > env.y1 || y + h < env.y0) return;
-    const ga = ctx.globalAlpha; ctx.globalAlpha = a; ctx.save(); ctx.translate(0, y); ctx.scale(1, -1); ctx.drawImage(pic, env.x0 - 1, -h, env.x1 - env.x0 + 2, h); ctx.restore(); ctx.globalAlpha = ga;
+    const ga = ctx.globalAlpha; ctx.globalAlpha = a; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(0, y); ctx.scale(1, -1); ctx.drawImage(pic, env.x0 - 1, -h, env.x1 - env.x0 + 2, h); ctx.restore(); ctx.globalAlpha = ga;
   } };
 }
 // A strip one pixel wide that fades from full colour at the bottom to nothing at the top.
@@ -5021,6 +5022,20 @@ function kxBlob(col) {
   for (let i = 0; i <= 8; i++) { const u = i / 8; gr.addColorStop(u, 'rgba(' + q[0] + ',' + q[1] + ',' + q[2] + ',' + Math.pow(1 - u * u, 2).toFixed(3) + ')'); }
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c;
 }
+// A round glow laid down large and faint. Stretching a small picture smoothly over half the screen is ten
+// times the work of a plain copy, so big faint glows come from a larger picture, unsmoothed: from one dot of
+// it to the next the colour moves by about one step, which nobody can see. name keeps one per colour; small
+// is the picture it is grown from. Strength is whatever ctx.globalAlpha is.
+function kxSoft(ctx, name, small, x, y, w, h) {
+  if (ctx.globalAlpha <= 0.4) {
+    const m = ctx.getTransform();
+    if (Math.abs(m.a * m.d) * w * Math.abs(h) > 60000 && !m.b && !m.c) {
+      let c = kxSprites['L' + name]; if (!c) { c = kxSprites['L' + name] = kxCanvas(256, 256); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, 256, 256); }
+      const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(c, x, y, w, h); ctx.imageSmoothingEnabled = sm; return;
+    }
+  }
+  ctx.drawImage(small, x, y, w, h);
+}
 // The falloff of lamp light with distance, as a fraction of 1.3 x reach. This is the
 // same curve S.lightAt uses: full out to 0.3 of the reach, gone at 1.3 of the reach.
 function kxFall(q) { return q >= 1 ? 0 : 1 - smooth(1.3 * q - 0.3); }
@@ -5118,7 +5133,7 @@ function kxRing(sp, wPx, hPx) {
   let old = null; if (kxRings.size >= 6) { const k0 = kxRings.keys().next().value; old = kxRings.get(k0); kxRings.delete(k0); }
   const ex = Math.round(W * 0.3), ey = Math.round(H * 0.3);
   c = old || kxCanvas(2, 2); c.width = W + 2 * ex; c.height = H + 2 * ey; c.ex = ex; c.ey = ey;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, c.width, c.height);
+  const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
   g.drawImage(sp, 0, 0, 9, 48, 0, 0, ex, c.height); g.drawImage(sp, 39, 0, 9, 48, ex + W, 0, ex, c.height);
   g.drawImage(sp, 9, 0, 30, 9, ex, 0, W, ey); g.drawImage(sp, 9, 39, 30, 9, ex, ey + H, W, ey);
   kxRings.set(key, c); return c;
@@ -5139,19 +5154,33 @@ function kxLight(ctx, key, x, y, w, h, paint) {
   if (!st) { st = { W: 0, H: 0, c: null, ok: false, n: 0 }; kxStamps.set(key, st); }
   if (st.W !== W || st.H !== H) { st.W = W; st.H = H; st.ok = false; st.n = 0; }
   if (!st.ok) {
-    const px = W * H, have = st.c ? st.c.width * st.c.height : 0;
-    if (++st.n < 3 || px > 1e6 || W < 4 || H < 4) { paint(ctx); return; }
+    // (a really big one is kept at half its size and doubled as it goes down: it is all soft light)
+    const hf = W * H > 4e5 ? 2 : 1, Wk = Math.ceil(W / hf), Hk = Math.ceil(H / hf), px = Wk * Hk, have = st.c ? st.c.width * st.c.height : 0;
+    if (++st.n < 3 || px > 2e6 || W < 4 || H < 4) { paint(ctx); return; }
     if (kxStampPx - have + px > 4e6) { // over budget: let all the others go (they are cheap to make again when wanted)
       kxStamps.forEach((q) => { if (q !== st && q.c) { q.c.width = q.c.height = 0; q.c = null; q.ok = false; } });
       kxStamps.clear(); kxStamps.set(key, st); kxStampPx = have;
     }
-    if (!st.c) st.c = kxCanvas(W, H); else { st.c.width = W; st.c.height = H; }
+    if (!st.c) st.c = kxCanvas(Wk, Hk); else { st.c.width = Wk; st.c.height = Hk; }
     kxStampPx += px - have;
-    // (kept as a plain bitmap in memory: copying it is what it is for, and a picture held on the
-    // graphics card would have to be fetched back for every copy on some browsers)
-    const g = st.c.getContext('2d', { willReadFrequently: true }); g.setTransform(W / w, 0, 0, -H / h, (-x * W) / w, H + (y * H) / h); paint(g); st.ok = true;
+    // (no willReadFrequently here: that keeps the picture off the graphics card, and a phone would have to send it over again for every frame)
+    const g = st.c.getContext('2d'); g.setTransform(W / w / hf, 0, 0, -H / h / hf, (-x * W) / w / hf, (H + (y * H) / h) / hf); paint(g); st.ok = true; st.hf = hf;
   }
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(st.c, Math.round(m.a * x + m.e), Math.round(m.d * (y + h) + m.f)); ctx.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); const X = Math.round(m.a * x + m.e), Y = Math.round(m.d * (y + h) + m.f);
+  if (st.hf === 1) ctx.drawImage(st.c, X, Y); else { const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(st.c, X, Y, st.c.width * 2, st.c.height * 2); ctx.imageSmoothingEnabled = sm; }
+  ctx.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
+}
+// Let go of every big picture the scenes keep (the small sprites stay). A phone gives a page only so much
+// canvas memory and closes it when that runs out, and it is slow to clear away what is merely forgotten,
+// so each canvas is shrunk to nothing. They are made again when they are next wanted.
+function kxFree(c) { if (c && c.width !== undefined) c.width = c.height = 0; return null; }
+function kxFreeAll(S) {
+  kxStamps.forEach((q) => kxFree(q.c)); kxStamps.clear(); kxStampPx = 0;
+  kxRings.forEach(kxFree); kxRings.clear();
+  kxGrainFits.clear(); kxGrainPx = 0; kxGrainPics.forEach((t) => kxFree(t.c)); kxGrainPics.clear();
+  kxRefl.c = kxFree(kxRefl.c); kxRefl.g = kxRefl.src = kxRefl.srcCv = null; kxRefl.w = kxRefl.h = 0;
+  for (const k in kxSprites) { const c = kxSprites[k]; if (c.width * c.height > 60000 && c.getContext) { kxFree(c); delete kxSprites[k]; } }
+  if (S && S.sky && S.sky._mg) { kxFree(S.sky._mg.c); S.sky._mg = null; }
 }
 // ---- shading in flat bands ---------------------------------------------------
 // In the browsers this game runs in, a gradient or a stretched picture costs twenty to forty
@@ -5203,12 +5232,12 @@ function kxGlow(ctx, col, x, y, r, alpha) {
   if (alpha <= 0.004) return;
   const op = ctx.globalCompositeOperation, a = ctx.globalAlpha;
   ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, alpha);
-  ctx.drawImage(kxBlob(col), x - r, y - r, r * 2, r * 2);
+  kxSoft(ctx, 'b' + col, kxBlob(col), x - r, y - r, r * 2, r * 2);
   ctx.globalAlpha = a; ctx.globalCompositeOperation = op;
 }
 // A soft-edged puff (smoke, steam, mist) in normal paint.
 function kxPuff(ctx, col, x, y, rx, ry, alpha) {
-  const a = ctx.globalAlpha; ctx.globalAlpha = a * alpha; ctx.drawImage(kxBlob(col), x - rx, y - ry, rx * 2, ry * 2); ctx.globalAlpha = a;
+  const a = ctx.globalAlpha; ctx.globalAlpha = a * alpha; kxSoft(ctx, 'b' + col, kxBlob(col), x - rx, y - ry, rx * 2, ry * 2); ctx.globalAlpha = a;
 }
 
 // Is the air wet enough to catch light (rain, a storm, fog)?
@@ -5250,6 +5279,16 @@ function kxFleeAt(f, x, y, dir, seed, out) {
   return out;
 }
 
+// Lay a strip of a picture down at strength a, slid sideways by a part of a pixel. The browser would
+// stretch it to do that, at ten times the price of a straight copy; two straight copies a pixel apart,
+// each at its share, come to exactly the same picture. (dy is a whole pixel.)
+function kxSlide(ctx, pic, sx, sy, w, h, dx, dy, a) {
+  const n = Math.floor(dx), f = dx - n;
+  if (f < 0.04 || f > 0.96) { ctx.globalAlpha = a; ctx.drawImage(pic, sx, sy, w, h, Math.round(dx), dy, w, h); return; }
+  ctx.globalAlpha = a * (1 - f) / (1 - a * f); ctx.drawImage(pic, sx, sy, w, h, n, dy, w, h);
+  ctx.globalAlpha = a * f; ctx.drawImage(pic, sx, sy, w, h, n + 1, dy, w, h);
+}
+
 // ---- reflections in water --------------------------------------------------------------
 // Whatever has already been drawn above a waterline (the far bank, a ship, the quay and its
 // lamps, the bridge, the sky) is copied once, turned over and laid under the line in thin
@@ -5271,16 +5310,15 @@ function kxReflect(ctx, env, yW, yN, xa, xb, a, rough, seed, hMax) {
   // things far behind reflect in the water out near them, not here
   const depth = Math.floor(Math.min(Yn - Yw, Yw, Hc * 0.55, 460, (hMax || 1e9) * Math.abs(m.d))); if (depth < 6) return;
   if (!kxRefl.c || kxRefl.w < w || kxRefl.h < depth) { kxRefl.w = Math.max(kxRefl.w, w); kxRefl.h = Math.max(kxRefl.h, depth); if (!kxRefl.c) kxRefl.c = kxCanvas(kxRefl.w, kxRefl.h); else { kxRefl.c.width = kxRefl.w; kxRefl.c.height = kxRefl.h; } kxRefl.g = kxRefl.c.getContext('2d'); }
-  const g = kxRefl.g; g.clearRect(0, 0, w, depth); g.drawImage(kxReflSource(ctx), X0, Yw - depth, w, depth, 0, 0, w, depth);
+  const g = kxRefl.g, Yr = Math.round(Yw); g.clearRect(0, 0, w, depth); g.drawImage(kxReflSource(ctx), X0, Yr - depth, w, depth, 0, 0, w, depth);
   kxRefl.y0 = Math.min(kxRefl.y0, Yw - depth); kxRefl.y1 = Math.max(kxRefl.y1, Yw);   // the rows to keep for next frame
   const t = env.t, k = Math.abs(m.d) / Math.max(1e-6, env.s), sd = seed || 0;   // k: device pixels per CSS pixel
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-  let d = Math.max(0, Math.floor(-Yw));
+  let d = Math.max(0, -Yr);
   while (d < depth) {
     const hb = Math.max(3, Math.round((3 + d * 0.07) * k * 0.5)), sy = depth - d - hb; if (sy < 0) break;
     const u = d / depth, wob = Math.sin(t * (1.3 + (d % 7) * 0.09) + d * 0.23 + sd) * (0.3 + d * 0.035) * rough * k;
-    ctx.globalAlpha = a * Math.pow(1 - u, 0.8);
-    ctx.drawImage(kxRefl.c, 0, sy, w, hb, X0 + wob, Yw + d, w, hb);
+    kxSlide(ctx, kxRefl.c, 0, sy, w, hb, X0 + wob, Yr + d, a * Math.pow(1 - u, 0.8));
     d += hb;
   }
   ctx.restore();
@@ -8482,7 +8520,8 @@ function kxVGrad(name, stops) {
 }
 function kxVFill(ctx, pic, x, w, y0, y1, ya, yb) {
   if (ya < y0) ya = y0; if (yb > y1) yb = y1; if (yb <= ya || w <= 0) return;
-  const k = 256 / (y1 - y0); ctx.drawImage(pic, 0, (ya - y0) * k, 1, Math.max(0.01, (yb - ya) * k), x, ya, w, yb - ya);
+  // (row by row it changes by less than one step of colour, so smoothing it would only cost time)
+  const k = 256 / (y1 - y0), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(pic, 0, (ya - y0) * k, 1, Math.max(0.01, (yb - ya) * k), x, ya, w, yb - ya); ctx.imageSmoothingEnabled = sm;
 }
 
 // ---- shadows along the ground ---------------------------------------------------------------
@@ -8593,17 +8632,27 @@ function kxGrainTile(kind, N) {
   t = { c }; kxGrainPics.set(key, t); return t;
 }
 // The tile resized once for the zoom being used. Laid at exactly its own size a pattern costs what a
-// flat fill does; stretched, eight times as much. Sizes go up in steps of 4 percent.
-const kxGrainFits = new Map();
+// flat fill does; stretched, eight times as much. Sizes go up in steps of 8 percent. A few are kept, up to
+// three megapixels in all: the oldest go first. (Only the pattern is kept; the canvas it was made on is let go.)
+const kxGrainFits = new Map(); let kxGrainPx = 0;
 function kxGrainFit(ctx, kind, N, M) {
   const key = kind + N + 'x' + M; let t = kxGrainFits.get(key);
-  if (!t) {
-    if (kxGrainFits.size >= 18) kxGrainFits.delete(kxGrainFits.keys().next().value);
-    const c = kxCanvas(N, M), g = c.getContext('2d'), src = kxGrainTile(kind, 640).c; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, N, M);
-    t = { c, ctx: null, pat: null }; kxGrainFits.set(key, t);
-  }
-  if (t.ctx !== ctx) { t.ctx = ctx; t.pat = ctx.createPattern(t.c, 'repeat'); }
-  return t.pat;
+  if (t && t.ctx === ctx) return t.pat;
+  if (t) { kxGrainFits.delete(key); kxGrainPx -= t.px; }
+  const px = N * M; while (kxGrainFits.size && kxGrainPx + px > 3e6) { const k0 = kxGrainFits.keys().next().value; kxGrainPx -= kxGrainFits.get(k0).px; kxGrainFits.delete(k0); }
+  const c = kxCanvas(N, M), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(kxGrainTile(kind, 640).c, 0, 0, N, M);
+  t = { ctx, kind, N, M, pat: ctx.createPattern(c, 'repeat'), px }; c.width = c.height = 0;
+  kxGrainFits.set(key, t); kxGrainPx += px; return t.pat;
+}
+// The kept size nearest to the one wanted, while that one is still too new to be worth making; null when
+// it is there already, has been asked for often enough, or there is nothing to stand in for it.
+const kxGrainAsk = new Map();
+function kxGrainNear(ctx, kind, N, M) {
+  const key = kind + N + 'x' + M, have = kxGrainFits.get(key); if (have && have.ctx === ctx) return null;
+  const n = (kxGrainAsk.get(key) || 0) + 1; if (n > 5) { kxGrainAsk.clear(); return null; }
+  if (kxGrainAsk.size > 40) kxGrainAsk.clear(); kxGrainAsk.set(key, n);
+  let best = null, bd = 0.7; kxGrainFits.forEach((t) => { if (t.ctx !== ctx || t.kind !== kind) return; const d = Math.abs(Math.log(t.N / N)) + 0.3 * Math.abs(Math.log(t.M / t.N * N / M)); if (d < bd) { bd = d; best = t; } });
+  return best;
 }
 // Lay the grain of a surface over a rectangle of it. sq squashes it for ground seen at a slant.
 // path: true fills the path that is current instead of the rectangle.
@@ -8612,10 +8661,14 @@ function kxGrain(ctx, env, kind, x, y, w, h, a, sq) {
   let want = KX_GRAIN[kind] * Math.abs(m.a); const fade = clamp((want - 80) / 80, 0, 1) * a; if (fade < 0.2) return;   // (too fine to see is not worth painting)
   const x0 = Math.max(x, env.x0), x1 = Math.min(x + w, env.x1), y0 = Math.max(y, env.y0), y1 = Math.min(y + h, env.y1); if (x1 <= x0 || y1 <= y0) return;
   while (want > 960) want /= 2;
-  const N = Math.round(Math.pow(1.04, Math.round(Math.log(want) / Math.log(1.04)))), M = Math.max(16, Math.round(N * (sq || 1)));
-  const pat = kxGrainFit(ctx, kind, N, M), ox = Math.round(m.e) % N, oy = Math.round(m.f) % M, ga = ctx.globalAlpha;
+  const N = Math.round(Math.pow(1.08, Math.round(Math.log(want) / Math.log(1.08)))), M = Math.max(16, Math.round(N * (sq || 1)));
+  // (while the zoom turns the size is new every other frame: until it settles, the nearest size there is
+  // is laid down scaled, instead of making and throwing away a picture each time)
+  const near = kxGrainNear(ctx, kind, N, M), pat = near ? near.pat : kxGrainFit(ctx, kind, N, M), kx = near ? N / near.N : 1, ky = near ? M / near.M : 1;
+  const ox = Math.round(m.e) % N, oy = Math.round(m.f) % M, ga = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled;
   const px0 = Math.round(m.a * x0 + m.e), px1 = Math.round(m.a * x1 + m.e), py0 = Math.round(m.d * y1 + m.f), py1 = Math.round(m.d * y0 + m.f);
-  ctx.setTransform(1, 0, 0, 1, ox, oy); ctx.globalAlpha = ga * fade; ctx.fillStyle = pat; ctx.fillRect(px0 - ox, py0 - oy, px1 - px0, py1 - py0);
+  if (near) { ctx.imageSmoothingEnabled = false; ctx.setTransform(kx, 0, 0, ky, ox, oy); } else ctx.setTransform(1, 0, 0, 1, ox, oy);
+  ctx.globalAlpha = ga * fade; ctx.fillStyle = pat; ctx.fillRect((px0 - ox) / kx, (py0 - oy) / ky, (px1 - px0) / kx, (py1 - py0) / ky); ctx.imageSmoothingEnabled = sm;
   ctx.setTransform(m.a, m.b, m.c, m.d, m.e, m.f); ctx.globalAlpha = ga;
 }
 
@@ -10031,6 +10084,12 @@ View.prototype.layout = function (W, H, dpr, mode) {
   this.RR = mode === 'wide' ? Math.max(H * 0.62, Math.min(H * 0.9, W * 0.5 - 36)) : this.R;
   this.mode = mode;
 };
+// Let go of the full-size pictures this view keeps for a scene (they are made again when wanted).
+View.prototype.release = function (S) {
+  const V = this; (V._gradeMaps || []).forEach((m) => kxFree(m.c)); V._gradeMaps = null; (V._veils || []).forEach(kxFree); V._veils = null;
+  ['_rim', '_softB', '_softC', '_puffC', '_hideC', '_frame', '_shim', 'frostPic'].forEach((k) => { V[k] = kxFree(V[k]); }); V._rimKey = V._hideKey = null; V._sunSeen = V.lens = V._bolt = null;
+  kxFreeAll(S);
+};
 View.prototype.ppm = function (zoom) { return (this.R * 2) / (FOV_AT_1X / zoom); };
 
 View.prototype.add = function (f) { this.fx.push(f); if (this.fx.length > 400) this.fx.splice(0, this.fx.length - 400); };
@@ -10079,6 +10138,7 @@ View.prototype.project = function (sim, x, y, z) {
 View.prototype.draw = function (sim, dt, simDt) {
   const V = this, ctx = V.ctx, dpr = V.dpr, sh = sim.sh;
   V.rt += dt;
+  V.pace(sim, dt);
   if (V.fxHold(dt)) return; // the hit-stop: the picture holds on the frame of the hit (src/06b_hitfx.js)
   // a short mechanical rattle after a shot (two quick tones that die away, not noise)
   V.shake *= Math.exp(-dt * 9); V.flash *= Math.exp(-dt * 16); V.blackout *= Math.exp(-dt * 7); V.hitMark *= Math.exp(-dt * 3.2);
@@ -10099,7 +10159,10 @@ View.prototype.draw = function (sim, dt, simDt) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, V.W, V.H);
   ctx.save();
-  ctx.beginPath(); if (V.round) ctx.arc(cam.cx, cam.cy, V.R, 0, TAU); else ctx.rect(0, 0, V.W, V.H); ctx.clip();
+  ctx.beginPath();
+  // (held sideways, the tube of the scope is solid black to the left and right of the glass: nothing is painted under it)
+  cam.sw = V.mode === 'wide' ? Math.min(cam.hw, Math.ceil(V.RR * Math.max(1, V.rk || 1) * 1.004 + 3)) : cam.hw;
+  if (V.round) ctx.arc(cam.cx, cam.cy, V.R, 0, TAU); else { const a = cam.sw < cam.hw ? Math.max(0, Math.round((cam.cx - cam.sw) * dpr) / dpr) : 0, b = cam.sw < cam.hw ? Math.min(V.W, Math.round((cam.cx + cam.sw) * dpr) / dpr) : V.W; ctx.rect(a, 0, b - a, V.H); } ctx.clip();
   V._scopeDraw = true; V.drawWorld(sim, cam, dt, simDt); V._scopeDraw = false;
   V.drawGlassFx(sim, cam, dt);
   V.drawSoft(cam);
@@ -10115,6 +10178,26 @@ View.prototype.draw = function (sim, dt, simDt) {
   ctx.strokeStyle = 'rgba(120,135,150,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(V.cx, V.cy, RB + 3.5, Math.PI * 1.1, Math.PI * 1.75); ctx.stroke();
 };
 
+// If the phone falls behind for a while, the extras nobody would miss are left out, a few at a time, and come
+// back when there is time for them. The sharpness of the picture is never touched. V.lite is how many
+// steps have been dropped: 1 the heat shimmer and the specks of dust in the air; 2 also the moment out of
+// focus while the zoom turns, and the smoke of your own shot drifting over the glass.
+// A phone held to 30 frames a second to save its battery is not behind: dropping things does not help it,
+// so when two steps have changed nothing they are given back and that is the end of it for this contract.
+View.prototype.pace = function (sim, dt) {
+  const V = this; let p = V._pace; if (!p || p.sim !== sim) { p = V._pace = { sim, t: 0, n: 0, late: 0, good: 0, was: 0, off: false }; V.lite = 0; }
+  if (p.off || V.mode === 'plain' || V.mode === 'attract' || (CB.Game && CB.Game.noAutoPause)) return;
+  p.t += dt; p.n++; if (dt > 0.0215) p.late++;
+  if (p.t < 2) return;
+  const mean = p.t / p.n, bad = p.late / p.n; p.t = p.n = p.late = 0; p.k = (p.k || 0) + 1;
+  if (p.k < 3) return; // (the first seconds of a contract are all making and loading)
+  if (bad > 0.3) {
+    p.good = 0;
+    if (V.lite < 2) { if (!V.lite) p.was = mean; V.lite++; }
+    else if (mean > p.was * 0.93) { V.lite = 0; p.off = true; }
+  } else if (bad < 0.04) { if (V.lite && ++p.good >= 8) { p.good = 0; V.lite--; if ((p.back = (p.back || 0) + 1) > 2) p.back = 0, V.lite++, p.off = true; } }
+};
+
 // Everything out in the world, as seen by a camera:
 //   cam = { cx, cy, hw, hh,  centre and half-size of the picture on screen (CSS px)
 //           ex, ey, ez,      where the eye is (metres)
@@ -10126,7 +10209,7 @@ View.prototype.drawWorld = function (sim, cam, dt, simDt, o) {
   o = o || {};
   const V = this, ctx = V.ctx, dpr = V.dpr, S = sim.S, st = sim.st, pal = S.pal;
   V.cam = cam;
-  const cx = cam.cx, cy = cam.cy, hw = cam.hw, hh = cam.hh, ppm = cam.ppm;
+  const cx = cam.cx, cy = cam.cy, hw = cam.hw, hh = cam.hh, ppm = cam.ppm, sw = cam.sw || hw;
   const aim = { x: cam.ax, y: cam.ay }, eye = { x: cam.ex, y: cam.ey, z: cam.ez };
   const farStop = sim.farStop || 1e9;
   // ---- sky (06b_sky.js) ----
@@ -10176,7 +10259,7 @@ View.prototype.drawWorld = function (sim, cam, dt, simDt, o) {
     const s = (ppm * 1000) / d, tx = cx - s * eye.x - ppm * aim.x, ty = cy + s * eye.y + ppm * aim.y;
     curS = s; curTx = tx; curTy = ty;
     ctx.setTransform(dpr * s, 0, 0, -dpr * s, dpr * tx, dpr * ty);
-    env.s = s; env.px = 1 / s; env.x0 = (cx - hw - tx) / s; env.x1 = (cx + hw - tx) / s;
+    env.s = s; env.px = 1 / s; env.x0 = (cx - sw - tx) / s; env.x1 = (cx + sw - tx) / s;
     env.y0 = (ty - (cy + hh)) / s; env.y1 = (ty - (cy - hh)) / s;
     const items = P.items;
     for (let i = 0; i < items.length; i++) { const it = items[i]; if (it.layer !== 0 || it.x1 < env.x0 || it.x0 > env.x1) continue; it.draw(ctx, env); }
@@ -10377,9 +10460,8 @@ View.prototype.drawLens = function (sim, cam) {
   if (V.flash > 0.02) { ctx.fillStyle = 'rgba(255,244,214,' + V.flash * 0.5 + ')'; ctx.fillRect(cx - hw, cy - hh, hw * 2, hh * 2); }
   // the scope's own coating, flare, rain and frost on the lens, the hide (06d_glass.js)
   V.drawGlass(sim, cam);
-  // the tube and the rim of the glass, frost, the reticle, then the eye-box shadow over all of it
+  // the tube and the rim of the glass with its frost, the reticle, then the eye-box shadow over all of it
   V.drawRim(sim, cam);
-  V.drawFrost(sim, cam);
   if (V.mode !== 'plain' && !V.noReticle) { V.drawMark(sim, cam); V.drawReticleLit(sim, cam); }
   V.drawEyeBox(sim, cam);
 };
@@ -10680,13 +10762,14 @@ View.prototype.drawGlassFx = function (sim, cam, dt) {
   if (V.flashing && V.flashing.length) { for (let i = V.flashing.length - 1; i >= 0; i--) { const a = V.flashing[i]; if (--a._flash <= 0) { a._flash = 0; V.flashing.splice(i, 1); } } }
   V.drawBrass(cam, dt);
   const S = V.smoke; if (!S) return;
+  if (V.lite > 1) { V.smoke = null; return; }
   S.t += dt;
   const t = S.t, life = 0.9 + 0.8 * S.k; if (t > life) { V.smoke = null; return; }
   const cx = cam.cx, cy = cam.cy, R = V.R, pal = sim.S && sim.S.pal, dark = pal ? pal.dark || 0 : 0;
   const col = dark > 0.5 ? '#6f7680' : '#d5d8dc', u = t / life;
   const fade = smooth(t / 0.08) * (1 - u) * (1 - u);
   if (fade < 0.01) return;
-  const blob = kxBlob(col);
+  const blob = kxBlob(col), sg = V.puffs(); // (on a soft sheet of its own, laid down once: src/06d_glass.js)
   // a cloud rolling up from below the line of sight (the muzzle sits under the scope) and off with the wind
   const drift = clamp(S.wind * 0.09, -0.6, 0.6), blast = 1 + 0.8 * (1 - smooth(t / 0.35)); // thick at first, thinning as it spreads
   for (let i = 0; i < 8; i++) {
@@ -10695,9 +10778,9 @@ View.prototype.drawGlassFx = function (sim, cam, dt) {
     const r = R * (0.24 + 0.55 * gr) * (0.7 + 0.5 * S.k) * (0.85 + 0.25 * Math.cos(ph * 1.7));
     const a = 0.3 * S.k * fade * blast * (0.75 + 0.25 * Math.sin(ph * 3.1));
     if (a < 0.01 || r < 2) continue;
-    ctx.globalAlpha = Math.min(1, a * 1.25); ctx.drawImage(blob, x - r * 1.15, y - r * 1.15, r * 2.3, r * 2.3);
+    sg.globalAlpha = Math.min(1, a * 1.25); sg.drawImage(blob, x - r * 1.15, y - r * 1.15, r * 2.3, r * 2.3);
   }
-  ctx.globalAlpha = 1;
+  V.puffsDown(); ctx.globalAlpha = 1;
 };
 
 // The hit-stop: true while the scope picture should stay as it is (the frame of the hit).
@@ -11234,25 +11317,28 @@ View.prototype.skyMoon = function (ctx, cam, sky, sx, sy, veiled) {
   // at an ordinary zoom both glows are kept as one picture the size they are shown at: laying that
   // down costs a third of stretching two small ones every frame
   const gd = this.dpr || 1, gN = Math.round(r * 24 * gd);
-  if (!veiled && gN <= 1500) {
-    if (!sky._mg || sky._mg.N !== gN) {
-      const c = kxCanvas(gN, gN), g = c.getContext('2d'); g.globalCompositeOperation = 'lighter';
+  // (while the zoom is turning it would have to be made afresh for every frame, so then they are stretched; it is
+  // kept at half size and doubled as it goes down, being nothing but soft light)
+  const mg = sky._mg || (sky._mg = { N: 0, c: null, ok: false, n: 0 }); if (mg.N !== gN) { mg.N = gN; mg.n = 0; mg.ok = false; }
+  if (!veiled && gN <= 1500 && (mg.ok || ++mg.n > 3)) {
+    if (!mg.ok) {
+      const h2 = Math.ceil(gN / 2); if (!mg.c) mg.c = kxCanvas(h2, h2); else mg.c.width = mg.c.height = h2;
+      const g = mg.c.getContext('2d'); g.scale(0.5, 0.5); g.globalCompositeOperation = 'lighter'; mg.ok = true;
       g.globalAlpha = 0.2 * bright; g.drawImage(kxBlob('#8ea2d8'), 0, 0, gN, gN); g.globalAlpha = 0.26 * bright; const k = gN * 5 / 12; g.drawImage(kxBlob('#dfe6ff'), gN / 2 - k / 2, gN / 2 - k / 2, k, k);
-      sky._mg = { N: gN, c };
     }
     const N = r * 2 > 180 ? 512 : r * 2 > 70 ? 256 : 128; ctx.drawImage(skyMoonPic(sky.moon, N), sx - r, sy - r, r * 2, r * 2);
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(sky._mg.c, Math.round(sx * gd - gN / 2), Math.round(sy * gd - gN / 2)); ctx.restore();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = false; ctx.drawImage(mg.c, Math.round(sx * gd - gN / 2), Math.round(sy * gd - gN / 2), mg.c.width * 2, mg.c.height * 2); ctx.restore();
     return;
   }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   // a wide faint halo first, behind the disc
-  ctx.globalAlpha = (veiled ? 0.3 : 0.16) * bright; ctx.drawImage(kxBlob('#8ea2d8'), sx - r * 16, sy - r * 16, r * 32, r * 32);
+  ctx.globalAlpha = (veiled ? 0.3 : 0.16) * bright; kxSoft(ctx, 'b' + ('#8ea2d8'), kxBlob('#8ea2d8'), sx - r * 16, sy - r * 16, r * 32, r * 32);
   if (veiled) { ctx.globalAlpha = 0.12; ctx.strokeStyle = '#cfd9ff'; ctx.lineWidth = Math.max(1, r * 0.35); ctx.beginPath(); ctx.arc(sx, sy, r * 7.5, 0, TAU); ctx.stroke(); }
   ctx.restore();
   if (!veiled) { const N = r * 2 > 180 ? 512 : r * 2 > 70 ? 256 : 128; ctx.drawImage(skyMoonPic(sky.moon, N), sx - r, sy - r, r * 2, r * 2); }
   // the glow close round it is in the air in front of the moon, so it lies over the whole disc
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = (veiled ? 0.45 : 0.26) * bright; ctx.drawImage(kxBlob('#dfe6ff'), sx - r * 5, sy - r * 5, r * 10, r * 10);
+  ctx.globalAlpha = (veiled ? 0.45 : 0.26) * bright; kxSoft(ctx, 'b' + ('#dfe6ff'), kxBlob('#dfe6ff'), sx - r * 5, sy - r * 5, r * 10, r * 10);
   ctx.restore();
 };
 // The sun: a soft glow, a bright disc, and when it is low a few thin bars of cloud across it,
@@ -11263,8 +11349,8 @@ View.prototype.skySun = function (ctx, cam, sky, sx, sy, veiled, mx0, mx1, my1) 
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   if (near) {
     // a wide warm bloom in the haze and a tighter one round the disc, both well below white
-    ctx.globalAlpha = veiled ? 0.16 : low ? 0.3 : 0.16; ctx.drawImage(kxBlob(low ? '#ff9a50' : '#fff0c8'), sx - r * 20, sy - r * 20, r * 40, r * 40);
-    ctx.globalAlpha = veiled ? 0.18 : low ? 0.32 : 0.22; ctx.drawImage(kxBlob(low ? '#ffd08a' : '#fff8e8'), sx - r * 4.5, sy - r * 4.5, r * 9, r * 9);
+    ctx.globalAlpha = veiled ? 0.16 : low ? 0.3 : 0.16; kxSoft(ctx, 'b' + (low ? '#ff9a50' : '#fff0c8'), kxBlob(low ? '#ff9a50' : '#fff0c8'), sx - r * 20, sy - r * 20, r * 40, r * 40);
+    ctx.globalAlpha = veiled ? 0.18 : low ? 0.32 : 0.22; kxSoft(ctx, 'b' + (low ? '#ffd08a' : '#fff8e8'), kxBlob(low ? '#ffd08a' : '#fff8e8'), sx - r * 4.5, sy - r * 4.5, r * 9, r * 9);
   }
   // rays: faint soft wedges fanning out of a low sun through the haze, slowly turning
   if (sky.rays && !veiled) {
@@ -11465,7 +11551,7 @@ View.prototype.skyJets = function (ctx, cam, sim, sky, X, Y, mx0, mx1, my0, my1)
       ctx.fillStyle = '#ff4a3d'; ctx.fillRect(px - d * Math.max(1.5, L * 0.12) - 1, py - 1, 2, 2);
       ctx.fillStyle = '#5aff8a'; ctx.fillRect(px + d * Math.max(1.5, L * 0.12) - 1, py - 1, 2, 2);
       if (blink) { ctx.fillStyle = '#ff6a50'; ctx.fillRect(px - 1.5, py + 1, 3, 2); }
-      if (strobe) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8; ctx.drawImage(kxBlob('#ffffff'), px - 7, py - 7, 14, 14); ctx.restore(); }
+      if (strobe) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8; kxSoft(ctx, 'b' + ('#ffffff'), kxBlob('#ffffff'), px - 7, py - 7, 14, 14); ctx.restore(); }
     }
   }
 };
@@ -11483,7 +11569,7 @@ View.prototype.drawWeather = function (sim, cam) {
   if (w === 'rain' || w === 'storm') V.drawRain(sim, cam, w === 'storm');
   else if (w === 'snow') V.drawSnow(sim, cam);
   if (w === 'fog') V.drawFogVeil(sim, cam);
-  if (w === 'clear') V.drawMotes(sim, cam);
+  if (w === 'clear' && !V.lite) V.drawMotes(sim, cam);
   // lightning: the whole picture lit for an instant, hardest on the side the bolt struck
   if (sim.flashT && sim.t - sim.flashT < 0.4) {
     const u = (sim.t - sim.flashT) / 0.4, fl = Math.sin(sim.t * 70) > -0.3 ? 1 : 0.3, k = (1 - u) * fl;
@@ -11596,7 +11682,7 @@ View.prototype.drawFogVeil = function (sim, cam) {
     const my = [-12, -4, 6, -20][i], wd = [420, 300, 520, 360][i] * ppm * 0.6, sp = (8 + i * 5) * (wind < 0 ? -1 : 1);
     const mx = ((((i * 260 + t * sp) % 1600) + 1600) % 1600) - 800, x = cam.cx + (mx - cam.ax) * ppm, y = cam.cy - (my - cam.ay) * ppm;
     if (x + wd < cam.cx - cam.hw || x - wd > cam.cx + cam.hw) continue;
-    ctx.globalAlpha = 0.22; ctx.drawImage(blob, x - wd, y - wd * 0.16, wd * 2, wd * 0.32);
+    ctx.globalAlpha = 0.22; kxSoft(ctx, 'b' + fog, blob, x - wd, y - wd * 0.16, wd * 2, wd * 0.32);
   }
   ctx.restore();
 };
@@ -11673,7 +11759,7 @@ View.prototype.keepFrame = function (sim) {
 View.prototype.drawShimmer = function (sim, cam) {
   const V = this, S = sim.S, L = S.look || {}, z = sim.sh.zoom;
   const heat = L.heat || (S._water && S.pal.dark < 0.3 && S.weather === 'clear' ? 0.5 : 0);
-  const k = heat * smooth((z - 7) / 9); if (k < 0.03 || V.mode === 'plain') return;
+  const k = heat * smooth((z - 7) / 9); if (k < 0.03 || V.mode === 'plain' || V.lite) return;
   const ctx = V.ctx, cv = ctx.canvas, dpr = V.dpr, Wd = cv.width, Hd = cv.height;
   if (!V._shim || V._shim.width !== Wd || V._shim.height !== Hd) { V._shim = kxCanvas(Wd, Hd); V._shimG = V._shim.getContext('2d'); }
   V._shimG.globalCompositeOperation = 'copy'; V._shimG.drawImage(cv, 0, 0);
@@ -11683,7 +11769,7 @@ View.prototype.drawShimmer = function (sim, cam) {
     const off = Math.abs(y + band / 2 - cyd) / hhd, amp = k * dpr * (0.35 + 1.6 * off * off);   // under half a pixel at the crosshair
     const dx = amp * (Math.sin(y * 0.11 - t * 6.5 + wind * 0.3) * 0.7 + Math.sin(y * 0.047 + t * 2.3) * 0.3) + clamp(wind * 0.05, -0.3, 0.3) * amp;
     if (Math.abs(dx) < 0.15) continue;
-    ctx.drawImage(V._shim, 0, y, Wd, band, dx, y, Wd, band);
+    kxSlide(ctx, V._shim, 0, y, Wd, band, dx, y, 1);
   }
   ctx.restore();
 };
@@ -11798,11 +11884,13 @@ View.prototype.drawLensWet = function (sim, cam) {
 };
 
 // Frost grown in over the dark rim of the glass in the cold: white feathers on black.
-View.prototype.drawFrost = function (sim, cam) {
-  const V = this, S = sim.S, ctx = V.ctx, snow = S.weather === 'snow', cold = snow || S.time === 'snow' || (S.look && S.look.dress === 'frost');
-  if (!cold || V.mode === 'plain') return;
-  const R = Math.min(V.RR || cam.hh, Math.hypot(cam.hw, cam.hh));
-  // frost: a feathery white fringe grown in from the rim (made once)
+View.prototype.frostK = function (sim) { // how thick it lies (0 for none)
+  const S = sim.S, snow = S.weather === 'snow', cold = snow || S.time === 'snow' || (S.look && S.look.dress === 'frost');
+  return !cold ? 0 : snow ? 0.7 : 0.45;
+};
+// A feathery white fringe grown in from the rim (made once, and laid into the picture of the rim).
+View.prototype.frostPicture = function () {
+  const V = this;
   if (!V.frostPic) {
     const N = 512, c = kxCanvas(N, N), g = c.getContext('2d'), D = makeRng(4242);
     g.strokeStyle = 'rgba(235,245,255,0.55)'; g.lineCap = 'round';
@@ -11815,8 +11903,7 @@ View.prototype.drawFrost = function (sim, cam) {
     }
     V.frostPic = c;
   }
-  const RR = (V.RR || R) * 0.985, k = snow ? 0.7 : 0.45;
-  ctx.save(); ctx.globalAlpha = k; ctx.drawImage(V.frostPic, cam.cx - RR, cam.cy - RR, RR * 2, RR * 2); ctx.restore();
+  return V.frostPic;
 };
 
 // The shooter's own hide, right in front of the objective and so far out of focus it is only a
@@ -11830,8 +11917,11 @@ View.prototype.drawHide = function (sim, cam) {
   ctx.save(); ctx.globalAlpha = 0.85 * k;
   if (kind === 'wall') {
     // the coping of the parapet: a dark soft band with a lit top edge, along the very bottom
-    const top = yb - H * 0.07; ctx.drawImage(kxBlob(ink), x0 - W * 0.2, top - H * 0.05, W * 1.4, H * 0.3);
-    ctx.globalAlpha = 0.3 * k; ctx.drawImage(kxBlob(dark > 0.5 ? '#3a4660' : '#d8c8b0'), x0 - W * 0.1, top - H * 0.035, W * 1.2, H * 0.05);
+    ctx.globalAlpha = k;
+    V.hideStrip(ink + dark, x0, yb - H * 0.13, W, H * 0.13, (g) => {
+      const top = yb - H * 0.07; g.globalAlpha = 0.85; g.drawImage(kxBlob(ink), x0 - W * 0.2, top - H * 0.05, W * 1.4, H * 0.3);
+      g.globalAlpha = 0.3; g.drawImage(kxBlob(dark > 0.5 ? '#3a4660' : '#d8c8b0'), x0 - W * 0.1, top - H * 0.035, W * 1.2, H * 0.05);
+    });
   } else if (kind === 'grass') {
     // a few blurred blades leaning up into the bottom of the picture
     const col = S.time === 'snow' ? '#c8d2dc' : dark > 0.5 ? '#04080a' : mix('#3a5a32', S.pal.amb, S.pal.ambT * 0.6), sway = Math.sin(V.rt * 0.9) * 6 + (sim.wind() || 0) * 2;
@@ -11845,9 +11935,15 @@ View.prototype.drawHide = function (sim, cam) {
       }
       ctx.fill();
     }
-    ctx.globalAlpha = 0.6 * k; ctx.drawImage(kxBlob(col), x0 - W * 0.2, yb - H * 0.06, W * 1.4, H * 0.18);
+    ctx.globalAlpha = 0.6 * k; V.hideStrip(col, x0, yb - H * 0.07, W, H * 0.07, (g) => g.drawImage(kxBlob(col), x0 - W * 0.2, yb - H * 0.06, W * 1.4, H * 0.18));
   }
   ctx.restore();
+};
+// The blurred band along the bottom never changes, so it is painted once at the screen's own size.
+View.prototype.hideStrip = function (key, x, y, w, h, paint) {
+  const V = this, ctx = V.ctx, d = V.dpr, wd = Math.ceil(w * d) + 1, hd = Math.ceil(h * d) + 1, k = key + wd + 'x' + hd; x = Math.round(x * d); y = Math.round(y * d);
+  if (V._hideKey !== k) { const c = V.sheet('_hideC', wd, hd), g = c.g; V._hideKey = k; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, wd, hd); g.setTransform(d, 0, 0, d, -x, -y); paint(g); }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(V._hideC, x, y); ctx.restore();
 };
 
 // How strongly the reticle lights up: off by day, coming on as the light goes, full at night.
@@ -11903,25 +11999,53 @@ function lensPaint(g, edge, solid) { // g: the glass has radius 1 / LENS_PAD, ce
     ring(1.004, 0.0042, lg); ring(1.016, 0.0024, 'rgba(120,140,165,0.1)');
   }
 }
+// The rim is painted once at exactly the size it has on this screen, with a little to spare round the
+// edge for the recoil, and laid down on whole pixels: a straight copy costs a tenth of a stretched one.
+// Only while a shot has it swelling or shrinking is it stretched. In the cold its frost is part of it.
 View.prototype.drawRim = function (sim, cam) {
-  const V = this, ctx = V.ctx, R = V.RR, edge = glassOf(sim.st).edge;
+  const V = this, ctx = V.ctx, R = V.RR, edge = glassOf(sim.st).edge, dpr = V.dpr;
   if (V.mode === 'plain') { ctx.save(); ctx.translate(cam.cx, cam.cy); ctx.scale(R * LENS_PAD, R * LENS_PAD); lensPaint(ctx, edge, false); ctx.restore(); return; }
-  const px = Math.min(1600, Math.round(R * 2 * LENS_PAD * Math.min(V.dpr, 1.6))), key = px + ':' + edge;
-  if (!V._rim || V._rimKey !== key) { V._rim = lensSprite(px, (g) => lensPaint(g, edge, true)); V._rimKey = key; }
-  V.lensBlit(V._rim, cam.cx, cam.cy, R * LENS_PAD * (V.rk || 1));
+  const fk = V.frostK(sim), rp = R * LENS_PAD, ew = Math.ceil(Math.min(rp, V.W / 2 + 14) * dpr), eh = Math.ceil(Math.min(rp, V.H / 2 + 42) * dpr), key = ew + ':' + eh + ':' + R + ':' + edge + ':' + fk;
+  if (!V._rim || V._rimKey !== key) {
+    const c = V._rim || kxCanvas(1, 1), k = rp * dpr; c.width = ew * 2; c.height = eh * 2; const g = c.getContext('2d');
+    g.setTransform(k, 0, 0, k, ew, eh); lensPaint(g, edge, true);
+    if (fk) { const q = R * 0.985 * dpr; g.setTransform(1, 0, 0, 1, ew, eh); g.globalAlpha = fk; g.drawImage(V.frostPicture(), -q, -q, q * 2, q * 2); }
+    V._rim = c; V._rimKey = key;
+  }
+  V.lensBlit(V._rim, cam.cx, cam.cy, ew / dpr, eh / dpr, V.rk || 1);
 };
-// Lay a round sprite over the picture, half-size r, and black out whatever it does not reach.
-View.prototype.lensBlit = function (pic, x, y, r, a) {
-  const V = this, ctx = V.ctx, W = V.W, H = V.H, x0 = x - r, y0 = y - r, x1 = x + r, y1 = y + r;
-  if (a !== undefined) ctx.globalAlpha = a;
-  ctx.drawImage(pic, x0, y0, r * 2, r * 2);
+// Lay a sprite over the picture, half-size rx by ry (made at the screen's own size) scaled by k, and
+// black out whatever it does not reach.
+View.prototype.lensBlit = function (pic, x, y, rx, ry, k) {
+  const V = this, ctx = V.ctx, W = V.W, H = V.H, dpr = V.dpr, still = Math.abs(k - 1) < 0.0008;
+  if (!still) { rx *= k; ry *= k; }
+  let x0 = x - rx, y0 = y - ry;
+  if (still) { x0 = Math.round(x0 * dpr) / dpr; y0 = Math.round(y0 * dpr) / dpr; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(pic, Math.round(x0 * dpr), Math.round(y0 * dpr)); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  else { ctx.imageSmoothingEnabled = false; ctx.drawImage(pic, x0, y0, rx * 2, ry * 2); ctx.imageSmoothingEnabled = true; } // (a few hundredths of a second in full recoil)
+  const x1 = x0 + rx * 2, y1 = y0 + ry * 2;
   if (x0 > 0 || y0 > 0 || x1 < W || y1 < H) {
     ctx.fillStyle = '#020305'; ctx.beginPath();
-    if (x0 > -1) ctx.rect(0, 0, x0 + 0.6, H); if (x1 < W + 1) ctx.rect(x1 - 0.6, 0, W - x1 + 1, H);
+    if (x0 > 0) ctx.rect(0, 0, x0 + 0.6, H); if (x1 < W) ctx.rect(x1 - 0.6, 0, W - x1 + 1, H);
     if (y0 > 0) ctx.rect(0, 0, W, y0 + 0.6); if (y1 < H) ctx.rect(0, y1 - 0.6, W, H - y1 + 1);
     ctx.fill();
   }
-  ctx.globalAlpha = 1;
+};
+// A see-through sheet at half the screen's sharpness, for shading so soft that nobody could tell. Everything
+// soft that lies together is laid on it first, then the sheet goes over the picture once.
+//   veil(n) hands out sheet n, wiped, in the same units as the screen; veilDown lays it over the picture.
+View.prototype.veil = function (n) {
+  const V = this, L = V._veils || (V._veils = []), w = Math.ceil(V.W * V.dpr / 2), h = Math.ceil(V.H * V.dpr / 2);
+  let c = L[n]; if (!c) { c = L[n] = kxCanvas(w, h); c.g = c.getContext('2d'); }
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.setTransform(V.dpr / 2, 0, 0, V.dpr / 2, 0, 0); return g;
+};
+View.prototype.veilDown = function (n, xl, xr) { // xl, xr: leave out the strip between these two (CSS px), it is empty
+  const V = this, ctx = V.ctx, c = V._veils[n], w = c.width, h = c.height;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
+  const a = xl === undefined ? w : clamp(Math.ceil(xl * V.dpr / 2), 0, w), b = xl === undefined ? w : clamp(Math.floor(xr * V.dpr / 2), a, w);
+  if (a > 0) ctx.drawImage(c, 0, 0, a, h, 0, 0, a * 2, h * 2);
+  if (b < w) ctx.drawImage(c, b, 0, w - b, h, b * 2, 0, (w - b) * 2, h * 2);
+  ctx.restore();
 };
 
 // Once a frame: how sharp the picture is, how far the breath-hold has closed in, the heartbeat.
@@ -11941,13 +12065,32 @@ View.prototype.lensTick = function (sim, dt) {
 // Out of focus: the finished picture is taken down to a fifth of its size and laid back over itself.
 // Only while the zoom ring turns and for a moment after a shot; a sharp picture costs nothing.
 View.prototype.drawSoft = function (cam) {
-  const V = this, a = V.soft || 0; if (a < 0.05 || V.mode === 'plain') return;
-  const ctx = V.ctx, cv = ctx.canvas, w = Math.max(8, Math.round(cv.width / 5)), h = Math.max(8, Math.round(cv.height / 5));
-  if (!V._softC || V._softC.width !== w || V._softC.height !== h) { V._softC = kxCanvas(w, h); V._softG = V._softC.getContext('2d'); V._softG.imageSmoothingQuality = 'medium'; }
-  V._softG.globalCompositeOperation = 'copy'; V._softG.drawImage(cv, 0, 0, w, h);
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(0.9, a * 1.1); ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(V._softC, 0, 0, cv.width, cv.height);
+  const V = this, a = V.soft || 0; if (a < 0.05 || V.mode === 'plain' || V.lite > 1) return;
+  const ctx = V.ctx, cv = ctx.canvas, w = Math.ceil(cv.width / 2), h = Math.ceil(cv.height / 2), w5 = Math.round(cv.width / 5), h5 = Math.round(cv.height / 5);
+  // down to a half (each pixel an even mix of four), then to a fifth, and up again
+  const mid = V.sheet('_softB', w, h), c = V.sheet('_softC', w5, h5);
+  mid.g.globalCompositeOperation = 'copy'; mid.g.drawImage(cv, 0, 0, w * 2, h * 2, 0, 0, w, h);
+  c.g.globalCompositeOperation = 'copy'; c.g.drawImage(mid, 0, 0, w5, h5);
+  mid.g.drawImage(c, 0, 0, w, h); // (half-way back up smoothly; the last doubling is of a blur, so it needs no smoothing)
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(0.9, a * 1.1); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(mid, 0, 0, w * 2, h * 2);
   ctx.restore();
+};
+// Smoke and the like, many big soft puffs over one another: they are laid on a sheet a quarter of the
+// screen's sharpness (puffs() hands it out wiped, in screen units), then go over the picture in one.
+View.prototype.puffs = function () {
+  const V = this, w = Math.ceil(V.W * V.dpr / 4), h = Math.ceil(V.H * V.dpr / 4), g = V.sheet('_puffC', w, h).g;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h); g.setTransform(V.dpr / 4, 0, 0, V.dpr / 4, 0, 0); return g;
+};
+View.prototype.puffsDown = function () {
+  const V = this, ctx = V.ctx, c = V._puffC, mid = V.sheet('_softB', Math.ceil(V.W * V.dpr / 2), Math.ceil(V.H * V.dpr / 2)); // (the same half-size sheet the focus uses, never at the same moment)
+  mid.g.globalCompositeOperation = 'copy'; mid.g.drawImage(c, 0, 0, c.width * 2, c.height * 2);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; ctx.drawImage(mid, 0, 0, mid.width * 2, mid.height * 2); ctx.restore();
+};
+// A working canvas kept under a name on the view, at least the size asked for.
+View.prototype.sheet = function (name, w, h) {
+  let c = this[name]; if (!c) { c = this[name] = kxCanvas(w, h); c.g = c.getContext('2d'); } else if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  return c;
 };
 
 // The eye-box: the black crescent that swings in when the rifle moves faster than your eye can
@@ -11955,33 +12098,40 @@ View.prototype.drawSoft = function (cam) {
 // beating softly with your pulse, warmer and closer as your air runs out.
 View.prototype.drawEyeBox = function (sim, cam) {
   const V = this, ctx = V.ctx, R = V.RR, cx = cam.cx, cy = cam.cy; if (V.mode === 'plain') return;
-  const c = V.calm || 0;
+  const c = V.calm || 0, g = V.veil(0);
   if (c > 0.02) {
     if (!V._calmPic) V._calmPic = lensSprite(256, (g) => { const q = g.createRadialGradient(0, 0, 0.2, 0, 0, 1); q.addColorStop(0, 'rgba(4,9,20,0)'); q.addColorStop(0.35, 'rgba(4,9,20,0.2)'); q.addColorStop(0.7, 'rgba(3,6,14,0.66)'); q.addColorStop(1, 'rgba(1,2,6,0.94)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
     if (!V._burnPic) V._burnPic = lensSprite(128, (g) => { const q = g.createRadialGradient(0, 0, 0.3, 0, 0, 1); q.addColorStop(0, 'rgba(120,16,10,0)'); q.addColorStop(0.6, 'rgba(120,16,10,0.22)'); q.addColorStop(1, 'rgba(90,8,6,0.7)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
     const beat = V.thump * (0.02 + 0.05 * V.low), r = R * (1.16 - 0.1 * c - 0.12 * V.low - beat);
-    ctx.globalAlpha = clamp(c * (0.82 + beat), 0, 1); ctx.drawImage(V._calmPic, cx - r, cy - r, r * 2, r * 2);
-    ctx.fillStyle = 'rgba(1,2,6,0.94)'; if (cx - r > 0) ctx.fillRect(0, 0, cx - r + 0.5, V.H); if (cx + r < V.W) ctx.fillRect(cx + r - 0.5, 0, V.W, V.H);
-    if (V.low > 0.02) { ctx.globalAlpha = clamp(c * V.low * (0.4 + 0.6 * V.thump), 0, 1); const rr = R * 1.05; ctx.drawImage(V._burnPic, cx - rr, cy - rr, rr * 2, rr * 2); }
-    ctx.globalAlpha = 1;
-    // how much air is left, as two hairlines either side of the crosshair closing toward the bottom
-    if (!V.noReticle && sim.sh.holding) {
-      const f = clamp(sim.sh.breath / sim.st.breath, 0, 1), ra = Math.min(R, V.hh) * 0.47, len = 0.62 * f;
-      ctx.lineCap = 'round';
-      for (let pass = 0; pass < 2; pass++) {
-        ctx.beginPath(); ctx.arc(cx, cy, ra, 0.62 - len * 2, 0.62); ctx.moveTo(cx + Math.cos(Math.PI - 0.62) * ra, cy + Math.sin(Math.PI - 0.62) * ra); ctx.arc(cx, cy, ra, Math.PI - 0.62, Math.PI - 0.62 + len * 2);
-        ctx.lineWidth = pass ? 1.4 : 3; ctx.strokeStyle = pass ? (V.low > 0.25 ? 'rgba(255,120,96,' : 'rgba(170,214,255,') + (0.75 * c).toFixed(3) + ')' : 'rgba(0,0,0,' + (0.3 * c).toFixed(3) + ')'; ctx.stroke();
-      }
-      ctx.lineCap = 'butt';
-    }
+    g.globalAlpha = clamp(c * (0.82 + beat), 0, 1); g.drawImage(V._calmPic, cx - r, cy - r, r * 2, r * 2);
+    g.fillStyle = 'rgba(1,2,6,0.94)'; if (cx - r > 0) g.fillRect(0, 0, cx - r + 0.5, V.H); if (cx + r < V.W) g.fillRect(cx + r - 0.5, 0, V.W, V.H);
+    if (V.low > 0.02) { g.globalAlpha = clamp(c * V.low * (0.4 + 0.6 * V.thump), 0, 1); const rr = R * 1.05; g.drawImage(V._burnPic, cx - rr, cy - rr, rr * 2, rr * 2); }
+    g.globalAlpha = 1;
   }
   // (always there: a breath of shadow on one side of the rim that drifts with the sway)
   if (!V._boxPic) V._boxPic = lensSprite(384, (g) => { const u = 1 / 1.7, q = g.createRadialGradient(0, 0, u * 0.74, 0, 0, u * 1.02); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(0.35, 'rgba(0,0,0,0.16)'); q.addColorStop(0.75, 'rgba(0,0,0,0.72)'); q.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
   // (its middle is empty, so while it is near the centre only the two sides are laid down)
-  const k = V.rk || 1, ox = -V.shadowX, oy = -V.shadowY + V.blackout * R * 0.2, q = R * 0.74 * k - Math.hypot(ox, oy), hh = V.H / 2 + Math.abs(cy - V.H / 2), side = q > hh ? Math.sqrt(q * q - hh * hh) : 0;
-  if (side > 20) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cx - side, V.H); ctx.rect(cx + side, 0, V.W - cx - side, V.H); ctx.clip(); }
-  V.lensBlit(V._boxPic, cx + ox, cy + oy, R * 1.7 * k, 1);
-  if (side > 20) ctx.restore();
+  const k = V.rk || 1, ox = -V.shadowX, oy = -V.shadowY + V.blackout * R * 0.2, q = R * 0.74 * k - Math.hypot(ox, oy), hh = V.H / 2 + Math.abs(cy - V.H / 2), side = q > hh ? Math.sqrt(q * q - hh * hh) : 0, split = side > 20;
+  const bx = cx + ox, by = cy + oy, br = R * 1.7 * k, bs = 384 / (br * 2);
+  if (split) { // the two outer thirds of the ring, each cut from the picture where it starts to show
+    const xl = cx - side, xr = cx + side, wl = xl - (bx - br), wr = bx + br - xr;
+    if (wl > 0) g.drawImage(V._boxPic, 0, 0, wl * bs, 384, bx - br, by - br, wl, br * 2);
+    if (wr > 0) g.drawImage(V._boxPic, (xr - (bx - br)) * bs, 0, wr * bs, 384, xr, by - br, wr, br * 2);
+  } else g.drawImage(V._boxPic, bx - br, by - br, br * 2, br * 2);
+  g.fillStyle = '#020305';
+  if (bx - br > 0) g.fillRect(0, 0, bx - br + 0.6, V.H); if (bx + br < V.W) g.fillRect(bx + br - 0.6, 0, V.W, V.H);
+  if (by - br > 0) g.fillRect(0, 0, V.W, by - br + 0.6); if (by + br < V.H) g.fillRect(0, by + br - 0.6, V.W, V.H);
+  if (split && c <= 0.02) V.veilDown(0, cx - side, cx + side); else V.veilDown(0);
+  // how much air is left, as two hairlines either side of the crosshair closing toward the bottom
+  if (c > 0.02 && !V.noReticle && sim.sh.holding) {
+    const f = clamp(sim.sh.breath / sim.st.breath, 0, 1), ra = Math.min(R, V.hh) * 0.47, len = 0.62 * f;
+    ctx.lineCap = 'round';
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.beginPath(); ctx.arc(cx, cy, ra, 0.62 - len * 2, 0.62); ctx.moveTo(cx + Math.cos(Math.PI - 0.62) * ra, cy + Math.sin(Math.PI - 0.62) * ra); ctx.arc(cx, cy, ra, Math.PI - 0.62, Math.PI - 0.62 + len * 2);
+      ctx.lineWidth = pass ? 1.4 : 3; ctx.strokeStyle = pass ? (V.low > 0.25 ? 'rgba(255,120,96,' : 'rgba(170,214,255,') + (0.75 * c).toFixed(3) + ')' : 'rgba(0,0,0,' + (0.3 * c).toFixed(3) + ')'; ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
   if (V.blackout > 0.03) { ctx.fillStyle = 'rgba(0,0,0,' + V.blackout * 0.35 + ')'; ctx.fillRect(cx - cam.hw * 1.3, cy - cam.hh * 1.3, cam.hw * 2.6, cam.hh * 2.6); }
 };
 
@@ -13097,7 +13247,7 @@ function dkGlow(ctx, x, y, r, rgb, a, ry) {
   if (!(a > 0.004)) return;
   const ga = ctx.globalAlpha, op = ctx.globalCompositeOperation; ry = ry || r;
   ctx.globalAlpha = ga * Math.min(1, a); ctx.globalCompositeOperation = 'lighter';
-  ctx.drawImage(dkGlowPic(rgb), x - r, y - ry, r * 2, ry * 2);
+  kxSoft(ctx, 'd' + rgb, dkGlowPic(rgb), x - r, y - ry, r * 2, ry * 2);
   ctx.globalAlpha = ga; ctx.globalCompositeOperation = op;
 }
 // A beacon that swells and fades instead of snapping on and off. It is lit
@@ -16813,7 +16963,7 @@ function twGlowE(ctx, x, y, rx, ry, hex, a) {
   if (a < 0.012) return;
   const op = ctx.globalCompositeOperation, al = ctx.globalAlpha;
   ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (a > 1 ? 1 : a);
-  ctx.drawImage(twSprite(hex), x - rx, y - ry, rx * 2, ry * 2);
+  kxSoft(ctx, 't' + hex, twSprite(hex), x - rx, y - ry, rx * 2, ry * 2);
   ctx.globalAlpha = al; ctx.globalCompositeOperation = op;
 }
 function twGlow(ctx, x, y, r, hex, a) { twGlowE(ctx, x, y, r, r, hex, a); }
@@ -16821,7 +16971,7 @@ function twGlow(ctx, x, y, r, hex, a) { twGlowE(ctx, x, y, r, r, hex, a); }
 function twPuff(ctx, x, y, rx, ry, hex, a) {
   if (a < 0.012) return;
   const al = ctx.globalAlpha; ctx.globalAlpha = al * a;
-  ctx.drawImage(twSprite(hex), x - rx, y - ry, rx * 2, ry * 2);
+  kxSoft(ctx, 't' + hex, twSprite(hex), x - rx, y - ry, rx * 2, ry * 2);
   ctx.globalAlpha = al;
 }
 // A small red aircraft warning light. It swells and fades rather than switching.
@@ -36756,6 +36906,10 @@ Game.label = function (ctx, s, x, y, col, size) {
   ctx.fillStyle = col; ctx.fillText(s, x, y + 0.5);
 };
 
+// Leaving a contract lets go of the big pictures its scene was drawn with, so that playing one after
+// another never piles them up (a phone closes a page that holds too many).
+{ const stop0 = Game.stop; Game.stop = function () { const S = Game.sim && Game.sim.S; const r = stop0.apply(this, arguments); if (Game.view) Game.view.release(S); return r; }; }
+
 
 // ===== 26_envkills.js =====
 // ---------------------------------------------------------------------------
@@ -46269,4 +46423,5 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 
 })();
+;(function () { var f = function () { var b = document.getElementById("boot"); if (b) b.parentNode.removeChild(b); }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", f); else f(); setTimeout(f, 4000); })();
 </script>
