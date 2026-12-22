@@ -12,7 +12,7 @@ const fs = require('fs');
 const src = fs.readFileSync(path.join(__dirname, 'ui_wide.js'), 'utf8');
 const grab = (name) => { const i = src.indexOf('function ' + name), j = src.indexOf('\n}\n', i); return '(' + src.slice(i, j + 2) + ')'; };
 const AUDIT = grab('auditInPage'), RICH = grab('richSaveInPage');
-const SIZES = { 844: [844, 390, 50, 21], 667: [667, 375, 50, 21], '667f': [667, 375, 0, 0], 932: [932, 430, 59, 21] };
+const SIZES = { tall: [390, 844, 0, 20], 844: [844, 390, 50, 21], 667: [667, 375, 50, 21], '667f': [667, 375, 0, 0], 932: [932, 430, 59, 21] };
 
 const fakeRes = (o) => Object.assign({ win: true, stars: 3, clean: true, precise: true, challenge: true, shots: 1, par: 1, time: 74.3, retryAt: 31, kills: [{ how: 'shot', id: 't', part: 'head', t: 70 }], outcome: null, stats: { longest: 487, heads: 1, kills: 1, duck: true } }, o || {});
 const SCREENS = {
@@ -42,7 +42,7 @@ const SCREENS = {
   inspect: () => { CB.UI.inspectSkin('kintsugi', 'halden', () => CB.UI.closeOverlay()); },
   gunroom: () => { CB.UI.closeOverlay(); CB.UI.gallery(); },
   collection: () => { CB.UI.tab = 'collection'; CB.UI.colTab = 'skins'; CB.UI.hub(); },
-  caches: () => { CB.UI.colTab = 'caches'; CB.UI.hub(); },
+  caches: () => { CB.UI.closeOverlay(); CB.UI.tab = 'collection'; CB.UI.colTab = 'caches'; CB.UI.hub(); },
   cachesend: () => { document.querySelector('#ui .scroll').scrollTop = 9999; },
   medals: () => { CB.UI.colTab = 'medals'; CB.UI.hub(); },
   progress: () => { CB.UI.colTab = 'progress'; CB.UI.hub(); },

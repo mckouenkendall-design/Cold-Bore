@@ -37,8 +37,6 @@
 .overlay.tk { background: rgba(4, 6, 9, .92); align-items: stretch; }
 @keyframes tkin { from { opacity: 0; } }
 .tk-raybox { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.tk-rays { position: absolute; left: 50%; top: 50%; width: 1600px; height: 1600px; margin: -800px 0 0 -800px; pointer-events: none; opacity: .5;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 170, 60, .14) 0deg 5deg, rgba(255, 170, 60, 0) 5deg 15deg); -webkit-mask-image: radial-gradient(circle, #000 0, rgba(0, 0, 0, .6) 22%, transparent 48%); mask-image: radial-gradient(circle, #000 0, rgba(0, 0, 0, .6) 22%, transparent 48%); animation: spin 40s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes badgein { from { transform: scale(2.6) translateY(-30px); opacity: 0; } }
 /* a dark display bed, lit from above (instead of the pale grey plate) */
@@ -71,10 +69,8 @@
 .stage.plate { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -22px 30px rgba(0, 0, 0, .35), inset 0 -2px 0 rgba(255, 170, 60, .45); }
 /* numbers on the stat bars, and ghost bars for a part being tried */
 
-.pk-hint { font-size: 12px; color: var(--mute); margin: 0 0 8px; }
 .preview .sh-head { padding-left: 4px; }
 .preview .stage { flex: 1 1 110px; min-height: 96px; }
-.pv-tag { position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 6px; background: rgba(95, 211, 138, .16); border: 1px solid rgba(95, 211, 138, .6); color: var(--green); font: 600 11px var(--body); }
 .pv-part { position: relative; flex: none; display: flex; align-items: center; gap: 10px; min-height: 56px; }
 .pv-pic { position: relative; width: 120px; height: 52px; border-radius: 8px; overflow: hidden; flex: none; } .pv-pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pv-t { flex: 1; min-width: 0; } .pv-t i { display: block; font-style: normal; font-size: 11.5px; color: var(--mute); line-height: 1.3; } .pv-t b { display: block; font: 700 15px var(--mono); color: var(--amber2); }
@@ -107,10 +103,9 @@
 
 /* ---- the briefing as a dossier ---- */
 
-
 /* ---- contracts: a case board ---- */
 
-.cstamp, .ce-stamp { display: inline-block; padding: 3px 10px 2px; border: 3px solid #e0483a; border-radius: 6px; color: #e0483a; font: 800 16px var(--head); letter-spacing: .2em; text-transform: uppercase; transform: rotate(-6deg);
+.ce-stamp { display: inline-block; padding: 3px 10px 2px; border: 3px solid #e0483a; border-radius: 6px; color: #e0483a; font: 800 16px var(--head); letter-spacing: .2em; text-transform: uppercase; transform: rotate(-6deg);
   -webkit-mask-image: var(--grunge, none); mask-image: var(--grunge, none); -webkit-mask-size: 220px 90px; mask-size: 220px 90px; }
 .dly { font-style: normal; color: #b8341f; font-weight: 700; }
 /* a file not open yet: manila, redacted */
@@ -122,7 +117,6 @@
 @keyframes xdraw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .ce-side { flex: 0 0 40%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: calc(var(--sat) + 14px) calc(var(--sar) + 16px) calc(var(--sab) + 10px) 16px; background: linear-gradient(90deg, rgba(0, 0, 0, .4), rgba(0, 0, 0, 0) 30%), #161a1f; border-left: 1px solid rgba(255, 255, 255, .06); overflow-y: auto; }
 .ce-stamp { align-self: flex-start; font-size: 26px; opacity: 0; animation: stampin .34s cubic-bezier(.2, .9, .3, 1.15) forwards; margin: 2px 0 4px; }
-.ce-de { margin-top: 4px; }
 .chend .cta { margin-top: auto; }
 
 /* ---- the dossier ---- */
@@ -187,20 +181,7 @@
 @media (max-width: 780px) {
   .dec { grid-template-columns: minmax(0, 1fr) auto; } .dq { grid-column: 1 / -1; }
   .br b { overflow-wrap: anywhere; } .ends { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bchip { padding: 3px 5px; } .bchip svg { display: none; } .bchip i { font-size: 7.5px; } .bchip b { font-size: 11px; }
-  .tc-photo { width: 78px; height: 108px; }
-  .co-bar { flex-direction: column; align-items: stretch; gap: 6px; min-height: 0; padding-top: 4px; }
-  .co-info h3 { font-size: 20px; } .co-info p { font-size: 12px; }
-  .co-btns .btn { flex: 1 1 auto; padding: 0 8px; font-size: 11.5px; }
-  .co-pre { position: static; min-height: 52px; }
-  .co-leg { font-size: 40px; }
-  .stamp h1 { font-size: 22px; } .stars.big.pay i { width: 34px; height: 34px; }
-  .rp-cr b { font-size: 19px; } .rp-xp b { font-size: 14px; }
-  .sp-face { width: 46px; height: 46px; } .sp-t p { font-size: 14px; }
-  .tk-badge { width: 116px; height: 116px; } .tk-t h2 { font-size: 32px; } .tk-in { gap: 18px; }
-  .tk-in.ub h2 { font-size: 28px; } .ub-stage { height: 128px; }
 }
-body.portrait .results.pay > .rs-shade { background: linear-gradient(rgba(6, 8, 12, .55), rgba(6, 8, 12, .9) 45%); }
 body.portrait .tk-in { flex-direction: column; text-align: center; } body.portrait .tk-rew, body.portrait .tk-guns { justify-content: center; }
 body.portrait .tk-in.ub .tk-t { display: block; text-align: left; }
 
@@ -262,8 +243,6 @@ body.portrait .tk-in.ub .tk-t { display: block; text-align: left; }
 .shelfi .btn { min-height: 40px; padding: 0 6px; font-size: 12px; margin-top: auto; }
 .shelfi.sold { opacity: .75; } .sh-sold { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; margin-top: auto; color: var(--green); font-size: 12px; font-weight: 700; } .sh-sold svg { width: 13px; height: 13px; }
 .brief .dly { color: #ff8a6a; }
-@media (max-width: 780px) {
-}
 
 /* settings: About at the end, with the build stamp and tester mode */
 .setgroup.about .setrow.info { min-height: 0; } .setgroup.about .bld { font-family: var(--mono); color: var(--dim); }
