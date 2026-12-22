@@ -22,7 +22,7 @@ UI.targetPhoto = function (M, w, h, empty) { // empty: the place without the tar
   const dpr = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement('canvas');
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
-  const shot = UI.shoot(M, 0, w, h), sim = shot && shot.sim;
+  const shot = UI.shoot(M, 0, w, h, true), sim = shot && shot.sim;
   let T = [];
   if (sim && !empty) {
     let ids = (sim.rules.kill || []).slice(); if (!ids.length) ids = sim.actors.filter((a) => a.role === 'target').map((a) => a.id);

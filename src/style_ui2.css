@@ -282,7 +282,7 @@ button.slot { background: rgba(255, 255, 255, .055); margin-bottom: 6px; } butto
 .cacheopen::before { content: ""; position: absolute; inset: 0; background: #06080b; opacity: 0; transition: opacity .8s; } .cacheopen.dark::before { opacity: .72; } .cacheopen.open::before { opacity: .35; transition-duration: .2s; }
 .co-stage { position: absolute; left: var(--sal); right: var(--sar); top: var(--sat); bottom: calc(var(--sab) + 56px); }
 .co-case { position: absolute; left: 50%; top: 0; width: min(540px, 76%); height: 100%; margin-left: calc(min(540px, 76%) / -2); transform-origin: 50% 70%; }
-.cacheopen.open .co-case { transition: transform .5s cubic-bezier(.2, .8, .2, 1), opacity .4s; transform: translateY(20%) scale(.8); } .cacheopen.shown .co-case { opacity: .28; }
+.cacheopen.open .co-case { transition: transform .5s cubic-bezier(.2, .8, .2, 1), opacity .4s; transform: translateY(20%) scale(.8); } .cacheopen.shown .co-case { opacity: .13; }
 .latch { position: absolute; width: 60px; height: 60px; border-radius: 50%; z-index: 2; } .latch.off, .cacheopen.open .latch { display: none; }
 .co-rise { position: absolute; left: 0; right: 0; top: 4%; height: 66%; max-width: 760px; margin: 0 auto; opacity: 0; pointer-events: none; } .co-rise::before { content: ""; position: absolute; inset: 0 4%; background: radial-gradient(closest-side, var(--rc), rgba(0, 0, 0, 0)); opacity: .34; }
 .co-gun { position: absolute; inset: 0; overflow: hidden; } .co-gun canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .cacheopen.shown .co-rise { opacity: 1; animation: rise .5s cubic-bezier(.2, .9, .3, 1) both; }
@@ -298,7 +298,7 @@ button.slot { background: rgba(255, 255, 255, .055); margin-bottom: 6px; } butto
 .co-btns { display: flex; flex: none; gap: 8px; margin: 0; } .co-btns .btn { padding: 0 14px; white-space: nowrap; } .co-btns .ghost { background: #2b343f; }
 .co-pre { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; min-height: 44px; opacity: 0; } .cacheopen.ready:not(.dark) .co-pre { opacity: 1; transition: opacity .2s; } .cacheopen.open .co-pre { display: none; } .co-hint { font-size: 15px; font-weight: 600; color: var(--ink); } .co-pre .btn { position: absolute; right: 0; }
 .openall .sh-body > .co-set { font-size: 13px; margin-bottom: 8px; } .oagrid { gap: 12px; } .oa, .oa.r3, .oa.r4 { padding: 0; border: 0; background: none; box-shadow: none; } .oa-pic { box-shadow: inset 0 -2px 0 var(--rc); height: 60px; border-radius: 6px; } .oa b { font: 600 13px var(--body); } .oa i { font-size: 11.5px; } .oa em, .oa.dupe em { background: rgba(9, 12, 16, .75); color: var(--ink); font: 700 11.5px var(--body); }
-@media (max-width: 780px) { .co-btns .btn { padding: 0 10px; font-size: 13px; } .co-info h3 { font-size: 23px; } .co-bar { gap: 12px; } }
+@media (max-width: 780px) { .co-btns .btn { font-size: 13px; } .co-info h3 { font-size: 23px; } }
 
 /* ---- medals, dossier, range, settings ---- */
 .mtop { gap: 12px; } .mt-n b { font: 800 28px/1 var(--head); color: var(--ink); } .mt-n span { font-size: 12px; } .mt-bar { height: 3px; } .mt-bar i, .mbar i { background: var(--paper); }
@@ -332,6 +332,7 @@ textarea { border: 0; }
   .ce-side { gap: 6px; padding-top: calc(var(--sat) + 10px); } .ce-side h2 { font-size: 23px; } .ce-stamp { font-size: 18px; margin: 0; } .ce-tot { gap: 6px 10px; } .ce-tot b { font-size: 20px; } .ce-dec canvas { width: 36px; height: 36px; }
   .bigstars { min-height: 32px; } .bigstars .stars.big i { width: 31px; height: 31px; } .rs-shot b { font-size: clamp(50px, 17vh, 64px); } .rs-shot span { font-size: 17px; } .rs-shot > i { font-size: 22px; margin-right: 10px; }
   .results.lose .side { gap: 7px; } .rs-bad > b { font-size: 46px; } .nexttime { font-size: 13px; line-height: 1.35; margin-top: 4px; }
+  .co-bar { flex-direction: column; align-items: stretch; gap: 8px; } .co-btns .btn { flex: 1; padding: 0 6px; } .co-info p { font-size: 12px; } .ub-stage { height: 38vh; min-height: 0; } .tk-t h2 { font-size: 32px; }
   .cgrid { gap: 16px; } .cc-n { font-size: 17px; } .logo { font-size: 64px; } .t-links { gap: 14px; } .t-links button { flex: none; font-size: 13px; }
 }
 

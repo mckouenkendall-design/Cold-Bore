@@ -99,6 +99,7 @@ UI.paintIntel = function (cv, M, v) {
     box = briefScope(x, w, h, B, pt, span, 0.13);
     if (!A && !o) box = null;
   } catch (e) { const s = UI.sceneShot(M, v, w, h); if (s) x.drawImage(s.cv, 0, 0, w, h); }
+  if (box) box.y1 = Math.min(box.y0 + (box.y1 - box.y0) * (A ? 0.6 : 1), h * 0.52); // head and chest: the rest is often behind a sill
   briefBox(x, box);
 };
 

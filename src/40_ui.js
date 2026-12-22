@@ -229,16 +229,16 @@ UI.watch = function (where, list) {
 };
 UI.unwatch = function (where) { (UI.io[where] || []).forEach((io) => io.disconnect()); UI.io[where] = []; };
 // Pictures waiting to be drawn are done a few at a time, so a long list never holds up a frame.
-UI.queue = function (j) { j.queued = true; UI.pq.push(j); if (!UI.pumping) { UI.pumping = true; setTimeout(UI.pump, 0); } };
+UI.queue = function (j) { j.queued = true; if (j.kind === 'tphoto' && j.cv.closest('.next')) UI.pq.unshift(j); else UI.pq.push(j); /* the contract to play next is developed first */ if (!UI.pumping) { UI.pumping = true; setTimeout(UI.pump, 0); } };
 UI.pump = function () {
-  const t0 = performance.now();
+  const t0 = performance.now(); let big = false;
   while (UI.pq.length && performance.now() - t0 < 7) {
     const j = UI.pq.shift(); j.queued = false;
     if (!j.cv.isConnected) continue;
     UI.paintJob(j); j.done = true;
-    if (j.kind === 'thumb' || j.kind === 'tphoto') break; // a scene or a target photo is a big job: one per turn
+    if (j.kind === 'thumb' || j.kind === 'tphoto') { big = true; break; } // a scene or a target photo is a big job: one per turn
   }
-  if (UI.pq.length) setTimeout(UI.pump, 16); else UI.pumping = false;
+  if (UI.pq.length) setTimeout(UI.pump, big ? 45 : 16); else UI.pumping = false;
 };
 // A picture of a mission's scene, drawn once at the size asked for and then kept.
 UI.sceneShot = function (M, vi, w, h) {
@@ -252,13 +252,14 @@ UI.sceneShot = function (M, vi, w, h) {
   return s;
 };
 // The same, but drawn afresh and handed over with the copy of the mission it was drawn from.
-UI.shoot = function (M, vi, w, h) {
+//   quick: a softer, cheaper one for a small photograph (the place is out of focus behind the target anyway)
+UI.shoot = function (M, vi, w, h, quick) {
   try {
     const cv = document.createElement('canvas'), st = buildStats('halden');
     const sim = new Sim(M, st, vi, { flags: Save.data.flags, shotSeed: 1 });
-    for (let i = 0; i < 45; i++) sim.step(1 / 30);
+    for (let i = 0; i < (quick ? 6 : 45); i++) sim.step(1 / 30);
     sim.S.objects.forEach((o) => { if (o.kind === 'duck') o.alive = false; }); // a picture never gives away where the rubber duck is hidden
-    const V = new View(cv), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const V = new View(cv), dpr = quick ? 1 : Math.min(2, window.devicePixelRatio || 1);
     V.layout(w, h, dpr, 'plain');
     const b = sim.S.bounds, zr = sim.S.refZ - sim.eye0.z, spanMil = ((b.x1 - b.x0) / zr) * 1000;
     sim.sh.zoom = sim.sh.zoomT = clamp((FOV_AT_1X / (spanMil * 0.5)) * ((V.R * 2) / w), 1.5, 14);
