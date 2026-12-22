@@ -255,8 +255,6 @@ View.prototype.drawSoft = function (cam) {
   V._softG.globalCompositeOperation = 'copy'; V._softG.drawImage(cv, 0, 0, w, h);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(0.9, a * 1.1); ctx.imageSmoothingEnabled = true;
   ctx.drawImage(V._softC, 0, 0, cv.width, cv.height);
-  // a second, wider copy for the glow round bright things
-  ctx.globalAlpha = Math.min(0.5, a * 0.5); ctx.drawImage(V._softC, -cv.width * 0.008, -cv.height * 0.008, cv.width * 1.016, cv.height * 1.016);
   ctx.restore();
 };
 
@@ -287,6 +285,10 @@ View.prototype.drawEyeBox = function (sim, cam) {
   }
   // (always there: a breath of shadow on one side of the rim that drifts with the sway)
   if (!V._boxPic) V._boxPic = lensSprite(384, (g) => { const u = 1 / 1.7, q = g.createRadialGradient(0, 0, u * 0.74, 0, 0, u * 1.02); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(0.35, 'rgba(0,0,0,0.16)'); q.addColorStop(0.75, 'rgba(0,0,0,0.72)'); q.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
-  const k = V.rk || 1; V.lensBlit(V._boxPic, cx - V.shadowX, cy - V.shadowY + V.blackout * R * 0.2, R * 1.7 * k, 1);
+  // (its middle is empty, so while it is near the centre only the two sides are laid down)
+  const k = V.rk || 1, ox = -V.shadowX, oy = -V.shadowY + V.blackout * R * 0.2, q = R * 0.74 * k - Math.hypot(ox, oy), hh = V.H / 2 + Math.abs(cy - V.H / 2), side = q > hh ? Math.sqrt(q * q - hh * hh) : 0;
+  if (side > 20) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cx - side, V.H); ctx.rect(cx + side, 0, V.W - cx - side, V.H); ctx.clip(); }
+  V.lensBlit(V._boxPic, cx + ox, cy + oy, R * 1.7 * k, 1);
+  if (side > 20) ctx.restore();
   if (V.blackout > 0.03) { ctx.fillStyle = 'rgba(0,0,0,' + V.blackout * 0.35 + ')'; ctx.fillRect(cx - cam.hw * 1.3, cy - cam.hh * 1.3, cam.hw * 2.6, cam.hh * 2.6); }
 };

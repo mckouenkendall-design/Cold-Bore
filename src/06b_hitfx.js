@@ -66,7 +66,7 @@ View.prototype.fxCam = function (dt) {
 const HFX_CASE = { c22: 0.4, c556: 0.62, c9s: 0.55, c300s: 0.6, c65: 0.8, c308: 0.85, c762r: 0.88, c8mm: 0.92, c300m: 1.05, c338: 1.15, c408: 1.25, c50: 1.45 };
 View.prototype.throwBrass = function (K) {
   if (this.mode !== 'wide') return;
-  const R = Math.random; this.brass = { t: 0, s: HFX_CASE[K.cal] || 0.8, x: 0.62 + R() * 0.08, y: 0.72, vx: 1.7 + R() * 0.5, vy: -1.9 - R() * 0.4, r: R() * 6, vr: 15 + R() * 8 };
+  const R = Math.random; this.brass = { t: 0, s: HFX_CASE[K.cal] || 0.8, x: 0.3 + R() * 0.08, y: 0.86, vx: 1.25 + R() * 0.4, vy: -2.1 - R() * 0.4, r: R() * 6, vr: 15 + R() * 8 };
 };
 View.prototype.drawBrass = function (cam, dt) {
   const V = this, b = V.brass; if (!b) return;

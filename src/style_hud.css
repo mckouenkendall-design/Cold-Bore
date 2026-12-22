@@ -55,6 +55,8 @@ body.ffwd #hud::before { content: ""; position: absolute; inset: 0; border: 2px 
 .cell-zero.dial .zbtn.down { background: rgba(255, 170, 60, .3); }
 body.portrait .h-strip .cell, body.portrait .h-strip .cell-hold { padding-left: 9px; padding-right: 9px; min-width: 0; }
 body.portrait .h-strip .cell-hold { flex-grow: 2; }
+body.portrait .h-strip.has-dial .cell { flex: 1 1 auto; padding-left: 7px; padding-right: 7px; } body.portrait .h-strip.has-dial .cell-hold b { font-size: 16px; gap: 4px; } body.portrait .h-strip.has-dial .cell-hold b .hw { font-size: 14px; } body.portrait .h-strip.has-dial .cell-zero.dial { flex: 0 0 auto; padding: 0 3px; }
+body.portrait .h-obj span { display: block; font-size: 12px; overflow: visible; }
 /* noise cover and the alarm are tabs standing on the strip */
 .h-pills { gap: 6px; }
 .pill { display: none; font-size: 10px; line-height: 1; letter-spacing: .13em; padding: 4px 10px; white-space: nowrap; }
@@ -120,7 +122,9 @@ body.landscape .h-coach.notext .cc-tx { display: none; }
 .h-zoom .zk i { font: 700 10px/1 var(--mono); font-style: normal; color: var(--amber); }
 body.landscape .h-zoom .zt { width: 100%; background: none; border: 0; }
 body.landscape .h-zoom .zf { display: none; }
+body.portrait .h-zoom { width: 54px; }
 body.portrait .h-zoom .za { display: none; }
+body.short .h-cap .radio, body.short .h-cap .hintbox { font-size: 11.5px; line-height: 1.2; min-height: 0; padding: 3px 3px 3px 8px; }
 body.portrait .h-zoom .zt { margin-left: 28px; width: 6px; border: 0; background: rgba(190, 210, 235, .2); }
 body.portrait .h-zoom .zf { background: var(--amber); opacity: .8; }
 

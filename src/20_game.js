@@ -159,7 +159,7 @@ Game.placeHud = function () {
     // the left, the zoom arc along the rim of the glass; one strip of numbers along the bottom;
     // the captions along the top. Nothing is ever put within reach of the crosshair.
     document.body.classList.remove('short'); document.body.classList.remove('coach-top');
-    const sf = G.safe, L = sf.l, Rt = sf.r, B = Math.min(sf.b, 12), k = Hh < 385 ? 0.94 : Hh > 420 ? 1.06 : 1, slim = W < 760; // (slim: an older, shorter phone)
+    const sf = G.safe, L = sf.l, Rt = sf.r, B = Math.min(sf.b, 15), k = Hh < 385 ? 0.94 : Hh > 420 ? 1.06 : 1, slim = W < 760; // (slim: an older, shorter phone)
     document.body.classList.toggle('slim', slim);
     const put = (e, x, y, d) => P(e, { left: Math.round(x - d / 2), top: Math.round(y - d / 2), width: d, height: d, right: 'auto', bottom: 'auto' });
     const fd = Math.round(98 * k), fx = W - Rt - 14 - fd / 2, fy = Hh - B - 10 - fd / 2;
@@ -189,7 +189,7 @@ Game.placeHud = function () {
     const cl = L + 60, cr = W - Rt - (slim ? 58 : 106), half = Math.min(V.cx - cl, cr - V.cx, 236), cw = slim ? half * 2 : 300;
     P(h.coach, { left: Math.round(slim ? V.cx - half : cl), top: sf.t + 8, width: cw, right: 'auto', bottom: 'auto' });
     const low = G.coach && slim, a = low ? Math.max(marks && !beside ? clearL : 0, xAt(y1) + 28) : G.coach ? cl + cw + 10 : V.cx - half, b = low ? fx - 97 * k - 42 * k : G.coach ? cr : V.cx + half, ct = sf.t + 8;
-    P(h.cap, { left: Math.round(a), right: Math.round(W - b), top: low ? 'auto' : ct, bottom: low ? sb + stH + 24 : 'auto', width: 'auto' });
+    P(h.cap, { left: Math.round(a), right: Math.round(W - b), top: low ? 'auto' : ct, bottom: low ? sb + stH + 20 : 'auto', width: 'auto' });
     G.capRoom = V.cy - 52 - ct;
     P(h.tags, { left: L + 12, top: 76, width: Math.min(270, V.cx - L - 12 - 56), right: 'auto', bottom: 'auto' });
     // What a round did: one line over the strip, well under the crosshair
