@@ -10,6 +10,8 @@
 //             kind of cloud, 0 to 1); moon (phase 0 new .. 0.5 full .. 1 new); stars (how many
 //             the town's glow leaves); milky (a Milky Way); rays; cloudCols; drift (cloud speed)
 //   grade     a colour wash over the finished picture (06c_air.js): { top, bot, a, warm, glow }
+//   key       the main light (KX_KEY in 04_scenekit.js): col, shade, lift, sink, con, hard
+//   veil      how thick the haze between the planes is (1 is normal)
 //   wet       the ground still wet from rain (puddles that mirror the lights)
 //   dress     which dressing variant a location uses (autumn, frost, flowers, neon...)
 // S.time, S.weather and everything a mission is made of stay exactly as they were.
@@ -50,20 +52,20 @@ const LOOKS = {
   c4m7: { name: 'neon storm', pal: { skyTop: '#06051a', skyBot: '#24183e', fog: '#1e1636', amb: '#100a22' }, lampCol: '#d8e4ff', sky: { stars: 0 }, wet: 1, grade: { top: '#7a3ab0', bot: '#2a8ac0', a: 0.12 }, dress: 'neon' },
   c4m8: { name: 'before dawn', pal: { skyTop: '#0a0c26', skyBot: '#4a2e4a', fog: '#2e2240', amb: '#140e24' }, lampCol: '#ffd090', sky: { mid: '#1e1a40', glow: '#a05a50', stars: 0.6, moon: 0.92, heaps: 0.2, cirrus: 0.8, cloudCols: { lit: '#c08070', body: '#2e2440', under: '#3a2a3a' } }, grade: { bot: '#ff7a5a', a: 0.08 } },
   // ---- chapter 5 ----
-  c5m1: { name: 'industrial sunset', pal: { skyTop: '#2a1e44', skyBot: '#f0884a', fog: '#b0705e', amb: '#3a2440' }, sky: { mid: '#9a4a5e', heaps: 0.3, cirrus: 1 }, grade: { bot: '#ff8a3a', a: 0.12, glow: 0.18 } },
-  c5m2: { name: 'golden afternoon', pal: { skyTop: '#2f70c4', skyBot: '#ece2c8', fog: '#d8d2bc', amb: '#ffd8a0', ambT: 0.06 }, sky: { heaps: 0.55, cirrus: 0.7, glow: '#fff4dc' }, grade: { top: '#3f6fb8', bot: '#ffb060', warm: 0.05, a: 0.09, glow: 0.1 }, heat: 0.6 },
+  c5m1: { name: 'industrial sunset', pal: { skyTop: '#2a1e44', skyBot: '#f0884a', fog: '#b0705e', amb: '#3a2440' }, sky: { mid: '#9a4a5e', heaps: 0.3, cirrus: 1 }, grade: { bot: '#ff8a3a', a: 0.1, glow: 0.12 } },
+  c5m2: { name: 'golden afternoon', pal: { skyTop: '#2f70c4', skyBot: '#ece2c8', fog: '#d8d2bc', amb: '#ffd8a0', ambT: 0.06 }, sky: { heaps: 0.55, cirrus: 0.7, glow: '#fff4dc' }, grade: { top: '#3f6fb8', bot: '#ffb060', warm: 0.03, a: 0.08, glow: 0.03 }, key: { con: 0.34, sink: 0.22 }, heat: 0.6 },
   c5m3: { name: 'moonlit river', pal: { skyTop: '#030a1c', skyBot: '#1a3060', fog: '#16284c', amb: '#0a1632', water: '#10224a' }, sky: { moon: 0.45, stars: 0.9, milky: 0.35, heaps: 0.25, cirrus: 0.5, cloudCols: { lit: '#8a9cc6' } }, grade: { top: '#3a5aaa', a: 0.1 } },
-  c5m4: { name: 'grey rain', sky: { deck: 1 }, wet: 1, grade: { top: '#9aa8b8', a: 0.06 } },
+  c5m4: { name: 'grey rain', sky: { deck: 1 }, wet: 1, key: { con: 0.5, sink: 0.34, shade: '#26364a' }, veil: 0.6, grade: { top: '#9aa8b8', a: 0.06 } },
   c5m5: { name: 'storm over the house', pal: { skyTop: '#04060c', skyBot: '#161c2a', fog: '#121824', amb: '#06080e' }, sky: { stars: 0 }, wet: 1, grade: { top: '#2a3a5a', a: 0.12 } },
   c5m6: { name: 'pink dusk', pal: { skyTop: '#2a2a5c', skyBot: '#f29aa0', fog: '#c08a9a', amb: '#3a2c52' }, sky: { mid: '#8a5a8e', heaps: 0.5, cirrus: 0.9 }, grade: { bot: '#ff8aa0', a: 0.1, glow: 0.14 } },
-  c5m7: { name: 'red sunset', pal: { skyTop: '#1a1838', skyBot: '#e2603c', fog: '#aa5c58', amb: '#3a2236' }, sky: { mid: '#7a3450', heaps: 0.35, cirrus: 1 }, grade: { bot: '#ff5a30', a: 0.12, glow: 0.2 } },
+  c5m7: { name: 'red sunset', pal: { skyTop: '#1a1838', skyBot: '#e2603c', fog: '#aa5c58', amb: '#3a2236' }, sky: { mid: '#7a3450', heaps: 0.35, cirrus: 1 }, grade: { bot: '#ff5a30', a: 0.09, glow: 0.1 } },
   c5m8: { name: 'sodium yard', pal: { skyTop: '#0a0a12', skyBot: '#34282a', fog: '#2a2024', amb: '#140e12' }, lampCol: '#ffaa50', sky: { stars: 0.3, heaps: 0.3, cityGlow: 1.6, cloudCols: { under: '#5a3826', body: '#261c22' } }, grade: { bot: '#ff9030', a: 0.1 } },
   // ---- chapter 6: the ridge ----
   c6m1: { name: 'high and bright', pal: { amb: '#fff4e4', ambT: 0.1 }, sky: { heaps: 0.25, cirrus: 0.6 }, grade: { top: '#9ab8e0', a: 0.06 } },
   c6m2: { name: 'alpenglow dusk', pal: { skyTop: '#26285a', skyBot: '#f49478', fog: '#bf8a8a', amb: '#3a2c50' }, sky: { mid: '#7a5080', heaps: 0.3, cirrus: 1, milky: 0 }, grade: { bot: '#ff8a7a', a: 0.1, glow: 0.16 } },
   c6m3: { name: 'first sun on the snow', pal: { skyTop: '#3a4c80', skyBot: '#f6d0a8', fog: '#e0c8b4', amb: '#ffc8a0', ambT: 0.2 }, sky: { mid: '#8a86aa', heaps: 0.2, cirrus: 1 }, grade: { top: '#9aaee0', bot: '#ffb0a0', a: 0.08 } },
   c6m4: { name: 'blizzard', pal: { amb: '#a8b0ba', ambT: 0.26, fog: '#d0d6dc' }, sky: { deck: 1 }, grade: { top: '#c0d4ea', a: 0.08 } },
-  c6m5: { name: 'deep blue cold', pal: { skyTop: '#1a5ab8', skyBot: '#b8d4ee', amb: '#9ab8e8', ambT: 0.24, fog: '#c8dcf0' }, sky: { heaps: 0.15, cirrus: 0.9 }, grade: { top: '#6a9ae0', a: 0.08 } },
+  c6m5: { name: 'deep blue cold', pal: { skyTop: '#1a5ab8', skyBot: '#b8d4ee', amb: '#9ab8e8', ambT: 0.24, fog: '#c8dcf0' }, sky: { heaps: 0.15, cirrus: 0.9 }, grade: { top: '#6a9ae0', a: 0.06 }, key: { shade: '#1c2c4c', con: 0.6, sink: 0.42 } },
   c6m6: { name: 'violet snow at dusk', pal: { skyTop: '#22224e', skyBot: '#c48aa4', fog: '#a88aa8', amb: '#2e2a4e' }, sky: { mid: '#5a4a7a', deck: 0.6 }, grade: { top: '#6a5ab0', bot: '#ff9ab0', a: 0.1 } },
 };
 
