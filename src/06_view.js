@@ -33,6 +33,12 @@ View.prototype.layout = function (W, H, dpr, mode) {
   this.RR = mode === 'wide' ? Math.max(H * 0.62, Math.min(H * 0.9, W * 0.5 - 36)) : this.R;
   this.mode = mode;
 };
+// Let go of the full-size pictures this view keeps for a scene (they are made again when wanted).
+View.prototype.release = function (S) {
+  const V = this; (V._gradeMaps || []).forEach((m) => kxFree(m.c)); V._gradeMaps = null; (V._veils || []).forEach(kxFree); V._veils = null;
+  ['_rim', '_softB', '_softC', '_puffC', '_hideC', '_frame', '_shim', 'frostPic'].forEach((k) => { V[k] = kxFree(V[k]); }); V._rimKey = V._hideKey = null; V._sunSeen = V.lens = V._bolt = null;
+  kxFreeAll(S);
+};
 View.prototype.ppm = function (zoom) { return (this.R * 2) / (FOV_AT_1X / zoom); };
 
 View.prototype.add = function (f) { this.fx.push(f); if (this.fx.length > 400) this.fx.splice(0, this.fx.length - 400); };
@@ -81,6 +87,7 @@ View.prototype.project = function (sim, x, y, z) {
 View.prototype.draw = function (sim, dt, simDt) {
   const V = this, ctx = V.ctx, dpr = V.dpr, sh = sim.sh;
   V.rt += dt;
+  V.pace(sim, dt);
   if (V.fxHold(dt)) return; // the hit-stop: the picture holds on the frame of the hit (src/06b_hitfx.js)
   // a short mechanical rattle after a shot (two quick tones that die away, not noise)
   V.shake *= Math.exp(-dt * 9); V.flash *= Math.exp(-dt * 16); V.blackout *= Math.exp(-dt * 7); V.hitMark *= Math.exp(-dt * 3.2);
@@ -118,6 +125,26 @@ View.prototype.draw = function (sim, dt, simDt) {
   ring.addColorStop(0, '#000'); ring.addColorStop(0.25, '#1c2026'); ring.addColorStop(0.55, '#0c0e11'); ring.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.strokeStyle = ring; ctx.lineWidth = 32; ctx.beginPath(); ctx.arc(V.cx, V.cy, RB + 15, 0, TAU); ctx.stroke();
   ctx.strokeStyle = 'rgba(120,135,150,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(V.cx, V.cy, RB + 3.5, Math.PI * 1.1, Math.PI * 1.75); ctx.stroke();
+};
+
+// If the phone falls behind for a while, the extras nobody would miss are left out, a few at a time, and come
+// back when there is time for them. The sharpness of the picture is never touched. V.lite is how many
+// steps have been dropped: 1 the heat shimmer and the specks of dust in the air; 2 also the moment out of
+// focus while the zoom turns, and the smoke of your own shot drifting over the glass.
+// A phone held to 30 frames a second to save its battery is not behind: dropping things does not help it,
+// so when two steps have changed nothing they are given back and that is the end of it for this contract.
+View.prototype.pace = function (sim, dt) {
+  const V = this; let p = V._pace; if (!p || p.sim !== sim) { p = V._pace = { sim, t: 0, n: 0, late: 0, good: 0, was: 0, off: false }; V.lite = 0; }
+  if (p.off || V.mode === 'plain' || V.mode === 'attract' || (CB.Game && CB.Game.noAutoPause)) return;
+  p.t += dt; p.n++; if (dt > 0.0215) p.late++;
+  if (p.t < 2) return;
+  const mean = p.t / p.n, bad = p.late / p.n; p.t = p.n = p.late = 0; p.k = (p.k || 0) + 1;
+  if (p.k < 3) return; // (the first seconds of a contract are all making and loading)
+  if (bad > 0.3) {
+    p.good = 0;
+    if (V.lite < 2) { if (!V.lite) p.was = mean; V.lite++; }
+    else if (mean > p.was * 0.93) { V.lite = 0; p.off = true; }
+  } else if (bad < 0.04) { if (V.lite && ++p.good >= 8) { p.good = 0; V.lite--; if ((p.back = (p.back || 0) + 1) > 2) p.back = 0, V.lite++, p.off = true; } }
 };
 
 // Everything out in the world, as seen by a camera:

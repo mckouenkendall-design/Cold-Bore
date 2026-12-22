@@ -90,6 +90,7 @@ View.prototype.drawGlassFx = function (sim, cam, dt) {
   if (V.flashing && V.flashing.length) { for (let i = V.flashing.length - 1; i >= 0; i--) { const a = V.flashing[i]; if (--a._flash <= 0) { a._flash = 0; V.flashing.splice(i, 1); } } }
   V.drawBrass(cam, dt);
   const S = V.smoke; if (!S) return;
+  if (V.lite > 1) { V.smoke = null; return; }
   S.t += dt;
   const t = S.t, life = 0.9 + 0.8 * S.k; if (t > life) { V.smoke = null; return; }
   const cx = cam.cx, cy = cam.cy, R = V.R, pal = sim.S && sim.S.pal, dark = pal ? pal.dark || 0 : 0;

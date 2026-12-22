@@ -290,14 +290,17 @@ View.prototype.skyMoon = function (ctx, cam, sky, sx, sy, veiled) {
   // at an ordinary zoom both glows are kept as one picture the size they are shown at: laying that
   // down costs a third of stretching two small ones every frame
   const gd = this.dpr || 1, gN = Math.round(r * 24 * gd);
-  if (!veiled && gN <= 1500) {
-    if (!sky._mg || sky._mg.N !== gN) {
-      const c = kxCanvas(gN, gN), g = c.getContext('2d'); g.globalCompositeOperation = 'lighter';
+  // (while the zoom is turning it would have to be made afresh for every frame, so then they are stretched; it is
+  // kept at half size and doubled as it goes down, being nothing but soft light)
+  const mg = sky._mg || (sky._mg = { N: 0, c: null, ok: false, n: 0 }); if (mg.N !== gN) { mg.N = gN; mg.n = 0; mg.ok = false; }
+  if (!veiled && gN <= 1500 && (mg.ok || ++mg.n > 3)) {
+    if (!mg.ok) {
+      const h2 = Math.ceil(gN / 2); if (!mg.c) mg.c = kxCanvas(h2, h2); else mg.c.width = mg.c.height = h2;
+      const g = mg.c.getContext('2d'); g.scale(0.5, 0.5); g.globalCompositeOperation = 'lighter'; mg.ok = true;
       g.globalAlpha = 0.2 * bright; g.drawImage(kxBlob('#8ea2d8'), 0, 0, gN, gN); g.globalAlpha = 0.26 * bright; const k = gN * 5 / 12; g.drawImage(kxBlob('#dfe6ff'), gN / 2 - k / 2, gN / 2 - k / 2, k, k);
-      sky._mg = { N: gN, c };
     }
     const N = r * 2 > 180 ? 512 : r * 2 > 70 ? 256 : 128; ctx.drawImage(skyMoonPic(sky.moon, N), sx - r, sy - r, r * 2, r * 2);
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(sky._mg.c, Math.round(sx * gd - gN / 2), Math.round(sy * gd - gN / 2)); ctx.restore();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = false; ctx.drawImage(mg.c, Math.round(sx * gd - gN / 2), Math.round(sy * gd - gN / 2), mg.c.width * 2, mg.c.height * 2); ctx.restore();
     return;
   }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';

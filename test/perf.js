@@ -8,7 +8,7 @@
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const MIS = 'c1m1,c1m3,c1m5,c2m2,c2m4,c3m1,c3m4,c4m2,c4m5,c5m2,c5m5,c6m2', CASES = 'idleMin,idleMax,sweepMin,sweepMax,holdMax,fireMax,zoomMid';
 (async () => {
-  const [files = path.join(__dirname, '..', 'index.html'), mis = MIS, cases = CASES, out] = process.argv.slice(2), browser = await chromium.launch(), P = [];
+  const [a0, a1, a2, out] = process.argv.slice(2), files = a0 || path.join(__dirname, "..", "index.html"), mis = a1 || MIS, cases = a2 || CASES, browser = await chromium.launch(), P = [];
   for (const f of files.split(',')) {
     const page = await (await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true })).newPage();
     page.on('pageerror', (e) => console.log('PAGEERROR', f, e.message)); await page.goto('file://' + path.resolve(f) + '?test'); await page.waitForTimeout(500);

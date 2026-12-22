@@ -9,7 +9,7 @@ View.prototype.drawWeather = function (sim, cam) {
   if (w === 'rain' || w === 'storm') V.drawRain(sim, cam, w === 'storm');
   else if (w === 'snow') V.drawSnow(sim, cam);
   if (w === 'fog') V.drawFogVeil(sim, cam);
-  if (w === 'clear') V.drawMotes(sim, cam);
+  if (w === 'clear' && !V.lite) V.drawMotes(sim, cam);
   // lightning: the whole picture lit for an instant, hardest on the side the bolt struck
   if (sim.flashT && sim.t - sim.flashT < 0.4) {
     const u = (sim.t - sim.flashT) / 0.4, fl = Math.sin(sim.t * 70) > -0.3 ? 1 : 0.3, k = (1 - u) * fl;
@@ -199,7 +199,7 @@ View.prototype.keepFrame = function (sim) {
 View.prototype.drawShimmer = function (sim, cam) {
   const V = this, S = sim.S, L = S.look || {}, z = sim.sh.zoom;
   const heat = L.heat || (S._water && S.pal.dark < 0.3 && S.weather === 'clear' ? 0.5 : 0);
-  const k = heat * smooth((z - 7) / 9); if (k < 0.03 || V.mode === 'plain') return;
+  const k = heat * smooth((z - 7) / 9); if (k < 0.03 || V.mode === 'plain' || V.lite) return;
   const ctx = V.ctx, cv = ctx.canvas, dpr = V.dpr, Wd = cv.width, Hd = cv.height;
   if (!V._shim || V._shim.width !== Wd || V._shim.height !== Hd) { V._shim = kxCanvas(Wd, Hd); V._shimG = V._shim.getContext('2d'); }
   V._shimG.globalCompositeOperation = 'copy'; V._shimG.drawImage(cv, 0, 0);

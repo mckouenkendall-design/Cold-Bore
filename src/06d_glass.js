@@ -243,7 +243,7 @@ View.prototype.lensBlit = function (pic, x, y, rx, ry, k) {
   if (!still) { rx *= k; ry *= k; }
   let x0 = x - rx, y0 = y - ry;
   if (still) { x0 = Math.round(x0 * dpr) / dpr; y0 = Math.round(y0 * dpr) / dpr; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(pic, Math.round(x0 * dpr), Math.round(y0 * dpr)); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-  else ctx.drawImage(pic, x0, y0, rx * 2, ry * 2);
+  else { ctx.imageSmoothingEnabled = false; ctx.drawImage(pic, x0, y0, rx * 2, ry * 2); ctx.imageSmoothingEnabled = true; } // (a few hundredths of a second in full recoil)
   const x1 = x0 + rx * 2, y1 = y0 + ry * 2;
   if (x0 > 0 || y0 > 0 || x1 < W || y1 < H) {
     ctx.fillStyle = '#020305'; ctx.beginPath();
@@ -287,7 +287,7 @@ View.prototype.lensTick = function (sim, dt) {
 // Out of focus: the finished picture is taken down to a fifth of its size and laid back over itself.
 // Only while the zoom ring turns and for a moment after a shot; a sharp picture costs nothing.
 View.prototype.drawSoft = function (cam) {
-  const V = this, a = V.soft || 0; if (a < 0.05 || V.mode === 'plain') return;
+  const V = this, a = V.soft || 0; if (a < 0.05 || V.mode === 'plain' || V.lite > 1) return;
   const ctx = V.ctx, cv = ctx.canvas, w = Math.ceil(cv.width / 2), h = Math.ceil(cv.height / 2), w5 = Math.round(cv.width / 5), h5 = Math.round(cv.height / 5);
   // down to a half (each pixel an even mix of four), then to a fifth, and up again
   const mid = V.sheet('_softB', w, h), c = V.sheet('_softC', w5, h5);

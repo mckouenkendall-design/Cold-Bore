@@ -141,3 +141,7 @@ Game.label = function (ctx, s, x, y, col, size) {
   ctx.fillStyle = 'rgba(8,10,14,0.82)'; ctx.fillRect(x - w / 2 - 6, y - size * 0.75, w + 12, size * 1.5);
   ctx.fillStyle = col; ctx.fillText(s, x, y + 0.5);
 };
+
+// Leaving a contract lets go of the big pictures its scene was drawn with, so that playing one after
+// another never piles them up (a phone closes a page that holds too many).
+{ const stop0 = Game.stop; Game.stop = function () { const S = Game.sim && Game.sim.S; const r = stop0.apply(this, arguments); if (Game.view) Game.view.release(S); return r; }; }

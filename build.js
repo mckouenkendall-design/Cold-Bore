@@ -38,6 +38,13 @@ const iconTags = (mark) => [
 
 let html = fs.readFileSync(path.join(src, 'index.template.html'), 'utf8');
 html = html.replace('<!--__ICONS__-->', () => iconTags('')).replace('/*__CSS__*/', () => css).replace('/*__JS__*/', () => js);
+// The page is several megabytes, nearly all of it this one script, and nothing of the game can show until it
+// has all arrived. So the name of the game stands on the screen from the first moment, and goes when the
+// title screen is up (the listener is added after the game's own, so it runs after it).
+const SPLASH = '<div id="boot" style="position:fixed;inset:0;z-index:999;background:' + BG + ';color:#ece5d6;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 34px/1 \'Avenir Next Condensed\',\'Helvetica Neue\',Arial,sans-serif;letter-spacing:.34em;text-indent:.34em">COLD BORE<i style="display:block;width:132px;height:1px;margin-top:18px;background:#ffaa3c"></i></div>\n';
+const UNSPLASH = ';(function () { var f = function () { var b = document.getElementById("boot"); if (b) b.parentNode.removeChild(b); }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", f); else f(); setTimeout(f, 4000); })();\n';
+html = html.replace('<div id="stage">', () => SPLASH + '<div id="stage">');
+js += UNSPLASH; html = html.slice(0, html.lastIndexOf('</script>')) + UNSPLASH + html.slice(html.lastIndexOf('</script>'));
 fs.writeFileSync(path.join(__dirname, 'index.html'), html);
 
 // fragment build: the host supplies doctype, head and body, and pads the page for phone notches itself.

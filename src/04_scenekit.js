@@ -368,6 +368,18 @@ function kxLight(ctx, key, x, y, w, h, paint) {
   if (st.hf === 1) ctx.drawImage(st.c, X, Y); else { const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(st.c, X, Y, st.c.width * 2, st.c.height * 2); ctx.imageSmoothingEnabled = sm; }
   ctx.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
 }
+// Let go of every big picture the scenes keep (the small sprites stay). A phone gives a page only so much
+// canvas memory and closes it when that runs out, and it is slow to clear away what is merely forgotten,
+// so each canvas is shrunk to nothing. They are made again when they are next wanted.
+function kxFree(c) { if (c && c.width !== undefined) c.width = c.height = 0; return null; }
+function kxFreeAll(S) {
+  kxStamps.forEach((q) => kxFree(q.c)); kxStamps.clear(); kxStampPx = 0;
+  kxRings.forEach(kxFree); kxRings.clear();
+  kxGrainFits.clear(); kxGrainPx = 0; kxGrainPics.forEach((t) => kxFree(t.c)); kxGrainPics.clear();
+  kxRefl.c = kxFree(kxRefl.c); kxRefl.g = kxRefl.src = kxRefl.srcCv = null; kxRefl.w = kxRefl.h = 0;
+  for (const k in kxSprites) { const c = kxSprites[k]; if (c.width * c.height > 60000 && c.getContext) { kxFree(c); delete kxSprites[k]; } }
+  if (S && S.sky && S.sky._mg) { kxFree(S.sky._mg.c); S.sky._mg = null; }
+}
 // ---- shading in flat bands ---------------------------------------------------
 // In the browsers this game runs in, a gradient or a stretched picture costs twenty to forty
 // times as much per pixel as a flat fill. So the gentle top-to-bottom shades are drawn as a
