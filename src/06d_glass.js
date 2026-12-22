@@ -169,7 +169,8 @@ View.prototype.reticleGlow = function (sim) {
 // exactly where it was and true to scale.
 View.prototype.drawReticleLit = function (sim, cam) {
   const V = this, ctx = V.ctx, k = V.reticleGlow(sim);
-  V.drawReticle(sim, cam.cx, cam.cy, cam.ppm);
+  V.retDark = k >= 0.02; // (no light edge on the etched lines when the lit ones go over them)
+  V.drawReticle(sim, cam.cx, cam.cy, cam.ppm); V.retDark = false;
   if (k < 0.02) return;
   const G = glassOf(sim.st), Rv = Math.min(V.RR || V.R, V.hh || V.R), r = Rv * 0.62;
   ctx.save();
@@ -179,4 +180,115 @@ View.prototype.drawReticleLit = function (sim, cam) {
   V.retInk = 'rgba(' + G.illum + ',' + (0.55 + 0.4 * k).toFixed(2) + ')';
   try { V.drawReticle(sim, cam.cx, cam.cy, cam.ppm); } finally { V.retInk = null; }
   ctx.restore();
+};
+
+// ---- the tube, the eye-box, focus and the held breath --------------------------------------------
+// The still parts (the dark tube, the bevel that catches the light, the colour fringe and the sheen
+// of the coating) are painted once on a square canvas and laid over the picture, so they can grow,
+// shrink and shift with the recoil for the price of one picture each frame.
+function lensSprite(size, paint) { const c = kxCanvas(size, size), g = c.getContext('2d'); g.setTransform(size / 2, 0, 0, size / 2, size / 2, size / 2); paint(g); return c; }
+const LENS_PAD = 1.03; // the sprites run this far past the edge of the glass
+function lensPaint(g, edge, solid) { // g: the glass has radius 1 / LENS_PAD, centred on 0, 0
+  const R = 1 / LENS_PAD, ring = (r, w, st) => { g.lineWidth = w; g.strokeStyle = st; g.beginPath(); g.arc(0, 0, r * R, 0, TAU); g.stroke(); };
+  // the fall of the light toward the rim, soft and slow, then the edge of the glass itself
+  const vg = g.createRadialGradient(0, 0, R * 0.55, 0, 0, R);
+  vg.addColorStop(0, 'rgba(3,4,8,0)'); vg.addColorStop(0.45, 'rgba(3,4,8,' + (edge * 0.28).toFixed(3) + ')'); vg.addColorStop(0.8, 'rgba(3,4,8,' + edge.toFixed(3) + ')'); vg.addColorStop(0.93, 'rgba(3,4,8,' + Math.min(0.9, edge + 0.32).toFixed(3) + ')'); vg.addColorStop(1, 'rgba(2,3,5,' + (solid ? 1 : 0.92) + ')');
+  g.fillStyle = vg; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+  if (solid) { g.fillStyle = '#020305'; g.beginPath(); g.rect(-1.01, -1.01, 2.02, 2.02); g.arc(0, 0, R * 0.998, 0, TAU, true); g.fill(); }
+  // colour splitting at the very edge: blue outside, amber inside
+  ring(0.978, 0.011, 'rgba(84,140,255,0.17)'); ring(0.966, 0.008, 'rgba(255,164,84,0.12)'); ring(0.957, 0.006, 'rgba(190,90,255,0.06)');
+  // the anti-glare coating: two faint crescents where it catches the sky, green upper left, plum lower right
+  g.save(); g.beginPath(); g.arc(0, 0, R * 0.985, 0, TAU); g.clip(); g.globalCompositeOperation = 'lighter';
+  [[-0.2, -0.24, '96,190,160', 0.1], [0.2, 0.24, '150,92,190', 0.085]].forEach((q) => {
+    const cg = g.createRadialGradient(-q[0], -q[1], R * 0.98, -q[0], -q[1], R * 1.3);
+    cg.addColorStop(0, 'rgba(' + q[2] + ',0)'); cg.addColorStop(1, 'rgba(' + q[2] + ',' + q[3] + ')'); g.fillStyle = cg; g.fillRect(-1, -1, 2, 2);
+  });
+  g.restore();
+  // the machined lip of the tube: a thin line of light, brightest top left
+  if (solid) {
+    const lg = g.createLinearGradient(-0.75, -0.7, 0.75, 0.7);
+    lg.addColorStop(0, 'rgba(196,214,236,0.62)'); lg.addColorStop(0.3, 'rgba(140,160,188,0.26)'); lg.addColorStop(0.6, 'rgba(100,118,140,0.1)'); lg.addColorStop(1, 'rgba(150,170,195,0.22)');
+    ring(1.004, 0.0042, lg); ring(1.016, 0.0024, 'rgba(120,140,165,0.1)');
+  }
+}
+View.prototype.drawRim = function (sim, cam) {
+  const V = this, ctx = V.ctx, R = V.RR, edge = glassOf(sim.st).edge;
+  if (V.mode === 'plain') { ctx.save(); ctx.translate(cam.cx, cam.cy); ctx.scale(R * LENS_PAD, R * LENS_PAD); lensPaint(ctx, edge, false); ctx.restore(); return; }
+  const px = Math.min(1600, Math.round(R * 2 * LENS_PAD * Math.min(V.dpr, 1.6))), key = px + ':' + edge;
+  if (!V._rim || V._rimKey !== key) { V._rim = lensSprite(px, (g) => lensPaint(g, edge, true)); V._rimKey = key; }
+  V.lensBlit(V._rim, cam.cx, cam.cy, R * LENS_PAD * (V.rk || 1));
+};
+// Lay a round sprite over the picture, half-size r, and black out whatever it does not reach.
+View.prototype.lensBlit = function (pic, x, y, r, a) {
+  const V = this, ctx = V.ctx, W = V.W, H = V.H, x0 = x - r, y0 = y - r, x1 = x + r, y1 = y + r;
+  if (a !== undefined) ctx.globalAlpha = a;
+  ctx.drawImage(pic, x0, y0, r * 2, r * 2);
+  if (x0 > 0 || y0 > 0 || x1 < W || y1 < H) {
+    ctx.fillStyle = '#020305'; ctx.beginPath();
+    if (x0 > -1) ctx.rect(0, 0, x0 + 0.6, H); if (x1 < W + 1) ctx.rect(x1 - 0.6, 0, W - x1 + 1, H);
+    if (y0 > 0) ctx.rect(0, 0, W, y0 + 0.6); if (y1 < H) ctx.rect(0, y1 - 0.6, W, H - y1 + 1);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+};
+
+// Once a frame: how sharp the picture is, how far the breath-hold has closed in, the heartbeat.
+View.prototype.lensTick = function (sim, dt) {
+  const V = this, sh = sim.sh;
+  // turning the zoom ring throws the focus for a moment, and it pulls sharp again when you stop
+  const z = V._pz && V._pzS === sim ? Math.abs(Math.log(sh.zoom / V._pz)) / Math.max(dt, 0.004) : 0; V._pz = sh.zoom; V._pzS = sim;
+  V.soft = Math.max((V.soft || 0) * Math.exp(-dt * 7.5), Math.min(0.75, z * 0.5));
+  // the held breath: closes in, slightly slower than the sway settles, and lets go quicker
+  const want = sh.holding ? 1 : 0; V.calm = (V.calm || 0) + (want - (V.calm || 0)) * Math.min(1, dt * (want ? 4.5 : 6));
+  V.low = sh.holding && sim.st.breath ? smooth(1 - clamp(sh.breath / (sim.st.breath * 0.35), 0, 1)) : (V.low || 0) * Math.exp(-dt * 5); // lungs burning
+  // the pulse, at the rate the HOLD BREATH button shows
+  V.pulseT = (V.pulseT || 0) + dt * (64 + (sh.heart || 0) * 72 + 6 + (V.low || 0) * 40) / 60;
+  const p = V.pulseT % 1; V.thump = Math.exp(-p * 9) + 0.55 * Math.exp(-Math.max(0, p - 0.24) * 12) * (p > 0.24 ? 1 : 0);
+};
+
+// Out of focus: the finished picture is taken down to a fifth of its size and laid back over itself.
+// Only while the zoom ring turns and for a moment after a shot; a sharp picture costs nothing.
+View.prototype.drawSoft = function (cam) {
+  const V = this, a = V.soft || 0; if (a < 0.05 || V.mode === 'plain') return;
+  const ctx = V.ctx, cv = ctx.canvas, w = Math.max(8, Math.round(cv.width / 5)), h = Math.max(8, Math.round(cv.height / 5));
+  if (!V._softC || V._softC.width !== w || V._softC.height !== h) { V._softC = kxCanvas(w, h); V._softG = V._softC.getContext('2d'); V._softG.imageSmoothingQuality = 'medium'; }
+  V._softG.globalCompositeOperation = 'copy'; V._softG.drawImage(cv, 0, 0, w, h);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(0.9, a * 1.1); ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(V._softC, 0, 0, cv.width, cv.height);
+  ctx.restore();
+};
+
+// The eye-box: the black crescent that swings in when the rifle moves faster than your eye can
+// follow, and, holding your breath, the world outside the middle of the glass going quiet and dark,
+// beating softly with your pulse, warmer and closer as your air runs out.
+View.prototype.drawEyeBox = function (sim, cam) {
+  const V = this, ctx = V.ctx, R = V.RR, cx = cam.cx, cy = cam.cy; if (V.mode === 'plain') return;
+  const c = V.calm || 0;
+  if (c > 0.02) {
+    if (!V._calmPic) V._calmPic = lensSprite(256, (g) => { const q = g.createRadialGradient(0, 0, 0.2, 0, 0, 1); q.addColorStop(0, 'rgba(4,9,20,0)'); q.addColorStop(0.35, 'rgba(4,9,20,0.2)'); q.addColorStop(0.7, 'rgba(3,6,14,0.66)'); q.addColorStop(1, 'rgba(1,2,6,0.94)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
+    if (!V._burnPic) V._burnPic = lensSprite(128, (g) => { const q = g.createRadialGradient(0, 0, 0.3, 0, 0, 1); q.addColorStop(0, 'rgba(120,16,10,0)'); q.addColorStop(0.6, 'rgba(120,16,10,0.22)'); q.addColorStop(1, 'rgba(90,8,6,0.7)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
+    const beat = V.thump * (0.02 + 0.05 * V.low), r = R * (1.16 - 0.1 * c - 0.12 * V.low - beat);
+    ctx.globalAlpha = clamp(c * (0.82 + beat), 0, 1); ctx.drawImage(V._calmPic, cx - r, cy - r, r * 2, r * 2);
+    ctx.fillStyle = 'rgba(1,2,6,0.94)'; if (cx - r > 0) ctx.fillRect(0, 0, cx - r + 0.5, V.H); if (cx + r < V.W) ctx.fillRect(cx + r - 0.5, 0, V.W, V.H);
+    if (V.low > 0.02) { ctx.globalAlpha = clamp(c * V.low * (0.4 + 0.6 * V.thump), 0, 1); const rr = R * 1.05; ctx.drawImage(V._burnPic, cx - rr, cy - rr, rr * 2, rr * 2); }
+    ctx.globalAlpha = 1;
+    // how much air is left, as two hairlines either side of the crosshair closing toward the bottom
+    if (!V.noReticle && sim.sh.holding) {
+      const f = clamp(sim.sh.breath / sim.st.breath, 0, 1), ra = Math.min(R, V.hh) * 0.47, len = 0.62 * f;
+      ctx.lineCap = 'round';
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.beginPath(); ctx.arc(cx, cy, ra, 0.62 - len * 2, 0.62); ctx.moveTo(cx + Math.cos(Math.PI - 0.62) * ra, cy + Math.sin(Math.PI - 0.62) * ra); ctx.arc(cx, cy, ra, Math.PI - 0.62, Math.PI - 0.62 + len * 2);
+        ctx.lineWidth = pass ? 1.4 : 3; ctx.strokeStyle = pass ? (V.low > 0.25 ? 'rgba(255,120,96,' : 'rgba(170,214,255,') + (0.75 * c).toFixed(3) + ')' : 'rgba(0,0,0,' + (0.3 * c).toFixed(3) + ')'; ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    }
+  }
+  // (always there: a breath of shadow on one side of the rim that drifts with the sway)
+  if (!V._boxPic) V._boxPic = lensSprite(384, (g) => { const u = 1 / 1.7, q = g.createRadialGradient(0, 0, u * 0.74, 0, 0, u * 1.02); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(0.35, 'rgba(0,0,0,0.16)'); q.addColorStop(0.75, 'rgba(0,0,0,0.72)'); q.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
+  // (its middle is empty, so while it is near the centre only the two sides are laid down)
+  const k = V.rk || 1, ox = -V.shadowX, oy = -V.shadowY + V.blackout * R * 0.2, q = R * 0.74 * k - Math.hypot(ox, oy), hh = V.H / 2 + Math.abs(cy - V.H / 2), side = q > hh ? Math.sqrt(q * q - hh * hh) : 0;
+  if (side > 20) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cx - side, V.H); ctx.rect(cx + side, 0, V.W - cx - side, V.H); ctx.clip(); }
+  V.lensBlit(V._boxPic, cx + ox, cy + oy, R * 1.7 * k, 1);
+  if (side > 20) ctx.restore();
+  if (V.blackout > 0.03) { ctx.fillStyle = 'rgba(0,0,0,' + V.blackout * 0.35 + ')'; ctx.fillRect(cx - cam.hw * 1.3, cy - cam.hh * 1.3, cam.hw * 2.6, cam.hh * 2.6); }
 };

@@ -21,7 +21,7 @@ const path = require('path');
   // a hint and a radio message, then tap each. One at a time, and the box is marked and checked as an
   // object, so a hint the mission itself shows meanwhile (which replaces ours) is not mistaken for ours.
   for (const [sel, push] of [['.h-msg .hintbox', "CB.Game.pushMsg('hint', 'A test hint that should close when tapped.', 30)"], ['.h-sub .radio', "CB.Game.pushMsg('Marlow', 'A test radio line.', 30)"]]) {
-    const b = await page.evaluate(([sel, push]) => { (0, eval)(push); const e = document.querySelector(sel); if (!e) return null; e.dataset.t = '1'; const r = e.getBoundingClientRect(); return r.width ? { x: r.x, y: r.y, width: r.width, height: r.height } : null; }, [sel, push]);
+    const b = await page.evaluate(([sel, push]) => { CB.Game.objT = 0; CB.Game.hud.sub.innerHTML = ''; CB.Game.hud.msg.className = 'h-msg'; (0, eval)(push); const e = document.querySelector(sel); if (!e) return null; e.dataset.t = '1'; const r = e.getBoundingClientRect(); return r.width ? { x: r.x, y: r.y, width: r.width, height: r.height } : null; }, [sel, push]);
     ok(!!b, sel + ' is on screen');
     if (!b) continue;
     const id = tid++; await touch('touchStart', [{ x: b.x + b.width / 2, y: b.y + b.height / 2, id }]); await page.waitForTimeout(60); await touch('touchEnd', []);

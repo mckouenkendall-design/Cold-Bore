@@ -367,7 +367,7 @@ Coach.prototype.draw = function (V, rt) {
 // be hidden: those count as off the picture and get an arrow instead.
 Coach.prototype.clear = function (V) {
   const sf = Game.safe || { l: 0, r: 0 };
-  return { x0: sf.l + 70, x1: V.W - sf.r - 150, y0: 56, y1: V.H - 52 };
+  return { x0: sf.l + 74, x1: V.W - sf.r - 172, y0: 56, y1: V.H - 58 };
 };
 Coach.prototype.onScreen = function (V, x, y, pad) {
   if (V.round) return Math.hypot(x - V.cx, y - V.cy) < V.R - pad;
