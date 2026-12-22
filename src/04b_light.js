@@ -207,3 +207,47 @@ function kxSunWall(S, P, B, o) {
   before('tower', (S, P, x, h, o) => { kxCast(S, P, x - 0.9, 0.2, h, { y: o && o.y }); kxCast(S, P, x + 0.9, 0.2, h, { y: o && o.y }); kxCast(S, P, x, 2.4, h + 2.2, { y: o && o.y, up: h }); });
   before('fence', (S, P, x0, x1, h, o) => { if (o && o.y !== undefined && !flat(P, o.y)) return; if (o && (o.kind === 'wall' || o.kind === 'board')) kxCast(S, P, (x0 + x1) / 2, x1 - x0, h, {}); });
 }
+
+// ---- light lying on the ground after dark ------------------------------------------------------
+// Every lit window, shop front and lamp standing just behind a street is found once. On dry ground
+// the low ones lay a patch of their light on the paving outside; on wet ground all of them run down
+// toward you as long broken smears of colour, the way they do on a rainy street.
+function kxGlowList(S, P) {
+  if (P._glows) return P._glows;
+  const L = P._glows = [];
+  for (let i = 0; i < S.planes.length; i++) {
+    const Q = S.planes[i]; if (Q.z < P.z - 0.1 || Q.z > P.z + 45 || Q.z > P.z * 1.25) continue;
+    const gy = P._floor || 0;
+    for (let j = 0; j < Q.openings.length; j++) { const op = Q.openings[j]; if (op.roof || !op.room || op.w > 40 || op.y < gy || op.y > gy + 22) continue; L.push({ Q, x: op.x, w: op.w, y: op.y - gy, h: op.h, op, col: op.tint || '#ffd98a' }); }
+  }
+  for (let i = 0; i < S.objects.length; i++) { const ob = S.objects[i]; if (ob.kind === 'lamp' && ob.plane && ob.plane.z >= P.z - 0.1 && ob.plane.z < P.z + 45) L.push({ Q: ob.plane, x: ob.x - 0.35, w: 0.7, y: ob.y - (P._floor || 0), h: 0.5, lamp: ob, col: ob.col || S.lampCol || '#ffe196' }); }
+  // the higher a light, the fainter and the farther down its smear; only so many are worth drawing
+  L.sort((a, b) => a.x - b.x); return L;
+}
+function kxGroundGlow(ctx, env, S, P, e, y, bot, wet, dark) {
+  const L = kxGlowList(S, P); if (!L.length || y <= bot) return;
+  const ga = ctx.globalAlpha, op0 = ctx.globalCompositeOperation; let on = false;
+  for (let i = 0; i < L.length; i++) {
+    const g = L[i], xa = kxOnX(e, P, g.x, g.Q.z), xb = kxOnX(e, P, g.x + g.w, g.Q.z), w = xb - xa; if (xb < env.x0 - 2 || xa > env.x1 + 2) continue;
+    if (g.lamp ? !g.lamp.alive || g.lamp.on === false : !(S.rooms[g.op.room] && S.rooms[g.op.room].lit)) continue;
+    if (!wet && (g.lamp || g.y > 2.4 || g.Q.z - P.z > 1)) continue;
+    if (!on) { on = true; ctx.globalCompositeOperation = 'lighter'; }
+    const pic = kxStripDown(g.col);
+    if (wet) {
+      const k = (P.z - e.ez) / Math.max(1, g.Q.z - e.ez), y1 = y - g.y * k * 0.55, len = (g.h + 1.6 + g.y * 0.5) * k * 1.25, top = Math.min(y, y1 + len * 0.35), low = y1 - len, a = wet * dark * (g.lamp ? 0.5 : 0.3) / (1 + g.y * 0.06), hh = top - low;
+      // eight lengths, each a little out of line with the next and never quite still
+      for (let b = 0; b < 8; b++) { const v0 = b / 8, v1 = (b + 1) / 8, ya = top - hh * v1, yb = top - hh * v0; if (yb < bot || ya > env.y1) continue; const jx = Math.sin(env.t * 1.3 + b * 2.3 + g.x) * 0.035 * (1 + b) + (kxH(g.x, b) - 0.5) * 0.09 * b, sh = 1 - b * 0.05 - 0.22 * kxH(g.x * 1.7, b); ctx.globalAlpha = ga * a * (b % 2 ? 0.5 : 0.95) * (0.8 + 0.2 * Math.sin(env.t * 2.1 + b * 4 + g.x)); ctx.drawImage(pic, 0, (1 - v1) * 96, 32, 12, xa + jx + w * (1 - sh) / 2, ya, w * sh, yb - ya); }
+    } else {
+      const d = P.z - e.ez, hh = ((e.ey - y) * 3.2) / Math.max(1, d - 3.2), gr = g.w * 0.16; if (y - hh > env.y1 || y < env.y0) continue;
+      ctx.globalAlpha = ga * 0.42 * dark; ctx.drawImage(pic, xa - gr * 2, y - hh, w + gr * 4, hh);
+    }
+  }
+  if (on) { ctx.globalCompositeOperation = op0; ctx.globalAlpha = ga; }
+}
+// A patch of light with soft sides: full along the top, fading to nothing at the bottom (row 0).
+function kxStripDown(col) {
+  const key = 'd' + col; let c = kxSprites[key]; if (c) return c;
+  c = kxSprites[key] = kxCanvas(32, 96); const g = c.getContext('2d'), im = g.createImageData(32, 96), q = rgbOf(col);
+  for (let j = 0; j < 96; j++) for (let i = 0; i < 32; i++) { const u = (j + 0.5) / 96, v = Math.min(i + 0.5, 31.5 - i) / 7, k = (j * 32 + i) * 4; im.data[k] = q[0]; im.data[k + 1] = q[1]; im.data[k + 2] = q[2]; im.data[k + 3] = Math.round(255 * smooth(u) * (0.4 + 0.6 * u) * smooth(v)); }
+  g.putImageData(im, 0, 0); return c;
+}

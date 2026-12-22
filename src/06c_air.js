@@ -9,6 +9,7 @@ View.prototype.drawWeather = function (sim, cam) {
   if (w === 'rain' || w === 'storm') V.drawRain(sim, cam, w === 'storm');
   else if (w === 'snow') V.drawSnow(sim, cam);
   if (w === 'fog') V.drawFogVeil(sim, cam);
+  if (w === 'clear') V.drawMotes(sim, cam);
   // lightning: the whole picture lit for an instant, hardest on the side the bolt struck
   if (sim.flashT && sim.t - sim.flashT < 0.4) {
     const u = (sim.t - sim.flashT) / 0.4, fl = Math.sin(sim.t * 70) > -0.3 ? 1 : 0.3, k = (1 - u) * fl;
@@ -21,6 +22,30 @@ View.prototype.drawWeather = function (sim, cam) {
     ctx.fillRect(x0, cam.cy - cam.hh, W, cam.hh * 2);
     ctx.restore();
   }
+};
+
+// Small things carried on the air on a clear day, so no scene ever stands quite still: seeds and
+// dust that catch the sun, leaves coming down in autumn, ice crystals glittering over snow. They
+// drift the way the wind blows, pan with the world, and are few, small and pale: nothing that
+// could be taken for a shot, a person or a clue. After dark there is nothing to light them.
+View.prototype.drawMotes = function (sim, cam) {
+  const V = this, S = sim.S, ctx = V.ctx; if (S.pal.dark > 0.5) return;
+  if (!V.motes) { const R = makeRng(7717); V.motes = []; for (let i = 0; i < 46; i++) V.motes.push([R.f(), R.f(), R.r(0.5, 1.5), R.r(0, TAU), R.r(0.6, 1.4), R.f()]); }
+  const t = V.rt, wind = sim.wind(), W = cam.hw * 2, H = cam.hh * 2, x0 = cam.cx - cam.hw, y0 = cam.cy - cam.hh, snow = S.ambience === 'snow', fall = S.look && S.look.dress === 'autumn';
+  const mag = clamp(Math.sqrt(cam.ppm / 5), 0.7, 2.2), n = fall ? 24 : snow ? 40 : 26, panX = cam.ax * cam.ppm, panY = cam.ay * cam.ppm, wx = wind * 9 * mag, vy = fall ? 24 * mag : snow ? 7 : -3;
+  ctx.fillStyle = snow ? '#ffffff' : fall ? '#d8893a' : S.key.col;
+  for (let b = 0; b < 3; b++) { // three brightnesses, one fill each
+    ctx.globalAlpha = fall ? 0.5 + b * 0.18 : 0.16 + b * 0.17; ctx.beginPath(); let any = false;
+    for (let i = b; i < n; i += 3) {
+      const m = V.motes[i], tw = Math.sin(t * (0.8 + m[4]) + m[3]); if (!fall && tw < (snow ? 0.3 : -0.3)) continue;
+      const X = x0 + ((((m[0] * W * 1.1 + t * wx * m[4] + Math.sin(t * 0.7 + m[3]) * 14 - panX) % (W * 1.1)) + W * 1.1) % (W * 1.1)), Y = y0 + ((((m[1] * H * 1.1 + t * vy * m[4] + Math.cos(t * 0.9 + m[3]) * 8 + panY) % (H * 1.1)) + H * 1.1) % (H * 1.1));
+      any = true;
+      if (fall) { const r = 2 * m[2] * mag * 0.8, a = t * 1.7 * m[4] + m[3], c = Math.cos(a) * r, s2 = Math.sin(a) * r, k = 0.25 + 0.6 * Math.abs(tw); ctx.moveTo(X - c, Y - s2); ctx.lineTo(X + s2 * k * 0.6, Y - c * k * 0.6); ctx.lineTo(X + c, Y + s2); ctx.lineTo(X - s2 * k * 0.6, Y + c * k * 0.6); ctx.closePath(); }
+      else { const r = m[2] * 0.75 * mag; ctx.moveTo(X + r, Y); ctx.arc(X, Y, r, 0, TAU); }
+    }
+    if (any) ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 };
 
 // Where this flash's bolt is, in mils: chosen once per flash, somewhere the scope can see it.

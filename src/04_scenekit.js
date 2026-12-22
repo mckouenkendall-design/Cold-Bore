@@ -883,6 +883,7 @@ K.ground = function (S, P, o) {
       }
       if (cloudShade && !o.noCloud) cloudShade(ctx, env, y, lo);
     }
+    if (dark > 0.3 && floor && e.ok && s > 1.2 && !o.noGlow && kind !== 'plain' && (wet || kind === 'pavement')) kxGroundGlow(ctx, env, S, P, e, y, bot, wet ? (S.look && S.look.wet) || 0.8 : 0, dark);
     // rain: standing water, and lamp light running down the wet surface towards you
     if (puddles && floor && s > 4) {
       const lamps = kxLampsNear(S, P, y), hMax = kind === 'pavement' && o.kerb ? hOf(o.kerb) - 0.06 : (o.near || 1e9) - 0.1;

@@ -162,8 +162,21 @@ View.prototype.drawSky = function (sim, cam) {
   if (sky.streaks.length) V.skyCirrus(ctx, cam, sky, drift, X, Y, mx0, mx1, my0, my1, sx, sy);
   if (sky.jets.length) V.skyJets(ctx, cam, sim, sky, X, Y, mx0, mx1, my0, my1);
   if (sky.clouds.length) V.skyHeaps(ctx, cam, sky, drift, X, Y, mx0, mx1, my0, my1);
+  if (!sky.night && !sky.wet && S.weather !== 'fog') V.skyFlock(ctx, cam, S, sky, X, Y, t);
   V.skyBolt(ctx, cam, sim, X, Y);   // lightning, behind the lowest cloud
   if (sky.deckRows.length) V.skyDeck(ctx, cam, sky, drift, X, Y, mx0, mx1, my0, my1, S);
+};
+
+// A skein of birds crossing the open sky every minute and a half or so, in a loose bent line.
+View.prototype.skyFlock = function (ctx, cam, S, sky, X, Y, t) {
+  const h = hashStr(String((S.look && S.look.id) || S.time)) % 1000 / 1000, per = 84, u = ((t / per + 0.25 + h) % 1), dir = h > 0.5 ? 1 : -1;
+  const hx = dir * lerp(-330, 330, u), hy = 26 + h * 26 + Math.sin(t * 0.13) * 5, k = cam.ppm; if (Math.abs(hx - cam.ax) > cam.hw / k + 60 || hy > cam.ay + cam.hh / k + 20) return;
+  ctx.strokeStyle = sky.lowSun ? mix(sky.cc.under, '#1a1420', 0.5) : '#46525f'; ctx.globalAlpha = 0.75; ctx.lineWidth = Math.max(0.9, k * 0.16); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  for (let i = 0; i < 11; i++) {
+    const arm = i % 2 ? 1 : -1, r = Math.ceil(i / 2), mx = hx - dir * r * 3.4 + Math.sin(t * 0.6 + i) * 0.7, my = hy + arm * r * 1.15 + Math.cos(t * 0.5 + i * 1.7) * 0.5, w = 1.25 * k, f = Math.sin(t * 7 + i * 1.3) * 0.5;
+    const px = X(mx), py = Y(my); ctx.moveTo(px - w, py - w * f); ctx.quadraticCurveTo(px - w * 0.45, py - w * (0.3 + f * 0.3), px, py); ctx.quadraticCurveTo(px + w * 0.45, py - w * (0.3 + f * 0.3), px + w, py - w * f);
+  }
+  ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
 };
 
 // Stars. They come from a fixed pattern over the whole sky, cell by cell, so they never swim;
