@@ -19,6 +19,7 @@ Game.watchRounds = function () {
     if (b.cine || sim.t - b.endT > 0.5) continue; // the kill camera showed this one (or it is old news)
     const c = G.roundOutcome(sim, b);
     if (c) G.callout(c.head, c.sub, c.kind);
+    const im = G.view.lastImpact; if (c && c.kind === 'c-miss' && im && Math.abs(im.st - b.endT) < 0.05) G.missFx = { x: im.x, y: im.y, z: im.z, t0: G.view.rt };
   }
 };
 // What one round did, in a few words.
@@ -30,7 +31,7 @@ Game.roundOutcome = function (sim, b) {
     if (lethal.length >= 2) return { head: lethal.length === 2 ? 'TWO WITH ONE ROUND' : lethal.length + ' WITH ONE ROUND', sub: fmtD(first.d), kind: 'c-hit' };
     if (!first.lethal) return { head: 'HIT, NOT DOWN', sub: 'a ' + (first.part === 'leg' ? 'leg' : 'arm') + ': they felt that', kind: 'c-bad' };
     const bad = first.role === 'civ' || first.role === 'vip' || first.role === 'hostage';
-    return { head: bad ? 'WRONG PERSON' : first.part === 'head' ? 'HEADSHOT' : 'HIT', sub: fmtD(first.d), kind: bad ? 'bad' : 'hit' };
+    return { head: bad ? 'WRONG PERSON' : first.part === 'head' ? 'HEADSHOT' : 'HIT', sub: fmtD(first.d), kind: bad ? 'c-bad' : 'c-hit' };
   }
   if (b.vest) return { head: 'STOPPED BY BODY ARMOUR', sub: 'the vest took it', kind: 'c-bad' };
   if (b.obj && b.obj.kind !== 'duck') return { head: CALL_OBJ[b.obj.kind] || 'HIT', sub: fmtD(b.obj.plane.z - b.oz), kind: 'c-obj' };
@@ -60,7 +61,7 @@ Game.missBy = function (sim, b) {
   sim.S.objects.forEach((o) => { if (o.alive !== false && o.plane && o.r > 0 && o.kind !== 'duck' && CALL_OBJ[o.kind]) consider(o.x, o.y, o.plane.z, false); });
   if (!best) return { head: 'MISS', sub: 'nowhere near anyone', kind: 'c-miss' };
   const e = { x: b.ox, y: b.oy, z: b.oz }, d = best.z - e.z;
-  if (best.p.short && tr[tr.length - 1][2] < best.z - 1) return { head: 'BLOCKED', sub: 'something stopped it short of ' + (best.label || 'them') + ' at ' + Math.round(tr[tr.length - 1][2] - b.oz) + ' m', kind: 'c-miss' };
+  if (best.p.short && tr[tr.length - 1][2] < best.z - 1) return { head: 'BLOCKED', sub: 'short of them, at ' + Math.round(tr[tr.length - 1][2] - b.oz) + ' m', kind: 'c-miss' };
   const up = ((best.p.y - best.y) / d) * 1000, rt = ((best.p.x - best.x) / d) * 1000;
   const parts = [];
   if (Math.abs(up) >= 0.1) parts.push(fmt(Math.abs(up), 1) + ' mil ' + (up > 0 ? 'high' : 'low'));
@@ -71,8 +72,23 @@ Game.callout = function (head, sub, kind) {
   const c = Game.hud.call;
   c.className = 'h-call ' + (kind || '') ; void c.offsetWidth; c.className = 'h-call show ' + (kind || '');
   c.firstChild.textContent = head; c.lastChild.textContent = sub || '';
-  c.lastChild.style.display = sub ? '' : 'none';
+  c.lastChild.style.display = sub ? '' : 'none'; c.classList.toggle('solo', !sub);
   clearTimeout(c._t); c._t = setTimeout(() => { c.classList.remove('show'); }, kind === 'c-miss' ? 2600 : 2000);
+};
+
+// Where a miss landed: a fine ring that closes on the spot and stays a moment, so the next round can be
+// corrected from it. It is out in the world, so it holds still while the scope settles.
+Game.drawSplash = function (V) {
+  const F = Game.missFx, sim = Game.sim; if (!F || !sim) return;
+  const u = V.rt - F.t0; if (u > 2.2) { Game.missFx = null; return; }
+  const p = V.project(sim, F.x, F.y, F.z), a = clamp(u / 0.12, 0, 1) * clamp((2.2 - u) / 0.7, 0, 1), r = 9 + 16 * Math.pow(1 - clamp(u / 0.3, 0, 1), 2), ctx = V.ctx;
+  ctx.save(); ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); ctx.lineCap = 'round';
+  for (let q = 0; q < 2; q++) {
+    ctx.globalAlpha = a * (q ? 0.95 : 0.4); ctx.strokeStyle = q ? '#ffbe6a' : '#000'; ctx.lineWidth = q ? 1.3 : 3; ctx.beginPath();
+    for (let i = 0; i < 4; i++) { const an = i * TAU / 4 + 0.35; ctx.moveTo(p[0] + Math.cos(an) * r, p[1] + Math.sin(an) * r); ctx.arc(p[0], p[1], r, an, an + 0.87); }
+    ctx.stroke();
+  }
+  ctx.restore();
 };
 
 // ---- being seen ------------------------------------------------------------------------------
@@ -96,7 +112,7 @@ Game.drawSeen = function (V) {
   ctx.globalAlpha = fade;
   const col = '#ff4a3d';
   const sf0 = Game.safe || { l: 0, r: 0 };
-  const inside = V.round ? Math.hypot(p[0] - V.cx, p[1] - V.cy) < V.R - 24 : p[0] > sf0.l + 120 && p[0] < V.W - sf0.r - 160 && p[1] > 60 && p[1] < V.H - 70;
+  const inside = V.round ? Math.hypot(p[0] - V.cx, p[1] - V.cy) < V.R - 24 : p[0] > sf0.l + 90 && p[0] < V.W - sf0.r - 150 && p[1] > 60 && p[1] < V.H - 70;
   if (inside) {
     const r = s + 6 + Math.sin(u * 9) * 3;
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.stroke();

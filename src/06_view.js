@@ -43,19 +43,10 @@ View.prototype.onEvent = function (e, sim) {
   const burst = (n, o) => { for (let i = 0; i < n; i++) V.add(Object.assign({ t: 0 }, o(i))); };
   switch (e.k) {
     case 'fire': V.fxShot(e, sim); break; // the kick, the flash and the smoke: src/06b_hitfx.js
-    case 'impact': {
-      const z = e.z, m = e.mat;
-      if (m === 'water') burst(9, () => ({ k: 'drop', x: e.x + (R() - 0.5) * 0.3, y: e.y, z, vx: (R() - 0.5) * 2.4, vy: 3 + R() * 4, life: 0.9, col: '#d7e9f5', r: 0.07 + R() * 0.06 }));
-      else if (m === 'metal' || m === 'hard') { burst(7, () => ({ k: 'spark', x: e.x, y: e.y, z, vx: (R() - 0.5) * 9, vy: (R() - 0.2) * 8, life: 0.25 + R() * 0.2, col: '#ffd98a' })); V.add({ k: 'puff', t: 0, x: e.x, y: e.y, z, r: 0.2, grow: 1.2, life: 0.5, col: '#c9ced3' }); }
-      else if (m === 'interior') V.add({ k: 'puff', t: 0, x: e.x, y: e.y, z, r: 0.12, grow: 0.8, life: 0.4, col: '#e9e2d0' });
-      else { const col = m === 'dirt' ? '#b9a27e' : m === 'snow' ? '#f2f6fa' : m === 'wood' ? '#c9a878' : '#cfc7bb';
-        burst(e.small ? 2 : 5, () => ({ k: 'puff', x: e.x + (R() - 0.5) * 0.3, y: e.y + R() * 0.2, z, vx: (R() - 0.5) * 1.2, vy: 0.4 + R() * (e.ground ? 2.2 : 0.8), r: 0.14 + R() * 0.12, grow: 1.6 + R(), life: 0.9 + R() * 0.6, col }));
-        burst(4, () => ({ k: 'drop', x: e.x, y: e.y, z, vx: (R() - 0.5) * 4, vy: 1 + R() * 4, life: 0.6, col: darken(col, 0.3), r: 0.035 })); }
-      break;
-    }
+    case 'impact': V.fxImpact(e, sim); break; // dust, splash, sparks or splinters by what it struck: src/06b_hitfx.js
     case 'hit': V.fxHit(e, sim); break; // the burst, the spray, the flash and the hit-stop: src/06b_hitfx.js
     case 'kill': V.fxHurt(e, sim); break; // (a hat knocked off is the figure's own now: src/03c_loose.js)
-    case 'glass': burst(14, () => ({ k: 'shard', x: e.x + (R() - 0.5) * 0.9, y: e.y + (R() - 0.5) * 0.9, z: e.plane.z, vx: (R() - 0.5) * 3, vy: R() * 2, rot: R() * 6, vr: (R() - 0.5) * 20, life: 0.9 + R() * 0.5, r: 0.06 + R() * 0.1 })); break;
+    case 'glass': V.fxGlass(e); burst(14, () => ({ k: 'shard', x: e.x + (R() - 0.5) * 0.9, y: e.y + (R() - 0.5) * 0.9, z: e.plane.z, vx: (R() - 0.5) * 3, vy: R() * 2, rot: R() * 6, vr: (R() - 0.5) * 20, life: 0.9 + R() * 0.5, r: 0.06 + R() * 0.1 })); break;
     case 'lampout': case 'zap': case 'spark': burst(10, () => ({ k: 'spark', x: e.x, y: e.y, z: e.plane.z, vx: (R() - 0.5) * 7, vy: (R() - 0.3) * 7, life: 0.3 + R() * 0.35, col: '#bfe4ff' })); break;
     case 'boom': {
       const z = e.plane.z;
@@ -91,17 +82,21 @@ View.prototype.draw = function (sim, dt, simDt) {
   const V = this, ctx = V.ctx, dpr = V.dpr, sh = sim.sh;
   V.rt += dt;
   if (V.fxHold(dt)) return; // the hit-stop: the picture holds on the frame of the hit (src/06b_hitfx.js)
-  // tiny mechanical shake after a shot
+  // a short mechanical rattle after a shot (two quick tones that die away, not noise)
   V.shake *= Math.exp(-dt * 9); V.flash *= Math.exp(-dt * 16); V.blackout *= Math.exp(-dt * 7); V.hitMark *= Math.exp(-dt * 3.2);
-  V.jx = (Math.random() - 0.5) * V.shake * 9; V.jy = (Math.random() - 0.5) * V.shake * 9;
+  V.jx = Math.sin(V.rt * 171) * V.shake * 3.4; V.jy = Math.sin(V.rt * 213 + 1) * V.shake * 3.4;
   V.fxCam(dt); V.jx += V.kx; V.jy += V.ky; // the recoil kick of the picture
   const cam = V.cam = V.camFromSim(sim), R = V.RR;
-  // eye-box shadow follows how fast the rifle is moving
-  const vx = sh.recvx * 0.02 + (sh.ax - (V.pax === undefined ? sh.ax : V.pax)) / Math.max(dt, 0.001) * 0.004 + sh.offx * 0.05;
-  const vy = sh.recvy * 0.02 + (sh.ay - (V.pay === undefined ? sh.ay : V.pay)) / Math.max(dt, 0.001) * 0.004 + sh.offy * 0.05;
+  // The eye-box shadow follows how fast the rifle is moving. It hangs on a loose spring, so it lags,
+  // swings a touch past and settles, the way your eye catches up with a scope; at rest it breathes with the sway.
+  const h = Math.min(dt, 0.033), idt = 1 / Math.max(dt, 0.001);
+  const vx = sh.recvx * 0.02 + (sh.ax - (V.pax === undefined ? sh.ax : V.pax)) * idt * 0.004 + sh.offx * 0.05 + sh.swx * 0.05 + (V.bx || 0);
+  const vy = sh.recvy * 0.02 + (sh.ay - (V.pay === undefined ? sh.ay : V.pay)) * idt * 0.004 + sh.offy * 0.05 + sh.swy * 0.05 + (V.by || 0);
   V.pax = sh.ax; V.pay = sh.ay;
-  V.shadowX += (clamp(vx, -1, 1) * R * 0.42 - V.shadowX) * Math.min(1, dt * 10);
-  V.shadowY += (clamp(-vy, -1, 1) * R * 0.42 - V.shadowY) * Math.min(1, dt * 10);
+  const tx = clamp(vx, -1, 1) * R * 0.4, ty = clamp(-vy, -1, 1) * R * 0.4, w = 15;
+  V.shvx = (V.shvx || 0) + ((tx - V.shadowX) * w * w - (V.shvx || 0) * 2 * 0.62 * w) * h; V.shadowX += V.shvx * h;
+  V.shvy = (V.shvy || 0) + ((ty - V.shadowY) * w * w - (V.shvy || 0) * 2 * 0.62 * w) * h; V.shadowY += V.shvy * h;
+  V.lensTick(sim, dt); // focus and the held breath (src/06d_glass.js)
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, V.W, V.H);
@@ -109,6 +104,7 @@ View.prototype.draw = function (sim, dt, simDt) {
   ctx.beginPath(); if (V.round) ctx.arc(cam.cx, cam.cy, V.R, 0, TAU); else ctx.rect(0, 0, V.W, V.H); ctx.clip();
   V._scopeDraw = true; V.drawWorld(sim, cam, dt, simDt); V._scopeDraw = false;
   V.drawGlassFx(sim, cam, dt);
+  V.drawSoft(cam);
   V.drawLens(sim, cam);
   ctx.restore();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -151,6 +147,14 @@ View.prototype.drawWorld = function (sim, cam, dt, simDt, o) {
     if (glow) { c2.shadowColor = col; c2.shadowBlur = px * 0.5; }
     c2.fillStyle = col; c2.fillText(str, curTx + curS * x, curTy - curS * y);
     c2.restore();
+  };
+  // an alert mark: heavy lettering with a dark edge, readable on snow and at night (no blur, so it is cheap)
+  env.mark = (str, x, y, size, col) => {
+    const px = clamp(size * curS, 9, 34), X = curTx + curS * x, Y = curTy - curS * y;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = '900 ' + px.toFixed(1) + 'px "Avenir Next Condensed","Helvetica Neue",Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, px * 0.24); ctx.strokeStyle = 'rgba(8,10,14,0.8)'; ctx.strokeText(str, X, Y); ctx.fillStyle = col; ctx.fillText(str, X, Y);
+    ctx.restore();
   };
   // How a person is lit. Light falls off smoothly with distance from a lamp, and it is
   // eased over time, so somebody walking out of a pool of light fades rather than snaps.
@@ -241,7 +245,12 @@ View.prototype.drawWorld = function (sim, cam, dt, simDt, o) {
       if (a.x < env.x0 - 2 || a.x > env.x1 + 2) continue;
       const big = a.bubble === '!' || a.bubble === '?';
       const by = a.y + (a.inVeh ? 1.75 : 2.15) * ((a.look && a.look.h) || 1);
-      if (big) env.text(ctx, a.bubble, a.x, by, 0.62, a.bubble === '!' ? '#ff4a3d' : '#ffc233', 'center', true);
+      if (big) { // pops up over their head the moment they notice, then sits there
+        if (a._bbS !== a.bubble || a._bbE < sim.t) { a._bbS = a.bubble; a._bb0 = sim.t; }
+        a._bbE = a.bubbleT;
+        const u = clamp((sim.t - a._bb0) / 0.22, 0, 1), pop = 0.4 + 0.6 * u + 0.35 * Math.sin(u * Math.PI);
+        env.mark(a.bubble, a.x, by + 0.2, 0.66 * pop, a.bubble === '!' ? '#ff4a3d' : '#ffc233');
+      }
       else { ctx.fillStyle = 'rgba(250,250,245,0.92)'; const w = a.bubble.length * 0.19 + 0.4; ctx.fillRect(a.x - w / 2, by - 0.1, w, 0.5); env.text(ctx, a.bubble, a.x, by + 0.03, 0.34, '#15181d', 'center'); }
     }
   }
@@ -268,7 +277,8 @@ View.prototype.drawWorld = function (sim, cam, dt, simDt, o) {
   ctx.globalAlpha = 1;
 
   // ---- bullet trace ----
-  for (let i = 0; i < sim.bullets.length; i++) {
+  if (V._scopeDraw) V.drawTrace(sim, cam, farStop); // through the scope: src/06b_hitfx.js
+  for (let i = 0; i < sim.bullets.length && !V._scopeDraw; i++) {
     const b = sim.bullets[i];
     const age = b.alive ? 0 : sim.t - b.endT;
     if (age > 0.9) continue;
@@ -369,29 +379,11 @@ View.prototype.drawLens = function (sim, cam) {
   if (V.flash > 0.02) { ctx.fillStyle = 'rgba(255,244,214,' + V.flash * 0.5 + ')'; ctx.fillRect(cx - hw, cy - hh, hw * 2, hh * 2); }
   // the scope's own coating, flare, rain and frost on the lens, the hide (06d_glass.js)
   V.drawGlass(sim, cam);
-  // soft dark edge (each make of scope darkens its rim a little differently)
-  const edge = glassOf(st).edge;
-  let vg = ctx.createRadialGradient(cx, cy, R * 0.62, cx, cy, R);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.82, 'rgba(0,0,0,' + edge.toFixed(2) + ')'); vg.addColorStop(1, V.round ? 'rgba(0,0,0,0.92)' : 'rgba(0,0,0,0.96)');
-  ctx.fillStyle = vg; ctx.fillRect(cx - hw, cy - hh, hw * 2, hh * 2);
-  // thin colour fringe, like real glass
-  ctx.strokeStyle = 'rgba(90,150,255,0.16)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R - 4, 0, TAU); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,170,90,0.10)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R - 8, 0, TAU); ctx.stroke();
+  // the tube and the rim of the glass, frost, the reticle, then the eye-box shadow over all of it
+  V.drawRim(sim, cam);
   V.drawFrost(sim, cam);
-
   if (V.mode !== 'plain' && !V.noReticle) { V.drawMark(sim, cam); V.drawReticleLit(sim, cam); }
-
-  // eye-box shadow: a black crescent that swings in when the rifle moves
-  const sm = Math.hypot(V.shadowX, V.shadowY) + V.blackout * R * 0.25;
-  if (sm > 0.8) {
-    const ox = V.shadowX, oy = V.shadowY - V.blackout * R * 0.22;
-    const sg = ctx.createRadialGradient(cx - ox, cy - oy, R * 0.78, cx - ox, cy - oy, R * 1.02);
-    sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,1)');
-    ctx.fillStyle = sg; ctx.fillRect(cx - hw, cy - hh, hw * 2, hh * 2);
-  }
-  if (V.blackout > 0.03) { ctx.fillStyle = 'rgba(0,0,0,' + V.blackout * 0.35 + ')'; ctx.fillRect(cx - hw, cy - hh, hw * 2, hh * 2); }
-  ctx.restore();
-
+  V.drawEyeBox(sim, cam);
 };
 
 // What the BDC and PSO marks should read for this rifle (cached).
@@ -405,86 +397,105 @@ View.prototype.bdcMarks = function (sim) {
   return marks;
 };
 
+// The reticle. Fine etched lines with a hair of light along their edges, so black stays readable on a
+// dark wall, and slim tapered posts further out that lead the eye in without covering the picture.
+// Every line of one thickness goes down in a single stroke.
 View.prototype.drawReticle = function (sim, cx, cy, ppm) {
   const V = this, ctx = V.ctx, st = sim.st, R = V.RR || V.R, Rv = Math.min(R, V.hh || R), type = st.scope.ret;
   const nvc = st.scope.nv;
+  // (on whole screen pixels, so a fine line is crisp and not smeared across two)
+  if (V.dpr) { cx = (Math.floor(cx * V.dpr) + 0.5) / V.dpr; cy = (Math.floor(cy * V.dpr) + 0.5) / V.dpr; }
   // retInk: the lit middle after dark (06d_glass.js); otherwise the player's chosen reticle tint (CB.reticleInk, 39_progress.js)
-  const col = V.retInk || (nvc ? 'rgba(10,30,14,0.95)' : ((CB.reticleInk && CB.reticleInk()) || 'rgba(6,7,9,0.94)'));
-  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'butt';
-  const L = (x1, y1, x2, y2, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(cx + x1, cy + y1); ctx.lineTo(cx + x2, cy + y2); ctx.stroke(); };
-  const thin = clamp(ppm * 0.035, 0.9, 1.6);
+  const own = !V.retInk && !nvc && CB.reticleInk && CB.reticleInk(), col = V.retInk || (nvc ? 'rgba(10,30,14,0.95)' : own || 'rgba(6,7,9,0.94)');
+  const halo = !V.retInk && !own && !V.retDark ? (nvc ? 'rgba(200,255,205,0.16)' : 'rgba(255,255,255,0.2)') : null;
+  const lines = {}, dots = [], polys = [];
+  const L = (x1, y1, x2, y2, w) => { (lines[w] || (lines[w] = [])).push(x1, y1, x2, y2); };
+  const dot = (x, y, r) => dots.push(x, y, r);
+  // a post from r1 (the pointed end, nearer the middle) out to r2, along (dx, dy), w wide
+  const post = (dx, dy, r1, r2, w) => { const t = Math.min(16, (r2 - r1) * 0.5), a = w / 2, b = 0.45; polys.push([dx * r1 - dy * b, dy * r1 + dx * b, dx * (r1 + t) - dy * a, dy * (r1 + t) + dx * a, dx * r2 - dy * a, dy * r2 + dx * a, dx * r2 + dy * a, dy * r2 - dx * a, dx * (r1 + t) + dy * a, dy * (r1 + t) - dx * a, dx * r1 + dy * b, dy * r1 - dx * b]); };
+  const flush = () => {
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+    for (let pass = halo ? 0 : 1; pass < 2; pass++) {
+      const more = pass ? 0 : 1; ctx.strokeStyle = ctx.fillStyle = pass ? col : halo;
+      for (const w in lines) { const q = lines[w]; ctx.lineWidth = +w + more; ctx.beginPath(); for (let i = 0; i < q.length; i += 4) { ctx.moveTo(cx + q[i], cy + q[i + 1]); ctx.lineTo(cx + q[i + 2], cy + q[i + 3]); } ctx.stroke(); }
+      if (dots.length) { ctx.beginPath(); for (let i = 0; i < dots.length; i += 3) { ctx.moveTo(cx + dots[i] + dots[i + 2] + more / 2, cy + dots[i + 1]); ctx.arc(cx + dots[i], cy + dots[i + 1], dots[i + 2] + more / 2, 0, TAU); } ctx.fill(); }
+      if (polys.length) { ctx.beginPath(); polys.forEach((p) => { ctx.moveTo(cx + p[0], cy + p[1]); for (let i = 2; i < p.length; i += 2) ctx.lineTo(cx + p[i], cy + p[i + 1]); ctx.closePath(); }); if (pass) ctx.fill(); else { ctx.lineWidth = 1; ctx.stroke(); } }
+    }
+  };
+  const thin = clamp(ppm * 0.03, 0.8, 1.2);
   const font = (px) => { ctx.font = '600 ' + px + 'px ui-monospace,"SF Mono",Menlo,Consolas,monospace'; };
+  const text = (s, x, y) => { if (halo) { ctx.lineWidth = 2.2; ctx.strokeStyle = halo; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); } ctx.fillStyle = col; ctx.fillText(s, x, y); };
+  const cross = (gap, w) => { L(-R, 0, -gap, 0, w); L(gap, 0, R, 0, w); L(0, gap, 0, R, w); L(0, -R, 0, -gap, w); };
   if (type === 'duplex') {
-    const gapR = Rv * 0.2;
-    L(-R, 0, -gapR, 0, 4); L(gapR, 0, R, 0, 4); L(0, gapR, 0, R, 4); L(0, -R, 0, -gapR, 4);
-    L(-gapR, 0, -3, 0, 1.1); L(3, 0, gapR, 0, 1.1); L(0, 3, 0, gapR, 1.1); L(0, -gapR, 0, -3, 1.1);
-    ctx.beginPath(); ctx.arc(cx, cy, 1, 0, TAU); ctx.fill();
+    cross(3.5, 0.9); dot(0, 0, 0.9);
+    const g = Rv * 0.44; post(-1, 0, g, R, 2.8); post(1, 0, g, R, 2.8); post(0, 1, g, R, 2.8); post(0, -1, g, R, 2.8);
   } else if (type === 'post') {
-    L(-R, 0, -Rv * 0.16, 0, 5.5); L(Rv * 0.16, 0, R, 0, 5.5);
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + 5, cy + 16); ctx.lineTo(cx + 5, cy + R); ctx.lineTo(cx - 5, cy + R); ctx.lineTo(cx - 5, cy + 16); ctx.closePath(); ctx.fill();
+    // the old German pattern: two side bars and a pointed post to stand the target on
+    post(-1, 0, Rv * 0.2, R, 3.6); post(1, 0, Rv * 0.2, R, 3.6);
+    polys.push([0, 0, 3, 13, 3, R, -3, R, -3, 13]);
   } else if (type === 'pso') {
     // range ladder (bottom left), chevrons for holdover, mil hashes for wind
-    const chev = (y, sz, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(cx - sz, cy + y + sz); ctx.lineTo(cx, cy + y); ctx.lineTo(cx + sz, cy + y + sz); ctx.stroke(); };
-    chev(0, Math.max(5, ppm * 0.7), 1.5);
-    const marks = V.bdcMarks(sim); font(clamp(ppm * 0.9, 8, 12)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    marks.forEach((m) => { const y = m.mil * ppm; if (y > Rv * 0.93) return; chev(y, Math.max(3.5, ppm * 0.45), 1.2); if (ppm > 7) ctx.fillText(m.label, cx + Math.max(8, ppm * 1.1), cy + y + 3); });
-    for (let i = 1; i <= 10; i++) { const x = i * ppm; if (x > R * 0.9) break; const h = i % 5 === 0 ? 6 : 3.5; L(x, -h, x, h, 1.1); L(-x, -h, -x, h, 1.1); }
+    const chev = (y, sz, w) => { L(-sz, y + sz, 0.3, y - 0.3, w); L(-0.3, y - 0.3, sz, y + sz, w); };
+    chev(0, Math.max(5, ppm * 0.7), 1.3);
+    const marks = V.bdcMarks(sim); font(clamp(ppm * 0.9, 8, 11)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    marks.forEach((m) => { const y = m.mil * ppm; if (y > Rv * 0.93) return; chev(y, Math.max(3.5, ppm * 0.45), 1); if (ppm > 7) text(m.label, cx + Math.max(8, ppm * 1.1), cy + y + 3); });
+    for (let i = 1; i <= 10; i++) { const x = i * ppm; if (x > R * 0.9) break; const h = i % 5 === 0 ? 5.5 : 3; L(x, -h, x, h, 0.9); L(-x, -h, -x, h, 0.9); }
     // stadiametric ladder: stand a 1.8 m figure on the base line
     const bx = -10 * ppm, byy = 9 * ppm;
     if (Math.hypot(bx * 0.6, byy) < Rv * 0.95) {
-      L(-10.4 * ppm, byy, -1.6 * ppm, byy, 1.1);
-      ctx.lineWidth = 1.1; ctx.beginPath();
-      for (let r = 200; r <= 1000; r += 25) { const x = cx + (-10 + (r - 200) / 100) * ppm, y = cy + byy - (1800 / r) * ppm; if (r === 200) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
-      ctx.stroke();
-      if (ppm > 6) { ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (let r = 200; r <= 1000; r += 200) ctx.fillText(String(r / 100), cx + (-10 + (r - 200) / 100) * ppm, cy + byy + 3); }
+      L(-10.4 * ppm, byy, -1.6 * ppm, byy, 0.9);
+      let ox = 0, oy = 0;
+      for (let r = 200; r <= 1000; r += 25) { const x = (-10 + (r - 200) / 100) * ppm, y = byy - (1800 / r) * ppm; if (r > 200) L(ox, oy, x, y, 0.9); ox = x; oy = y; }
+      if (ppm > 6) { ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (let r = 200; r <= 1000; r += 200) text(String(r / 100), cx + (-10 + (r - 200) / 100) * ppm, cy + byy + 3); }
     }
   } else {
     // mil-based reticles: marks are true at every zoom level
     const maxMil = R / ppm;
-    L(-R, 0, -4, 0, thin); L(4, 0, R, 0, thin); L(0, 4, 0, R, thin); L(0, -R, 0, -4, thin);
-    ctx.beginPath(); ctx.arc(cx, cy, 1.1, 0, TAU); ctx.fill();
+    cross(4, thin); dot(0, 0, 1);
     if (type === 'mildot') {
-      const dr = clamp(ppm * 0.11, 1.4, 4);
+      const dr = clamp(ppm * 0.085, 1.2, 3);
       for (let i = 1; i <= 12; i++) { const d = i * ppm; if (d > R * 0.95) break;
-        if (i <= 5) { ctx.beginPath(); ctx.arc(cx + d, cy, dr, 0, TAU); ctx.moveTo(cx - d + dr, cy); ctx.arc(cx - d, cy, dr, 0, TAU); ctx.moveTo(cx + dr, cy - d); ctx.arc(cx, cy - d, dr, 0, TAU); ctx.fill(); }
-        ctx.beginPath(); ctx.arc(cx, cy + d, dr, 0, TAU); ctx.fill();
-        if (ppm > 11) { L(-3, d - ppm / 2, 3, d - ppm / 2, 1); }
-        if (i % 5 === 0 && ppm > 6) { font(clamp(ppm * 0.8, 8, 12)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(String(i), cx + 8, cy + d); }
+        if (i <= 5) { dot(d, 0, dr); dot(-d, 0, dr); dot(0, -d, dr); }
+        dot(0, d, dr);
+        if (ppm > 11) L(-3, d - ppm / 2, 3, d - ppm / 2, 0.9);
+        if (i % 5 === 0 && ppm > 6) { font(clamp(ppm * 0.7, 8, 11)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; text(String(i), cx + 8, cy + d); }
       }
-      const post = Math.max(6, Math.min(maxMil, 6)) * ppm;
-      if (post < R) { L(-R, 0, -post, 0, 3.5); L(post, 0, R, 0, 3.5); L(0, -R, 0, -post, 3.5); }
+      const pr = 6 * ppm;
+      if (pr < R) { post(-1, 0, pr, R, 2.4); post(1, 0, pr, R, 2.4); post(0, -1, pr, R, 2.4); }
     } else if (type === 'bdc') {
-      const marks = V.bdcMarks(sim); font(clamp(ppm * 0.9, 9, 13)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      marks.forEach((m) => { const y = m.mil * ppm; if (y > Rv * 0.93) return; const w = clamp(ppm * 1.2, 7, 22) * (m.r % 200 === 0 || m.r < 200 ? 1 : 0.65); L(-w, y, w, y, 1.4); ctx.beginPath(); ctx.arc(cx, cy + y, 1.6, 0, TAU); ctx.fill(); if (ppm > 5) ctx.fillText(m.label, cx + w + 5, cy + y + 0.5); });
-      for (let i = 1; i <= 8; i++) { const x = i * ppm; if (x > R * 0.9) break; L(x, -3.5, x, 3.5, 1); L(-x, -3.5, -x, 3.5, 1); }
-      L(-R, 0, -Rv * 0.55, 0, 3.5); L(Rv * 0.55, 0, R, 0, 3.5); L(0, -R, 0, -Rv * 0.55, 3.5);
+      const marks = V.bdcMarks(sim); font(clamp(ppm * 0.8, 8.5, 12)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      marks.forEach((m) => { const y = m.mil * ppm; if (y > Rv * 0.93) return; const w = clamp(ppm * 1.2, 7, 22) * (m.r % 200 === 0 || m.r < 200 ? 1 : 0.65); L(-w, y, w, y, 1.1); dot(0, y, 1.3); if (ppm > 5) text(m.label, cx + w + 5, cy + y + 0.5); });
+      for (let i = 1; i <= 8; i++) { const x = i * ppm; if (x > R * 0.9) break; L(x, -3, x, 3, 0.9); L(-x, -3, -x, 3, 0.9); }
+      post(-1, 0, Rv * 0.6, R, 2.4); post(1, 0, Rv * 0.6, R, 2.4); post(0, -1, Rv * 0.6, R, 2.4);
     } else {
       // milhash / tree / fine
       const step = type === 'fine' && ppm > 28 ? 0.2 : ppm > 9 ? 0.5 : 1;
       const numEvery = ppm > 24 ? 1 : 2;
-      font(clamp(ppm * 0.55, 8, 12));
+      font(clamp(ppm * 0.5, 8, 11));
       const lim = Math.min(maxMil * 0.95, 24);
       for (let m = step; m <= lim + 1e-6; m += step) {
         const d = m * ppm, whole = Math.abs(m - Math.round(m)) < 1e-6, half = Math.abs(m * 2 - Math.round(m * 2)) < 1e-6;
-        const h = whole ? clamp(ppm * 0.3, 3, 9) : half ? clamp(ppm * 0.17, 2, 5) : clamp(ppm * 0.09, 1.5, 3);
+        const h = whole ? clamp(ppm * 0.27, 3, 8) : half ? clamp(ppm * 0.15, 2, 4.5) : clamp(ppm * 0.08, 1.3, 2.6);
         L(-h, d, h, d, thin);
         if (m <= Math.min(lim, 12)) { L(d, -h, d, h, thin); L(-d, -h, -d, h, thin); }
         if (m <= Math.min(lim, 6)) L(-h, -d, h, -d, thin);
-        if (whole && Math.round(m) % numEvery === 0 && ppm > 9) { ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(String(Math.round(m)), cx - h - 4, cy + d + 0.5); if (m <= 12 && Math.round(m) % 2 === 0) { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(String(Math.round(m)), cx + d, cy - h - 2); ctx.fillText(String(Math.round(m)), cx - d, cy - h - 2); } }
+        if (whole && Math.round(m) % numEvery === 0 && ppm > 9) { ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; text(String(Math.round(m)), cx - h - 4, cy + d + 0.5); if (m <= 12 && Math.round(m) % 2 === 0) { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; text(String(Math.round(m)), cx + d, cy - h - 2); text(String(Math.round(m)), cx - d, cy - h - 2); } }
       }
       if (type === 'tree' && ppm > 8.5) {
-        const dr = clamp(ppm * 0.07, 1.1, 2.4), rstep = ppm < 15 ? 2 : 1;
-        for (let r = rstep; r <= lim; r += rstep) { const wmax = Math.min(1 + Math.floor(r * 0.6), 8); for (let c = 1; c <= wmax; c++) { ctx.beginPath(); ctx.arc(cx + c * ppm, cy + r * ppm, dr, 0, TAU); ctx.arc(cx - c * ppm, cy + r * ppm, dr, 0, TAU); ctx.fill(); if (ppm > 16 && c <= wmax) { ctx.beginPath(); ctx.arc(cx + (c - 0.5) * ppm, cy + r * ppm, dr * 0.7, 0, TAU); ctx.arc(cx - (c - 0.5) * ppm, cy + r * ppm, dr * 0.7, 0, TAU); ctx.fill(); } } }
+        const dr = clamp(ppm * 0.055, 0.9, 1.9), rstep = ppm < 15 ? 2 : 1;
+        for (let r = rstep; r <= lim; r += rstep) { const wmax = Math.min(1 + Math.floor(r * 0.6), 8); for (let c = 1; c <= wmax; c++) { dot(c * ppm, r * ppm, dr); dot(-c * ppm, r * ppm, dr); if (ppm > 16) { dot((c - 0.5) * ppm, r * ppm, dr * 0.7); dot(-(c - 0.5) * ppm, r * ppm, dr * 0.7); } } }
       }
     }
   }
+  flush();
+  if (V.retInk) return; // (the lit middle is the marks alone: the numbers and pointers below are already up)
   // electronic overlays
   const info = V.rangeInfo;
-  if ((st.scope.lrf || st.scope.smart) && info) {
+  // (sideways the distance is in the strip under the glass, so the picture is left clear of it)
+  if ((st.scope.lrf || st.scope.smart) && info && V.round !== false) {
     ctx.fillStyle = nvc ? 'rgba(220,255,225,0.95)' : 'rgba(255,170,60,0.95)';
     ctx.font = '700 ' + clamp(Rv * 0.075, 11, 17) + 'px ui-monospace,"SF Mono",Menlo,Consolas,monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    // Sideways the picture runs up under the objective line, so the game says where there is room (V.lrfY).
-    const ly = !V.round && V.lrfY ? V.lrfY : cy - Math.min(R * 0.72, Rv - 34);
+    const ly = cy - Math.min(R * 0.72, Rv - 34);
     ctx.fillText(info.d ? (info.mark ? 'MARK ' : '') + Math.round(info.d) + ' m' : '- - -', cx, ly);
   }
   // The pip sits where the round would land right now (see Sim.impactAt), not at the hold for the
@@ -493,15 +504,18 @@ View.prototype.drawReticle = function (sim, cx, cy, ppm) {
   if ((st.scope.smart || V.assist === 'full') && pip && pip.ok) {
     const px = cx - pip.right * ppm, py = cy + pip.up * ppm;
     if (Math.hypot(px - cx, py - cy) < R * 0.94) {
-      ctx.strokeStyle = 'rgba(255,170,60,0.95)'; ctx.lineWidth = 1.6; const r = 6;
-      ctx.beginPath(); ctx.moveTo(px, py - r); ctx.lineTo(px + r, py); ctx.lineTo(px, py + r); ctx.lineTo(px - r, py); ctx.closePath(); ctx.stroke();
+      const r = 5.5; ctx.lineJoin = 'miter';
+      ctx.beginPath(); ctx.moveTo(px, py - r); ctx.lineTo(px + r, py); ctx.lineTo(px, py + r); ctx.lineTo(px - r, py); ctx.closePath();
+      ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 3.2; ctx.stroke(); ctx.strokeStyle = 'rgba(255,176,72,1)'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = 'rgba(255,170,60,0.95)'; ctx.beginPath(); ctx.arc(px, py, 1.3, 0, TAU); ctx.fill();
     }
   }
-  // hit confirmation tick marks
+  // hit confirmation: four fine ticks that snap in and let go, warmer when it put them down
   if (V.hitMark > 0.05) {
-    ctx.strokeStyle = 'rgba(255,255,255,' + Math.min(1, V.hitMark * 1.4) + ')'; ctx.lineWidth = 2; const a = 9 + (1 - V.hitMark) * 8, b2 = a + 8;
-    ctx.beginPath(); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach((q) => { ctx.moveTo(cx + q[0] * a, cy + q[1] * a); ctx.lineTo(cx + q[0] * b2, cy + q[1] * b2); }); ctx.stroke();
+    const u = V.hitMark, lethal = V.hitKill, al = Math.min(1, u * 1.5), a = 7 + Math.pow(1 - u, 2) * 6, b2 = a + (lethal ? 7 : 5), q2 = Math.SQRT1_2;
+    ctx.beginPath(); for (let i = 0; i < 4; i++) { const sx = i & 1 ? q2 : -q2, sy = i & 2 ? q2 : -q2; ctx.moveTo(cx + sx * a, cy + sy * a); ctx.lineTo(cx + sx * b2, cy + sy * b2); }
+    ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(0,0,0,' + (al * 0.45).toFixed(3) + ')'; ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.strokeStyle = (lethal ? 'rgba(255,226,190,' : 'rgba(255,255,255,') + (al * 0.95).toFixed(3) + ')'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.lineCap = 'butt';
   }
 };
 

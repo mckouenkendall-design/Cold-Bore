@@ -79,7 +79,7 @@ Game.buildHud = function () {
   const mk = (cls, html, parent) => { const e = el('div', cls, html); (parent || root).appendChild(e); return e; };
   h.top = mk('h-top');
   h.pause = mk('h-btn h-pause', '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 4h14v2H5zM5 9h14v2H5zM5 14h9v2H5zM5 19h12v2H5z" fill="currentColor"/></svg>', h.top);
-  h.obj = mk('h-obj', '', h.top);
+  h.obj = mk('h-obj', '', h.top); // (sideways it moves into the caption column, see placeHud)
   h.timer = mk('h-timer', '', h.top);
   // the binoculars: a wide view for finding and tagging people (see src/24_spotter.js)
   h.spot = mk('h-btn h-spot', '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M7.2 6.5h2.6l1 5.2M16.8 6.5h-2.6l-1 5.2M10.4 12.6h3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.6" cy="15.2" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="17.4" cy="15.2" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>', h.top);
@@ -92,26 +92,30 @@ Game.buildHud = function () {
   // a scope with a dial (anything else is fixed at 100 m and needs no box). The zoom is on the slider.
   h.strip = mk('h-strip');
   h.sRange = mk('cell cell-range', '<i>RANGE</i><b>--</b>', h.strip);
-  h.sWind = mk('cell cell-wind', '<i>WIND M/S</i><b>--</b>', h.strip);
-  h.sHold = mk('cell cell-hold', '<i>HOLD <em>MILS</em></i><b>--</b>', h.strip);
-  h.sZero = mk('cell cell-zero', '<i>ZERO</i><div class="zrow"><span class="zbtn zminus">&minus;</span><b>100</b><span class="zbtn zplus">+</span></div>', h.strip);
-  h.msg = mk('h-msg');
-  // radio lines from the people in the story, as a subtitle across the lower third (sideways only)
-  h.sub = mk('h-sub');
+  h.sWind = mk('cell cell-wind', '<i>WIND</i><b>--</b>', h.strip);
+  h.sHold = mk('cell cell-hold', '<i>HOLD</i><b>--</b>', h.strip);
+  h.sZero = mk('cell cell-zero', '<span class="zbtn zminus">&minus;</span><div class="zrow"><i>ZERO</i><b>100</b></div><span class="zbtn zplus">+</span>', h.strip);
+  // Everything anybody says, in one column at the top of the glass, clear of the crosshair: the job
+  // (for a few seconds at the start), radio lines, tips. They stack, so they can never cover each other.
+  h.cap = mk('h-cap');
+  h.sub = mk('h-sub', '', h.cap);
+  h.msg = mk('h-msg', '', h.cap);
   // what the last round did, when the kill camera does not show it: "HEADSHOT 412 m", "MISS 0.6 mil high"
   h.call = mk('h-call', '<b></b><span></span>');
   // the tagged people's checklist, in the binoculars
   h.tags = mk('h-tags');
-  // zoom slider: ticks at whole steps of the scope's power, and a handle that shows the zoom
-  h.zoom = mk('h-zoom', '<div class="zt"><div class="zf"></div><div class="zk"><b>3</b><i>x</i></div></div><span class="zl">ZOOM</span>');
-  h.fire = mk('h-ctl h-fire', '<span>FIRE</span>');
+  // zoom: a thin arc lying along the rim of the glass (a straight track when upright), with a handle that shows the zoom
+  h.zoom = mk('h-zoom', '<svg class="za"><path class="a0"/><path class="a1"/></svg><div class="zt"><div class="zf"></div><div class="zk"><b>3</b><i>x</i></div></div>');
+  // the bolt on the button is worked while the real one is (moved in boltHud)
+  h.fire = mk('h-ctl h-fire', '<span>FIRE</span><svg class="bolt" viewBox="0 0 64 40"><path class="rc" d="M4 13h56M4 25h34M50 25h10"/><g><rect x="8" y="15.5" width="40" height="7" rx="2.5"/><g class="bh"><path d="M42 19v12"/><circle cx="42" cy="33" r="4.2"/></g></g></svg>');
   h.breath = mk('h-ctl h-breath', '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" class="bg"/><circle cx="50" cy="50" r="46" class="fg"/></svg><span>HOLD<br>BREATH</span><em class="bpm"><i>&#9829;</i><b>70</b></em>');
   // focus: once a contract, two seconds of the world at half speed, when you choose
-  h.focus = mk('h-ctl h-focus', '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="fg"/></svg><span>FOCUS</span>');
+  h.focus = mk('h-ctl h-focus', '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" class="fg"/></svg><span>FOCUS</span>');
+  // the magazine: one button, ringed by the rounds left in it
   h.reload = mk('h-ctl h-reload', '<span>RELOAD</span>');
+  h.ammo = mk('h-ammo');
   // MARK: lock the distance to what the crosshair is on (only shown to players who get it, see View.canMark)
   h.mark = mk('h-ctl h-mark', '<span>MARK</span><em></em>');
-  h.ammo = mk('h-ammo');
   h.keys = mk('h-keys', '<b>Mouse</b> aim &nbsp; <b>Click</b> fire &nbsp; <b>Wheel</b> zoom &nbsp; <b>Shift</b> hold breath &nbsp; <b>R</b> reload &nbsp; <b>Q / E</b> zero &nbsp; <span class="k-mark"><b>M</b> mark range &nbsp; </span><b>F</b> hold to fast-forward &nbsp; <b>B</b> binoculars &nbsp; <b>Z</b> focus &nbsp; <b>Esc</b> notebook');
   h.fade = mk('h-fade');
   h.banner = mk('h-banner');
@@ -122,8 +126,9 @@ Game.placeHud = function () {
   const G = Game, h = G.hud, V = G.view, W = G.W, Hh = G.H;
   if (!h.top) return;
   const P = (e, o) => { for (const k in o) e.style[k] = typeof o[k] === 'number' ? o[k] + 'px' : o[k]; };
-  if (G.mode === 'portrait') {
-    document.body.classList.remove('sub-top');
+  const up = G.mode === 'portrait'; G.stripW = h.strip.offsetWidth;
+  if (up) { if (h.obj.parentNode !== h.top) h.top.insertBefore(h.obj, h.spot); } else if (h.obj.parentNode !== h.cap) h.cap.insertBefore(h.obj, h.cap.firstChild);
+  if (up) {
     const sb = V.cy + V.R; // bottom of the scope
     const small = Hh < 720;
     P(h.strip, { left: 8, right: 8, top: sb + 14, width: 'auto', bottom: 'auto' });
@@ -132,71 +137,66 @@ Game.placeHud = function () {
     const top = small && G.coach;
     P(h.pills, { left: 0, right: 0, top: top ? G.safe.t + 96 : V.cy - V.R + 10, width: 'auto' });
     P(h.coach, top ? { left: 58, right: 8, top: G.safe.t + 6, width: 'auto', bottom: 'auto' } : { left: 12, right: 12, top: sb + 62, width: 'auto', bottom: 'auto' });
-    P(h.msg, { left: 12, right: 12, top: sb + (G.coach && !top ? 150 : 24 + (h.strip.offsetHeight || 40)), width: 'auto', bottom: 'auto' });
+    P(h.cap, { left: 12, right: small ? 92 : 12, top: sb + (G.coach && !top ? 150 : 24 + (h.strip.offsetHeight || 40)), width: 'auto', bottom: 'auto' });
     P(h.tags, { left: 12, right: 12, top: sb + 10, width: 'auto', bottom: 'auto' });
     document.body.classList.toggle('coach-top', !!top);
     const zt = Math.max(sb + 172, Hh - 226);
     P(h.zoom, { left: 14, top: zt, height: Math.max(120, Hh - zt - 22), bottom: 'auto', right: 'auto' });
     document.body.classList.toggle('short', small);
-    // MARK sits low on the left, just right of the zoom slider, level with HOLD BREATH. On a short
-    // phone the ammo count moves up above it to make room.
-    if (small) {
-      P(h.fire, { right: 16, bottom: 22, width: 100, height: 100, left: 'auto', top: 'auto' });
-      P(h.breath, { right: 126, bottom: 18, width: 74, height: 74, left: 'auto', top: 'auto' });
-      P(h.reload, { right: 26, bottom: 134, width: 54, height: 54, left: 'auto', top: 'auto' });
-      P(h.mark, { left: 76, bottom: 22, width: 56, height: 56, right: 'auto', top: 'auto' });
-      P(h.ammo, { left: 70, bottom: h.mark.style.display === 'none' ? 26 : 92, right: 'auto', top: 'auto' });
-      P(h.focus, { right: 140, bottom: 102, width: 46, height: 46, left: 'auto', top: 'auto' });
-    } else {
-      P(h.fire, { right: 20, bottom: 34, width: 118, height: 118, left: 'auto', top: 'auto' });
-      P(h.breath, { right: 150, bottom: 26, width: 86, height: 86, left: 'auto', top: 'auto' });
-      P(h.reload, { right: 34, bottom: 168, width: 66, height: 66, left: 'auto', top: 'auto' });
-      P(h.mark, { left: 80, bottom: 38, width: 62, height: 62, right: 'auto', top: 'auto' });
-      // the rounds sit over RELOAD in the right-hand column, clear of the open ground under the
-      // read-outs where a thumb starts a drag (tapping them changes the load)
-      P(h.ammo, { right: 24, bottom: 246, left: 'auto', top: 'auto' });
-      P(h.focus, { right: 166, bottom: 124, width: 52, height: 52, left: 'auto', top: 'auto' });
-    }
+    // MARK sits low on the left, just right of the zoom slider, level with HOLD BREATH. The rounds
+    // ring the RELOAD button.
+    const D = small ? { f: 100, fr: 16, fb: 22, b: 74, br: 126, bb: 18, r: 58, rr: 24, rb: 134, m: 56, ml: 76, mb: 22, o: 48, or: 140, ob: 102 } : { f: 118, fr: 20, fb: 34, b: 86, br: 150, bb: 26, r: 68, rr: 34, rb: 168, m: 62, ml: 80, mb: 38, o: 54, or: 166, ob: 124 };
+    P(h.fire, { right: D.fr, bottom: D.fb, width: D.f, height: D.f, left: 'auto', top: 'auto' });
+    P(h.breath, { right: D.br, bottom: D.bb, width: D.b, height: D.b, left: 'auto', top: 'auto' });
+    P(h.reload, { right: D.rr, bottom: D.rb, width: D.r, height: D.r, left: 'auto', top: 'auto' });
+    P(h.ammo, { right: D.rr, bottom: D.rb, width: D.r, height: D.r, left: 'auto', top: 'auto' });
+    P(h.mark, { left: D.ml, bottom: D.mb, width: D.m, height: D.m, right: 'auto', top: 'auto' });
+    P(h.focus, { right: D.or, bottom: D.ob, width: D.o, height: D.o, left: 'auto', top: 'auto' });
+    G.zoomArc = null;
   } else {
-    // Sideways: the picture is the whole screen. Read-outs sit along the bottom between the
-    // thumbs, zoom under the left thumb, fire under the right, messages top right.
+    // Sideways: the picture is the whole screen and everything else keeps to its edges. Under the
+    // right thumb, FIRE in the corner with breath, focus and the magazine in orbit round it; under
+    // the left, the zoom arc along the rim of the glass; one strip of numbers along the bottom;
+    // the captions along the top. Nothing is ever put within reach of the crosshair.
     document.body.classList.remove('short'); document.body.classList.remove('coach-top');
-    const sf = G.safe, L = sf.l, Rt = sf.r, B = Math.min(sf.b, 14), small = Hh < 430;
-    const fire = small ? 104 : 118, br = small ? 76 : 84, rl = small ? 56 : 62;
-    P(h.fire, { right: Rt + 16, bottom: B + 16, width: fire, height: fire, left: 'auto', top: 'auto' });
-    P(h.breath, { right: Rt + 16 + fire + 14, bottom: B + 12, width: br, height: br, left: 'auto', top: 'auto' });
-    P(h.reload, { right: Rt + 22, bottom: B + 16 + fire + 12, width: rl, height: rl, left: 'auto', top: 'auto' });
-    P(h.ammo, { right: Rt + 22 + rl + 12, bottom: B + 16 + fire + 18, left: 'auto', top: 'auto' });
-    const fz = small ? 46 : 52;
-    P(h.focus, { right: Rt + 16 + fire + 14 + br - fz - 12, bottom: B + 12 + br + 10, width: fz, height: fz, left: 'auto', top: 'auto' });
-    P(h.zoom, { left: L + 12, top: 62, height: Math.max(110, Hh - 62 - B - 16), bottom: 'auto', right: 'auto' });
-    const sl = L + 74, sr = G.touch ? Rt + 16 + fire + 14 + br + 12 : Rt + 150, sb = B + (G.touch ? 8 : 30);
-    P(h.strip, { left: sl, top: 'auto', bottom: sb, width: Math.max(250, Math.min(470, W - sl - sr)), right: 'auto' });
-    // MARK sits on top of the RANGE read-out it locks, beside the zoom slider, under the left thumb
-    P(h.mark, { left: sl, bottom: sb + (h.strip.offsetHeight || 38) + 10, width: rl, height: rl, right: 'auto', top: 'auto' });
-    // On a guided run the coach's card takes the place of the objective line, top left beside
-    // the notebook button, well clear of the middle of the picture. The pills drop below it.
-    const cw = Math.max(220, Math.min(320, W * 0.36));
-    P(h.coach, { left: L + 64, top: sf.t + 6, width: cw, right: 'auto', bottom: 'auto' });
-    const pt = G.coach ? sf.t + 100 : 50;
-    P(h.pills, { left: V.cx - 150, width: 300, right: 'auto', top: pt });
-    V.lrfY = pt + 36; // the rangefinder's number in the glass goes just under the pills, clear of the objective and the coach
-    P(h.msg, { right: Rt + 10, top: 54, width: Math.min(270, W * 0.3), left: 'auto', bottom: 'auto' });
-    // The subtitle sits in the lower third, between whatever is on the left (MARK, or the zoom
-    // slider) and the HOLD BREATH button, just above the read-outs.
-    // On a narrow phone there is not room enough down there for two lines, so the subtitle takes the
-    // objective line's place at the top instead (body.sub-top hides the objective while one shows).
-    const stripTop = Hh - sb - (h.strip.offsetHeight || 46);
-    const subL = (h.mark.style.display === 'none' || !G.touch ? sl : sl + rl) + 12, subR = G.touch ? Rt + 16 + fire + 14 + br + 12 : Rt + 150;
-    G.subTop = W - subL - subR < 320;
-    if (G.subTop) P(h.sub, { left: L + 62, right: Rt + 66, top: sf.t + (G.coach ? 130 : 4), bottom: 'auto', width: 'auto' });
-    else P(h.sub, { left: subL, right: subR, bottom: Hh - stripTop + 10, width: 'auto', top: 'auto' });
-    document.body.classList.toggle('sub-top', G.subTop);
-    P(h.tags, { left: L + 12, top: 58, width: Math.min(270, W * 0.34), right: 'auto', bottom: 'auto' });
+    const sf = G.safe, L = sf.l, Rt = sf.r, B = Math.min(sf.b, 12), k = Hh < 385 ? 0.94 : Hh > 420 ? 1.06 : 1, slim = W < 760; // (slim: an older, shorter phone)
+    document.body.classList.toggle('slim', slim);
+    const put = (e, x, y, d) => P(e, { left: Math.round(x - d / 2), top: Math.round(y - d / 2), width: d, height: d, right: 'auto', bottom: 'auto' });
+    const fd = Math.round(98 * k), fx = W - Rt - 14 - fd / 2, fy = Hh - B - 10 - fd / 2;
+    const orbit = (e, deg, far, d) => { const a = deg * Math.PI / 180; put(e, fx + Math.cos(a) * far * k, fy - Math.sin(a) * far * k, Math.round(d * k)); };
+    put(h.fire, fx, fy, fd);
+    orbit(h.breath, 159, 97, 70); orbit(h.focus, 114, 93, 50); orbit(h.reload, 73, 95, 58); orbit(h.ammo, 73, 95, 58);
+    // the zoom arc: the same curve as the edge of the glass, just inside it (or inside the notch)
+    const ra = V.RR - 7, xm = Math.max(L + 24, V.cx - ra), y0 = L + 6 + 42 > xm - 10 ? 78 : 66, stH = h.strip.offsetHeight || 40, sb = B + (G.touch ? 6 : 30);
+    // (the strip of numbers is centred under the crosshair where there is room, always clear of FIRE)
+    const right = G.touch ? fx - fd / 2 - 12 : W - Rt - 100, sw = h.strip.offsetWidth || 330, sx = clamp(V.cx - sw / 2, L + 8, Math.max(L + 8, right - sw));
+    const md = Math.round(52 * k), marks = G.touch && h.mark.style.display !== 'none', beside = sx - 10 - md > L + 8, y1 = marks && beside ? Hh - B - 6 - md - 20 : Hh - sb - stH - 24 - (marks ? md + 8 : 0);
+    const xAt = (y) => xm + ra - Math.sqrt(Math.max(0, ra * ra - (y - V.cy) * (y - V.cy))), zl = xm - 26, n = 24;
+    P(h.zoom, { left: zl, top: y0, height: y1 - y0, width: 62, bottom: 'auto', right: 'auto' });
+    let d = ''; for (let i = 0; i <= n; i++) { const y = lerp(y1, y0, i / n); d += (i ? 'L' : 'M') + (xAt(y) - zl).toFixed(1) + ' ' + (y - y0).toFixed(1); }
+    h.zoom.querySelector('.a0').setAttribute('d', d); h.zoom.querySelector('.a1').setAttribute('d', d); h.zoom.querySelector('.a1').setAttribute('pathLength', '1');
+    const th = (y) => Math.asin(clamp((V.cy - y) / ra, -1, 1)), t0 = th(y1), t1 = th(y0);
+    G.zoomArc = { x: (u) => xAt(lerp(y1, y0, u)) - zl, f: (u) => (th(lerp(y1, y0, u)) - t0) / (t1 - t0) }; h.zoom._u = -1;
+    P(h.strip, { left: Math.round(sx), top: 'auto', bottom: sb, width: 'auto', right: 'auto' });
+    const clearL = marks && !beside ? L + 14 + md : sx; // (whatever stands on the strip keeps clear of MARK)
+    P(h.pills, { left: Math.round(clearL), width: Math.round(sx + sw - clearL), right: 'auto', top: 'auto', bottom: sb + stH - 1 });
+    // MARK sits at the left end of the strip, by the RANGE it locks, under the left thumb
+    // (tucked in beside it in the corner where there is room, otherwise standing on it)
+    put(h.mark, beside ? Math.max(L + 8 + md / 2, sx - 66 - md / 2) : L + 8 + md / 2, beside ? Hh - B - 6 - md / 2 : Hh - sb - stH - 8 - md / 2, md);
+    // The captions: between the notebook and the buttons top right, centred on the glass where they can be.
+    // On a guided run the coach's card has the top left with the captions beside it; on a slim phone the card
+    // takes their place and the radio drops to the lower left, between the zoom and HOLD BREATH.
+    const cl = L + 60, cr = W - Rt - (slim ? 58 : 106), half = Math.min(V.cx - cl, cr - V.cx, 236), cw = slim ? half * 2 : 300;
+    P(h.coach, { left: Math.round(slim ? V.cx - half : cl), top: sf.t + 8, width: cw, right: 'auto', bottom: 'auto' });
+    const low = G.coach && slim, a = low ? Math.max(marks && !beside ? clearL : 0, xAt(y1) + 28) : G.coach ? cl + cw + 10 : V.cx - half, b = low ? fx - 97 * k - 42 * k : G.coach ? cr : V.cx + half, ct = sf.t + 8;
+    P(h.cap, { left: Math.round(a), right: Math.round(W - b), top: low ? 'auto' : ct, bottom: low ? sb + stH + 24 : 'auto', width: 'auto' });
+    G.capRoom = V.cy - 52 - ct;
+    P(h.tags, { left: L + 12, top: 76, width: Math.min(270, V.cx - L - 12 - 56), right: 'auto', bottom: 'auto' });
+    // What a round did: one line over the strip, well under the crosshair
+    P(h.call, { left: Math.round(slim ? (marks && !beside ? clearL : xAt(y1) + 26) : 2 * V.cx - (fx - 134 * k)), right: Math.round(W - (fx - 134 * k)), top: 'auto', bottom: sb + stH + 22 });
   }
-  // the callout for a round sits just left of the crosshair and a little above: off the target, off
-  // the drop marks below, and clear of the round count and RELOAD on the right
-  P(h.call, { right: W - (V.cx - 58), top: V.cy - 56, left: 'auto', width: 'auto', bottom: 'auto' });
+  if (G.sim) G.zoomHud((e, t) => { e._s = t; e.innerHTML = t; });
+  if (up) P(h.call, { left: 0, right: 0, top: V.cy + V.R * 0.62, bottom: 'auto' }); // (at the foot of the glass)
 };
 
 Game.updateHud = function (dt) {
@@ -204,27 +204,26 @@ Game.updateHud = function (dt) {
   const set = (e, s) => { if (e._s !== s) { e._s = s; e.innerHTML = s; } };
   const r = V.rangeInfo, canRange = A !== 'veteran' || st.scope.lrf, mark = V.markFor(sim);
   set(h.sRange.firstChild, mark ? 'MARKED' : 'RANGE'); h.sRange.classList.toggle('marked', !!mark);
-  set(h.sRange.lastChild, canRange ? (r && r.d ? Math.round(r.d) + (r.d >= 1000 ? 'm' : ' m') : 'sky') : 'by eye');
+  set(h.sRange.lastChild, canRange ? (r && r.d ? Math.round(r.d) + '<em> m</em>' : 'sky') : 'by eye');
   h.mark.classList.toggle('on', !!mark); set(h.mark.lastChild, mark ? Math.round(mark.d) + ' m' : '');
   const w = sim.wind(), aw = Math.abs(w);
-  set(h.sWind.lastChild, A === 'veteran' && !st.scope.smart ? 'read it' : (aw < 0.25 ? 'calm' : '<span class="warr">' + (w > 0 ? '&rarr;' : '&larr;') + '</span> ' + fmt(aw, 1)));
-  let hold = '<span class="hu">--</span>';
+  set(h.sWind.lastChild, A === 'veteran' && !st.scope.smart ? 'read it' : (aw < 0.25 ? 'calm' : '<span class="warr">' + (w > 0 ? '&rarr;' : '&larr;') + '</span>' + fmt(aw, 1) + '<em>m/s</em>'));
+  let hold = '<span class="hu off">--</span>';
   if ((A !== 'veteran' || st.scope.smart) && V.hold && V.hold.ok && r && r.d) {
     const up = V.hold.up, rt = V.hold.right;
     const us = Math.abs(up) < 0.15 ? 'dead on' : (up > 0 ? '&uarr;' : '&darr;') + fmt(Math.abs(up), 1);
     const ws = Math.abs(rt) < 0.15 ? '' : (rt > 0 ? '&rarr;' : '&larr;') + fmt(Math.abs(rt), 1);
-    hold = '<span class="hu">' + us + '</span>' + (ws ? '<span class="hw">' + ws + '</span>' : '');
+    hold = '<span class="hu">' + us + '</span>' + (ws ? '<span class="hw">' + ws + '</span>' : '') + (us === 'dead on' && !ws ? '' : '<em>mil</em>');
   } else if (V.hold && !V.hold.ok) hold = '<span class="hu far">out of reach</span>';
   set(h.sHold.lastChild, hold);
   set(h.sZero.querySelector('b'), st.scope.turret ? String(sh.zeroR) : sh.zeroR + ' m');
-  // zoom slider: the handle carries the zoom it is set to
-  const zu = st.zoomMax > st.zoomMin ? (Math.log(sh.zoomT / st.zoomMin) / Math.log(st.zoomMax / st.zoomMin)) : 0;
-  const zk = h.zk || (h.zk = h.zoom.querySelector('.zk')), zf = h.zf || (h.zf = h.zoom.querySelector('.zf'));
-  const zs = (zu * 100).toFixed(2) + '%'; if (zk._b !== zs) { zk._b = zs; zk.style.bottom = zs; zf.style.height = zs; }
-  set(zk.firstChild, Math.abs(sh.zoomT - Math.round(sh.zoomT)) < 0.05 ? String(Math.round(sh.zoomT)) : fmt(sh.zoomT, 1));
+  G.zoomHud(set);
+  // a number wider than the strip was laid out for (a long shot, a big hold): lay the bottom row out again
+  if (V.holdT > 0.1 && h.strip.offsetWidth > (G.stripW || 0) + 1) G.placeHud();
   // breath ring
   const fg = h.breath.querySelector('.fg'), frac = clamp(sh.breath / st.breath, 0, 1);
   fg.style.strokeDashoffset = String(289 * (1 - frac));
+  set(h.breath.children[1], sh.holding ? 'HOLDING' : 'HOLD<br>BREATH');
   h.breath.classList.toggle('on', sh.holding); h.breath.classList.toggle('spent', sh.exhausted > 0 || (!sh.holding && frac < 0.2));
   // focus: the ring empties over its two seconds; the pulse beats at the heart's rate
   const ff2 = h.focus.querySelector('.fg'); const fu = G.focusT > 0 ? G.focusT / FOCUS_TIME : G.focusUsed ? 0 : 1;
@@ -233,12 +232,12 @@ Game.updateHud = function (dt) {
   set(bp.lastChild, String(bpm));
   G.beat = (G.beat || 0) + dt * bpm / 60; const bt = Math.pow(Math.max(0, Math.sin(G.beat * Math.PI)), 10);
   bp.firstChild.style.transform = 'scale(' + (1 + bt * 0.35).toFixed(3) + ')';
-  bp.classList.toggle('hi', bpm >= 100);
+  bp.classList.toggle('hi', bpm >= 92); // (only worth a place on the button when it is up)
   // fire button state
   const ready = sim.canFire();
   h.fire.classList.toggle('wait', !ready); h.fire.classList.toggle('charge', sh.chargeT > 0);
   const cyc = sh.reloadT > 0 ? 1 - sh.reloadT / sh.reloadLen : sh.cycleT > 0 ? 1 - sh.cycleT / sh.cycleLen : 1;
-  h.fire.style.setProperty('--p', String(clamp(cyc, 0, 1)));
+  h.fire.style.setProperty('--p', clamp(cyc, 0, 1).toFixed(3)); G.boltHud(sh, st);
   h.spot.classList.toggle('on', !!G.spotting);
   set(h.fire.firstChild, G.spotting ? 'RIFLE' : sh.reloadT > 0 ? 'RELOADING' : sh.ammo <= 0 ? 'EMPTY' : sh.chargeT > 0 ? 'CHARGING' : G.coach && G.coach.out && G.coach.out.fire ? 'FIRE<br>NOW' : 'FIRE');
   h.reload.classList.toggle('need', sh.ammo <= 0 && sh.reserve > 0 && sh.reloadT <= 0);
@@ -246,22 +245,60 @@ Game.updateHud = function (dt) {
   // ammo pips and the round count
   const key = sh.ammo + '/' + st.mag + '/' + sh.reserve;
   if (h.ammo._k !== key) {
-    h.ammo._k = key; let s = ''; const n = Math.min(st.mag, 12);
-    for (let i = 0; i < n; i++) s += '<i class="' + (i < Math.round((sh.ammo / st.mag) * n) ? 'r' : 'e') + '"></i>';
-    h.ammo.innerHTML = '<div class="pips">' + s + '</div><span>' + sh.ammo + ' <em>+' + sh.reserve + '</em></span>';
+    h.ammo._k = key; const n = Math.min(st.mag, 12), lit = Math.round((sh.ammo / st.mag) * n), gap = n > 1 ? Math.min(0.2, 1.3 / n) : 0; let s = '';
+    for (let i = 0; i < n; i++) { const a0 = -Math.PI / 2 + (i / n) * TAU + gap / 2, a1 = a0 + TAU / n - gap - 0.001, f = (a) => (50 + Math.cos(a) * 46).toFixed(2) + ' ' + (50 + Math.sin(a) * 46).toFixed(2); s += '<path class="' + (i < lit ? 'r' : 'e') + '" d="M' + f(a0) + 'A46 46 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + f(a1) + '"/>'; }
+    h.ammo.innerHTML = '<svg viewBox="0 0 100 100">' + s + '</svg><span>' + sh.ammo + '<em>/' + sh.reserve + '</em></span>';
   }
   // pills, timer
   h.cover.classList.toggle('show', sim.covered()); if (sim.covered()) set(h.cover, 'NOISE COVER: ' + String(sim.coverName).toUpperCase());
   h.alarm.classList.toggle('show', sim.alarmT !== null);
   h.ff.classList.toggle('on', !!G.ffOn); h.ff.classList.toggle('off', !G.canFF());
   document.body.classList.toggle('ffwd', !!G.ffOn);
-  const subOn = h.sub.children.length > 0; if (G._subOn !== subOn) { G._subOn = subOn; document.body.classList.toggle('sub-on', subOn); }
   const R = sim.rules;
   if (R.time) { const left = R.time - sim.t; set(h.timer, fmtTime(left)); h.timer.classList.toggle('low', left < 15); h.timer.style.display = ''; } else if (sim.clock) { set(h.timer, sim.clock(sim)); h.timer.style.display = ''; } else h.timer.style.display = 'none';
+  G.capHud(dt);
   // radio messages fade out
   const now = sim.t;
   [h.msg, h.sub].forEach((box) => { for (let i = box.children.length - 1; i >= 0; i--) { const c = box.children[i]; if (now > c._until) c.classList.add('out'); if (now > c._until + 0.6) box.removeChild(c); } });
   if (G.coach) G.coachHud(set);
+};
+// The zoom slider: the handle carries the zoom it is set to.
+Game.zoomHud = function (set) {
+  const G = Game, h = G.hud, sh = G.sim.sh, st = G.sim.st;
+  const zu = st.zoomMax > st.zoomMin ? (Math.log(sh.zoomT / st.zoomMin) / Math.log(st.zoomMax / st.zoomMin)) : 0;
+  const zk = h.zk || (h.zk = h.zoom.querySelector('.zk')), zf = h.zf || (h.zf = h.zoom.querySelector('.zf'));
+  if (h.zoom._u !== zu) {
+    h.zoom._u = zu; const A2 = G.zoomArc; zk.style.bottom = (zu * 100).toFixed(2) + '%'; zf.style.height = (zu * 100).toFixed(2) + '%';
+    zk.style.left = A2 ? A2.x(zu).toFixed(1) + 'px' : '50%'; if (A2) h.zoom.querySelector('.a1').style.strokeDashoffset = String(1 - A2.f(zu));
+  }
+  set(zk.firstChild, Math.abs(sh.zoomT - Math.round(sh.zoomT)) < 0.05 ? String(Math.round(sh.zoomT)) : fmt(sh.zoomT, 1));
+};
+// The bolt on the FIRE button, worked in time with the real one (and with its sound: see boltTimes).
+Game.boltHud = function (sh, st) {
+  const f = Game.hud.fire, on = st.action === 'bolt' && sh.cycleT > 0 && sh.reloadT <= 0 && !Game.spotting;
+  if (sh.cycleT > 0 && Game.objT > 0) Game.objT = 0; // (you have started: the job leaves the glass)
+  if (f._bolt !== on) { f._bolt = on; f.classList.toggle('bolting', on); }
+  if (!on) return;
+  const g = f._bg || (f._bg = f.querySelector('.bolt g')), bh = f._bh || (f._bh = f.querySelector('.bolt .bh'));
+  const t = sh.cycleLen - sh.cycleT, B = boltTimes(sh.cycleLen), lift = smooth((t - B.lift + 0.02) / 0.06) * (1 - smooth((t - B.down + 0.05) / 0.06)), back = smooth((t - B.lift - 0.03) / (B.back - B.lift - 0.03)) * (1 - smooth((t - B.fwd) / (B.home - B.fwd)));
+  g.setAttribute('transform', 'translate(' + (14 * back).toFixed(1) + ' 0)'); bh.setAttribute('transform', 'translate(0 ' + (-lift * 9).toFixed(1) + ') scale(1 ' + (1 - 0.3 * lift).toFixed(2) + ')');
+};
+// When the captions stand back. The job shows for a few seconds at the start and again when you come
+// back from the notebook. While the finger is sweeping they go faint; holding your breath they leave
+// the glass (a radio line only fades: it may be the word you are waiting for). A tip that is hidden
+// waits: its time does not run, and it never piles on top of the job or runs down to the crosshair.
+Game.OBJ_SHOW = 6;
+Game.capHud = function (dt) {
+  const G = Game, h = G.hud, sim = G.sim, B = document.body.classList, wide = G.mode !== 'portrait', hold = wide && !!sim.sh.holding, tg = (k, v) => { if (G['_c' + k] !== v) { G['_c' + k] = v; B.toggle(k, v); } };
+  G.aimT = Math.max(0, (G.aimT || 0) - dt); G.aimRun = G.aimT > 0 ? (G.aimRun || 0) + dt : 0;
+  tg('hud-hold', hold); tg('hud-aim', wide && G.aimRun > 0.4);
+  if (!hold && !G.spotting && G.objT > 0) G.objT -= dt;
+  const obj = !wide || (G.objT > 0 && !G.coach && !G.spotting); if (h.obj._on !== obj) { h.obj._on = obj; h.obj.classList.toggle('show', obj); }
+  const tip = h.msg.firstElementChild; if (!tip || !wide) return;
+  if (tip._h === undefined || !tip._wait) tip._h = tip.offsetHeight;
+  const wait = hold || G.spotting || (obj && !!h.sub.firstElementChild) || (h.sub.offsetHeight + (obj ? h.obj.offsetHeight : 0) + tip._h + 12 > G.capRoom && !!h.sub.firstElementChild);
+  if (tip._wait !== wait) { tip._wait = wait; h.msg.classList.toggle('wait', wait); }
+  if (wait) tip._until += dt;
 };
 // The coach's card, and a glow on whichever button it is asking for.
 Game.coachHud = function (set) {
@@ -282,13 +319,15 @@ Game.coachHud = function (set) {
 Game.pushMsg = function (who, text, dur) {
   const G = Game, h = G.hud;
   const hintMsg = who === 'hint';
-  if (hintMsg) { for (let i = h.msg.children.length - 1; i >= 0; i--) if (h.msg.children[i].classList.contains('hintbox')) h.msg.removeChild(h.msg.children[i]); const c = el('div', 'hintbox', text); c._until = G.sim.t + (dur || 9); h.msg.insertBefore(c, h.msg.firstChild); while (h.msg.children.length > 2) h.msg.removeChild(h.msg.lastChild); return; }
-  // Sideways, a line from somebody in the story is a subtitle across the lower third, with their
+  if (hintMsg && G.coach && G.mode !== 'portrait') return; // (on a guided run the coach is already saying it)
+  if (hintMsg) { for (let i = h.msg.children.length - 1; i >= 0; i--) if (h.msg.children[i].classList.contains('hintbox')) h.msg.removeChild(h.msg.children[i]); const c = el('div', 'hintbox', '<div><b class="tl">Tip</b>' + text + '</div>'); c._until = G.sim.t + (dur || 9); h.msg.insertBefore(c, h.msg.firstChild); while (h.msg.children.length > 2) h.msg.removeChild(h.msg.lastChild); return; }
+  // Sideways, a line from somebody in the story is a caption along the top of the glass, with their
   // face (if the menus can draw one, CB.portrait) or a badge with their initial. One at a time:
   // a new line takes the old one's place. Upright, it goes in the message box as before.
   if (G.mode !== 'portrait') {
     for (let i = h.sub.children.length - 1; i >= 0; i--) h.sub.removeChild(h.sub.children[i]);
     const c = el('div', 'radio sub', '<div class="sub-who"></div><div class="sub-tx"><b>' + esc(who) + '</b><span>' + text + '</span></div>');
+    c.style.setProperty('--who', SPEAKER_COL[who] || '#a9b4c0');
     G.speaker(c.firstChild, who);
     c._until = G.sim.t + Math.max(dur || 5, 2.2 + text.length * 0.055);
     h.sub.appendChild(c);
@@ -354,7 +393,7 @@ Game.start = function (missionId, opts) {
   document.body.classList.add('in-mission');
   const h = G.hud;
   h.obj.innerHTML = '<b>' + esc(M.title) + '</b><span>' + esc(typeof M.objective === 'function' ? M.objective(Save.data.flags) : M.objective) + '</span>';
-  h.msg.innerHTML = ''; h.fade.className = 'h-fade in';
+  h.msg.innerHTML = ''; h.fade.className = 'h-fade in'; G.objT = Game.OBJ_SHOW; G.aimT = 0; h.msg.className = 'h-msg'; h.call.className = 'h-call'; G.view.kick = G.view.brass = G.view.smoke = null; G.view.calm = G.view.soft = 0; G.missFx = null;
   h.sZero.classList.toggle('dial', !!st.scope.turret); h.strip.classList.toggle('has-dial', !!st.scope.turret);
   h.sZero.style.display = st.scope.turret ? '' : 'none';
   h.zoom.style.display = st.zoomMax > st.zoomMin ? '' : 'none';
@@ -397,7 +436,7 @@ Game.replay = function (resume) {
   sh.zoomT = sh.zoom; sh.breath = sim.st.breath; sh.holding = false; sh.holdK = 0; sh.move = 0; sh.exhausted = 0;
   sim.msgs.forEach((m) => { if (m.t + m.dur > sim.t + 0.5) G.pushMsg(m.who, m.text, m.t + m.dur - sim.t); });
   if (sim.covered()) sim.ev.push({ k: 'cover', name: sim.coverName, dur: sim.coverUntil - sim.t });
-  G.view.pax = undefined;
+  G.view.pax = undefined; if (G.objT > 0) G.objT = 3;
   G.banner('BACK TO ' + fmtTime(sim.t), 'good');
 };
 // Where "Retry from just before your first shot" picks up: five seconds before it. Null when the
@@ -426,7 +465,7 @@ Game.pause = function (on) {
   if (on && G.cine) { if (CB.KillCam.skip) CB.KillCam.skip(); return; } // never open the notebook over the kill camera
   G.paused = on;
   if (on) { if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); UI.notebook(G.sim); Sfx.duck(true); }
-  else { UI.closeOverlay(); Sfx.duck(false); }
+  else { UI.closeOverlay(); Sfx.duck(false); G.objT = Math.max(G.objT || 0, 4); } // (a reminder of the job on the way back in)
 };
 
 // ---- the loop ------------------------------------------------------------------------
@@ -497,7 +536,7 @@ Game.loop = function (ts) {
   G.view.draw(sim, dt, dt * G.scale * (G.simRate || 1));
   Spotter.draw(G.view);
   if (G.coach) G.coach.draw(G.view, G.view.rt);
-  G.drawSeen(G.view);
+  G.drawSplash(G.view); G.drawSeen(G.view);
   G.updateHud(dt);
   Sfx.tick(sim, dt, G.scale * (G.focusT > 0 ? FOCUS_RATE : 1)); // (focus muffles the world, as slow motion does)
 };
@@ -621,6 +660,7 @@ Game.aimDelta = function (dxPx, dyPx, speed) {
   const acc = clamp(0.5 + speed / 700, 0.5, 1.7);
   const inv = Save.data.settings.invert ? -1 : 1;
   sim.moveAim(-(dxPx / ppm) * sens * acc * inv, (dyPx / ppm) * sens * acc * inv);
+  if (Math.abs(dxPx) + Math.abs(dyPx) > 0.5) G.aimT = 0.3;
 };
 // Fast-forward is allowed while nothing is happening that the player must see in real time: no
 // round in the air, no alarm, nothing charging, the job not yet done or lost.
@@ -727,10 +767,11 @@ Game.bindInput = function () {
   press(h.sZero.querySelector('.zplus'), () => { if (G.sim) G.sim.dial(1); });
   // zoom slider: drag up for more magnification
   const zt = h.zoom;
+  const zon = (v) => zt.classList.toggle('down', v);
   const zset = (e) => { const r = zt.querySelector('.zt').getBoundingClientRect(); G.zoomTo(clamp(1 - (e.clientY - r.top) / r.height, 0, 1)); };
-  zt.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); zt.setPointerCapture(e.pointerId); zt._d = true; zset(e); });
+  zt.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); zt.setPointerCapture(e.pointerId); zt._d = true; zon(true); zset(e); });
   zt.addEventListener('pointermove', (e) => { if (zt._d) zset(e); });
-  const zr = () => { zt._d = false; }; zt.addEventListener('pointerup', zr); zt.addEventListener('pointercancel', zr);
+  const zr = () => { zt._d = false; zon(false); }; zt.addEventListener('pointerup', zr); zt.addEventListener('pointercancel', zr);
 
   window.addEventListener('keydown', (e) => {
     G.keys[e.key] = true;
