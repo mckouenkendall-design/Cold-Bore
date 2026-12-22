@@ -21,7 +21,7 @@ const KC3 = { state: 0, gl: null, M: {}, P: {}, W: 0, H: 0, res: 1, slow: 0 };
 const KC3_MAT = { bone: 0, brain: 1, heart: 2, lung: 3, liver: 4, stomach: 5, kidney: 6, gut: 7, vessels: 8, ink: 9, glass: 10, cloth: 11, copper: 12, steel: 13, gun: 14, trench: 15, skull: 16, skullGlass: 17, plain: 18, lead: 19 };
 const kc3Tune = Object.assign({}, kcTune, { pre: 0.8, beat: 1.0, swing: 1.0, approach: 0.95, touch: 0.3, crawl: 0.27, linger: 0.8, rest: 0.8, insideMax: 5, hold: 1.1, holdMax: 1.9, out: 0.34 });
 const kc3Torso = Object.assign({}, kc3Tune, { crawl: 0.36, linger: 0.7 });
-const kc3Short = Object.assign({}, kcShortTune, { swing: 0.65, crawl: 0.6, holdMax: 1.2 });
+const kc3Short = Object.assign({}, kc3Tune, { pre: 0, beat: 0.8, flightMin: 0.6, flightMax: 0.8, swing: 0.85, approach: 0.5, touch: 0.16, crawl: 0.5, linger: 0.5, rest: 0.45, insideMax: 2.6, out: 0.24 });
 
 // ---- shaders --------------------------------------------------------------------------------
 const KC3_COMMON = `#version 300 es
@@ -285,7 +285,7 @@ async function kc3Init() {
     KC3.pv = gl.createVertexArray(); gl.bindVertexArray(KC3.pv); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 0, 0);
     KC3.pd = new Float32Array(2600 * 12); KC3.pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, KC3.pb); gl.bufferData(gl.ARRAY_BUFFER, KC3.pd.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(4 + i); gl.vertexAttribPointer(4 + i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(4 + i, 1); } gl.bindVertexArray(null);
     const tex = (mip) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); return t; };
-    KC3.tLive = tex(false); KC3.tPano = tex(true); KC3.tGun = tex(true); KC3.tGunH = tex(false); if (gl.getError()) throw new Error('graphics error'); KC3.state = 2; await nap(); kc3Warm(); while (gl.getError()) { /* a warm-up complaint does not matter */ }
+    KC3.tLive = tex(false); KC3.tPano = tex(true); KC3.tPano0 = tex(true); KC3.tGun = tex(true); KC3.tGunH = tex(false); if (gl.getError()) throw new Error('graphics error'); KC3.state = 2; await nap(); kc3Warm(); while (gl.getError()) { /* a warm-up complaint does not matter */ }
   } catch (e) { KC3.state = -1; KC3.err = String(e && e.message || e); if (window.console && console.warn) console.warn('3D kill camera off:', KC3.err); }
 }
 // The first time a phone draws with a new set of rules it stops to prepare them. Do that now, on a
@@ -298,7 +298,7 @@ function kc3Warm() {
 }
 const kc3Ready = () => KC3.state === 2 && KC3.gl && !KC3.gl.isContextLost();
 if (typeof window !== 'undefined') window.addEventListener('load', () => { setTimeout(kc3Init, 900); setInterval(() => { // the rifle's solid is made ahead of the shot, while the player is still looking round
-  const G = CB.Game; if (kc3Ready() && G && G.sim && G.state === 'mission' && !G.cine && G.sim.t > 0.6 && !KC3.gunBusy) { KC3.gunBusy = 1; try { const g = G.sim.gunId || G.gunId || (G.launch && G.launch.gun); if (g) kc3Gun({ o: { gunId: g, cfg: G.cfg } }); } catch (e) { /* made at the shot instead */ } KC3.gunBusy = 0; } }, 1200); });
+  const G = CB.Game; if (kc3Ready() && G && G.sim && G.state === 'mission' && !G.cine && G.sim.t > 0.6 && !KC3.gunBusy) { KC3.gunBusy = 1; try { const g = G.sim.gunId || G.gunId || (G.launch && G.launch.gun); if (g) kc3Gun({ o: { gunId: g, cfg: G.cfg } }); if (G.view && G.view.ctx && !(KC3.pano0 && KC3.pano0.sim === G.sim)) { const e = G.sim.eye0, F = { O: [0, 0, 0], o: { sim: G.sim, actor: null } }; { const q = clamp(G.view.dpr || 1, 1, 2) * KC3.res; kc3Size(Math.round(G.view.W * q), Math.round(G.view.H * q)); } kc3Pano(F, G.view, e.x, e.y, e.z, 14, false, KC3.tPano0); KC3.pano0 = { sim: G.sim, pano: F.pano }; } } catch (e) { /* made at the shot instead */ } KC3.gunBusy = 0; } }, 1200); });
 CB.KC3 = KC3; KC3.init = kc3Init;
 
 // ---- pictures drawn into ------------------------------------------------------------------------
@@ -314,13 +314,13 @@ function kc3Upload(t, cv, mip) { const gl = KC3.gl; gl.activeTexture(gl.TEXTURE0
 
 // The place all round, as one wide picture taken straight down range from (x, y, z) in film space.
 // Beyond its edges it is mirrored: from the side the scene is only ever seen far out of focus.
-function kc3Pano(K, V, x, y, z, near, hide) {
+function kc3Pano(K, V, x, y, z, near, hide, to) {
   const Wp = 1280, Hp = 760, f = Wp / 2 / Math.tan(0.84); let cv = KC3.pcv; if (!cv) { cv = KC3.pcv = document.createElement('canvas'); cv.width = Wp; cv.height = Hp; }
   const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; const pal = kcPal(K.o); g.fillStyle = pal.skyBot; g.fillRect(0, 0, Wp, Hp);
   const O = K.O, sim = K.o.sim, a = K.o.actor, keepCtx = V.ctx, keepDpr = V.dpr, fx = V.fx, kh = a ? a.hidden : false, sh = 0.1; K.panoSh = sh; V.fx = [];
   const cam = { cx: Wp / 2, cy: Hp * (0.5 - sh), hw: Wp / 2, hh: Hp * (0.5 + sh), ex: x + O[0], ey: y + O[1], ez: z + O[2], ax: 0, ay: 0, ppm: f / 1000 };
   try { V.ctx = g; V.dpr = 1; if (hide && a) a.hidden = true; V.drawWorld(sim, cam, 0, 0, { near }); } catch (e) { /* the sky colour stays */ } finally { V.ctx = keepCtx; V.dpr = keepDpr; V.fx = fx; if (hide && a) a.hidden = kh; }
-  kc3Upload(KC3.tPano, cv, true); K.pano = { A: 0.84, ty: Hp / 2 / f, sh: -sh };
+  kc3Upload(to || KC3.tPano, cv, true); K.pano = { A: 0.84, ty: Hp / 2 / f, sh: -sh };
 }
 // The player's rifle as a solid: draw it once with its finish on, then swell the outline up so that
 // thin things (the barrel, the scope) come out round and wide things (the stock) come out full.
@@ -360,12 +360,12 @@ function kc3GunAt(K, G, u, v, w, out) { const p0 = K.path[0], O = K.O, by = G.ar
 function kc3RifleCam(K, V, G, c) {
   const PRE = K.tn.pre || 0, T = K.T - PRE, W = V.W, H = V.H, big = Math.max(W, H), kind = K.rfKind, tr = kcGrip[kind].tr, A = kc3GunAt(K, G, tr[0] + lerp(7, 2.5, smooth(K.T / Math.max(0.01, PRE))), tr[1] - lerp(4.2, 2.6, smooth(K.T / Math.max(0.01, PRE))), 0, [0, 0, 0]), M = kc3GunAt(K, G, G.x1 - 1, G.art.type === 'rail' ? -4.6 : -3.4, 0, [0, 0, 0]); A[2] += (K.recoil || 0) * 0.012;
   const tip = K.tip0 || 0, B = [M[0], M[1], M[2] + Math.max(0.015, tip * 0.62)]; // what is looked at: the trigger, the muzzle, then the round itself
-  const a = smooth((T - 0.02) / 0.42), sq = smooth(K.T / Math.max(0.01, PRE));
+  const a = PRE ? smooth((T - 0.02) / 0.42) : 1, fallIn = Math.min(0.48, K.tn.beat * 0.62), sq = smooth(K.T / Math.max(0.01, PRE));
   // from: [round the subject from dead abeam toward the front, up, how far off, lens]
   const p1 = [lerp(37, 28, sq), lerp(-1, 3, sq), lerp(0.60, 0.44, sq), 1.1], p2 = [lerp(30, 6, smooth((T - 0.25) / 0.6)), 7, lerp(0.36, 0.44, smooth((T - 0.2) / 0.8)), 1.05]; const m = p1.map((x, i) => lerp(x, p2[i], a)), F = [lerp(A[0], B[0], a), lerp(A[1], B[1], a), lerp(A[2], B[2], a)], th = m[0] * kcDeg, el = m[1] * kcDeg;
   const sh = T > 0 ? Math.exp(-T * 7) * 0.006 * K.gk : 0; c.x = F[0] + Math.cos(th) * Math.cos(el) * m[2] + (kcHash(K.T * 71) - 0.5) * sh; c.y = F[1] + Math.sin(el) * m[2] + (kcHash(K.T * 53) - 0.5) * sh; c.z = F[2] + Math.sin(th) * Math.cos(el) * m[2]; c.f = big * m[3]; kcLook(c, F[0], F[1], F[2]); c.px = W * 0.5; c.py = H * 0.5; let foc = m[2];
   // the last part: fall in behind the round and go with it
-  const w = smooth((T - (K.tn.beat - 0.48)) / 0.48); if (w > 0) { const q = kc3ChaseCam(K, V, 0, K.camB || (K.camB = kcCamAim({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, f: 600, px: 0, py: 0 }))); const rx = M[0], ry = M[1], rz = M[2] + tip; 
+  const w = smooth((T - (K.tn.beat - fallIn)) / fallIn); if (w > 0) { const q = kc3ChaseCam(K, V, 0, K.camB || (K.camB = kcCamAim({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, f: 600, px: 0, py: 0 }))); const rx = M[0], ry = M[1], rz = M[2] + tip; 
     const v0 = [c.x - rx, c.y - ry, c.z - rz], v1 = [q.x - rx, q.y - ry, q.z - rz], a0 = Math.atan2(v0[0], v0[2]), a1x = Math.atan2(v1[0], v1[2]); let da = a1x - a0; if (da < 0) da += TAU; if (da > Math.PI * 1.35) da -= TAU; const an = a0 + da * w, r = Math.exp(lerp(Math.log(Math.hypot(v0[0], v0[2])), Math.log(Math.hypot(v1[0], v1[2])), w)); c.x = rx + Math.sin(an) * r; c.z = rz + Math.cos(an) * r; c.y = ry + lerp(v0[1], v1[1], w); c.f = lerp(c.f, q.f, w); const wl = smooth(w / 0.7), lk = kcLook(Object.assign({}, c), lerp(F[0], rx, wl), lerp(F[1], ry, wl), lerp(F[2], rz - 0.03, wl)), wy = lerp(lk.yaw < -Math.PI ? lk.yaw + TAU : lk.yaw, 0, w * w * w); c.yaw = lerp(lk.yaw, wy, 1); c.pitch = lerp(lk.pitch, 0, w * w * w); c.px = lerp(W * 0.5, q.px, w * w * w); c.py = lerp(H * 0.5, q.py, w * w * w); foc = r; }
   kcCamAim(c); K.foc3 = foc; return c;
 }
@@ -379,6 +379,9 @@ function kc3ChaseCam(K, V, u, c) {
 function kc3Step(K, dt) {
   if (!K.plan) return; const fig = kcBuildFig(K), P = fig.P, hd = K.plan.part === 'head' && P.head, fx = hd ? P.head[0] : (P.hip[0] + P.neck[0]) / 2, fy = hd ? Math.max(0.3, P.head[1]) : Math.max(0.35, (P.hip[1] + P.neck[1]) / 2), fz = hd ? P.head[2] : (P.hip[2] + P.neck[2]) / 2;
   if (!K.follow) { K.follow = [fx, fy, fz]; K.follow0 = [fx, fy, fz]; } else { const k = Math.min(1, dt * 9); K.follow[0] += (fx - K.follow[0]) * k; K.follow[1] += (fy - K.follow[1]) * k; K.follow[2] += (fz - K.follow[2]) * k; }
+  const pl = K.plan;
+  // when each bit of the path was passed (the hollow opens, rings and falls in from then)
+  if (!K.age3) K.age3 = new Float32Array(24).fill(-1), K.ageT = new Float32Array(24).fill(-1); for (let i = 0; i < 24; i++) { const s = lerp(pl.sIn, pl.sOut, i / 23); if (K.hitT !== null && K.ageT[i] < 0 && K.s >= s - K.len * 0.35) K.ageT[i] = K.ct; K.age3[i] = K.ageT[i] < 0 ? -1 : K.ct - K.ageT[i]; }
   if (K.hat3 && K.hat3.t >= 0) K.hat3.t += Math.max(K.simDt, dt * 0.16);
 }
 
@@ -397,7 +400,7 @@ function kc3Draw(K, V, ctx, dt) {
     if (!G) throw new Error('no rifle'); const e = K.zA - p0[3], tb = tn.beat; // the round comes out slowly, then goes
     K.recoil = Tr < 0 ? 0 : easeOut(Tr / 0.35) * (1 - 0.45 * smooth((Tr - 0.35) / 0.6)) * (0.6 + K.gk);
     { const t = Tr, t1 = tb * 0.62, s1 = 0.24; if (t < 0) K.tip0 = -0.05; else if (t < t1) K.tip0 = -0.05 + (s1 + 0.05) * Math.pow(t / t1, 0.85); else { const u = clamp((t - t1) / (tb - t1), 0, 1), L = tb - t1, m0 = 0.35 * L, m1 = 6 * L; K.tip0 = s1 * (2 * u * u * u - 3 * u * u + 1) + (u * u * u - 2 * u * u + u) * m0 + e * (3 * u * u - 2 * u * u * u) + (u * u * u - u * u) * m1; } }
-    if (!K.pano0) { K.pano0 = true; kc3Pano(K, V, p0[1] - O[0], p0[2] - O[1], p0[3] - O[2], 14, false); }
+    if (!K.pano0) { K.pano0 = true; const pre = KC3.pano0; if (pre && pre.sim === o.sim) K.pano = pre.pano; else kc3Pano(K, V, p0[1] - O[0], p0[2] - O[1], p0[3] - O[2], 14, false, KC3.tPano0); KC3.pano0 = null; }
     kc3RifleCam(K, V, G, c); foc = K.foc3; ap = lerp(1.5, 0.75, smooth((Tr - 0.5) / 0.4)); coc = lerp(1, 0.16, smooth((Tr - tn.beat + 0.3) / 0.3));
     if (K.yawL !== undefined && dt > 0) blur = clamp((c.yaw - K.yawL) * 0.5, -0.25, 0.25); K.yawL = c.yaw;
   } else if (K.stage === 1) {
@@ -420,7 +423,7 @@ function kc3Draw(K, V, ctx, dt) {
   const kd = [c.rx * -0.55 + c.ux * 0.75 - c.fx * 0.62, c.uy * 0.75 - c.fy * 0.62, c.rz * -0.55 + c.uz * 0.75 - c.fz * 0.62];
   kc3SetVP(c, W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, KC3.ms); gl.viewport(0, 0, KC3.W, KC3.H); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.stencilMask(255); gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   // the scene behind
-  const B = KC3.P.bg; gl.useProgram(B.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, live ? KC3.tLive : KC3.tPano); gl.uniform1i(B.u.uT, 0); gl.uniform1i(B.u.uMode, mode); gl.uniform1f(B.u.uZ, 0.99999); gl.uniform4f(B.u.uC, c.f, c.px, c.py, 0); gl.uniform4f(B.u.uRc, W, H, 0, 0); gl.uniform3f(B.u.uR, c.rx, 0, c.rz); gl.uniform3f(B.u.uU, c.ux, c.uy, c.uz); gl.uniform3f(B.u.uF, c.fx, c.fy, c.fz); { const pn = K.pano || { A: 0.84, ty: 0.6, sh: 0 }; gl.uniform4f(B.u.uPn, pn.A, pn.ty, pn.sh, coc > 0.5 ? 1.5 : 0); }
+  const B = KC3.P.bg; gl.useProgram(B.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, live ? KC3.tLive : K.stage === 0 ? KC3.tPano0 : KC3.tPano); gl.uniform1i(B.u.uT, 0); gl.uniform1i(B.u.uMode, mode); gl.uniform1f(B.u.uZ, 0.99999); gl.uniform4f(B.u.uC, c.f, c.px, c.py, 0); gl.uniform4f(B.u.uRc, W, H, 0, 0); gl.uniform3f(B.u.uR, c.rx, 0, c.rz); gl.uniform3f(B.u.uU, c.ux, c.uy, c.uz); gl.uniform3f(B.u.uF, c.fx, c.fy, c.fz); { const pn = K.pano || { A: 0.84, ty: 0.6, sh: 0 }; gl.uniform4f(B.u.uPn, pn.A, pn.ty, pn.sh, coc > 0.5 ? 1.5 : 0); }
   let vx = 0.5, vy = 0.5; if (live && kcProj(c, h.x - O[0], h.y - O[1], h.z - O[2], kcQ)) { vx = kcQ[0] / W; vy = kcQ[1] / H; } gl.uniform4f(B.u.uBl, vx, vy, live ? 0.16 * K.speedK + 0.01 : 0, blur); gl.uniform1f(B.u.uX, xr); gl.uniform1f(B.u.uCoc, coc); gl.uniform3f(B.u.uTint, 1, 1, 1); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(KC3.fs); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
   // ---- everything solid
   const S = KC3.P.mesh, U = S.u; gl.useProgram(S.p); gl.uniformMatrix4fv(U.uVP, false, kc3VP); gl.uniform3fv(U.uSkyT, skT); gl.uniform3fv(U.uSkyB, skB); gl.uniform3fv(U.uKey, key); gl.uniform3fv(U.uKeyD, kd); gl.uniform3fv(U.uRim, rim); gl.uniform4f(U.uFoc, foc, ap, coc > 0.5 ? 1 : Math.max(coc, 0.12), coc); gl.uniform1f(U.uTime, T); gl.uniform1f(U.uDim, 1); gl.uniform1f(U.uXr, xr); gl.uniform1i(U.uTexA, 1); gl.uniform1i(U.uTexB, 2); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, KC3.tGun); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, KC3.tGunH); gl.activeTexture(gl.TEXTURE0);
@@ -527,8 +530,7 @@ function kc3Figure(E, K, fig, part, ox, oy) {
 const KC3_ORG = { lungR: ['lungR', 3], lungL: ['lungL', 3], liver: ['liver', 4], stomach: ['stomach', 5], kidR: ['kidney', 6], kidL: ['kidney', 6], heart: ['heart', 2] };
 function kc3Body(E, K, V, dt) {
   const gl = E.gl, U = E.U, c = E.c, fig = K.fig, pl = K.plan, M = KC3_MAT, tor = fig.tor, hd = fig.hd, P = fig.P, sc = fig.sc, bw = fig.bw, kb = tor.L / 0.56, head = pl.part === 'head', ss = sc * kcSkK, hit = K.hitT !== null; K.simDt3 = Math.max(K.simDt, dt * 0.13);
-  // when each bit of the path was passed (the hollow opens, rings and falls in from then)
-  if (!K.age3) K.age3 = new Float32Array(24).fill(-1), K.ageT = new Float32Array(24).fill(-1); for (let i = 0; i < 24; i++) { const s = lerp(pl.sIn, pl.sOut, i / 23); if (hit && K.ageT[i] < 0 && K.s >= s - K.len * 0.35) K.ageT[i] = K.ct; K.age3[i] = K.ageT[i] < 0 ? -1 : K.ct - K.ageT[i]; }
+  if (!K.age3) kc3Step(K, 0);
   // the path in the body's own frame now, and the way from it to the camera
   const A = kcTrack(K, 0, [0, 0, 0]), B = kcTrack(K, 1, [0, 0, 0]), D = [B[0] - A[0], B[1] - A[1], B[2] - A[2]]; let C;
   if (!K.cut3) { C = [c.x - A[0], c.y - A[1], c.z - A[2]]; if (hit) { const fr = head ? hd : tor; K.cut3 = [kcDot(fr.S, C[0], C[1], C[2]), kcDot(fr.U, C[0], C[1], C[2]), kcDot(fr.F, C[0], C[1], C[2])]; } } else { const fr = head ? hd : tor, q = K.cut3; C = [0, 1, 2].map((i) => fr.S[i] * q[0] + fr.U[i] * q[1] + fr.F[i] * q[2]); }

@@ -1367,7 +1367,7 @@ body.portrait .scr.drillres { flex-direction: column; text-align: center; } body
 <script>
 (function(){
 "use strict";
-const BUILD = "Dec 22, 5:09 PM";
+const BUILD = "Dec 22, 5:18 PM";
 
 // ===== 00_util.js =====
 // ---------------------------------------------------------------------------
@@ -3560,6 +3560,15 @@ function figShadow(c, G) {
     if (throwX > 0) x1 += throwX; else x0 += throwX;
   } else a = 0.36 * (1 - 0.5 * ((env.pal && env.pal.dark) || 0)) * (env.weather === 'clear' || !env.weather ? 1 : 0.7);
   const ry = clamp(0.034 + (x1 - x0) * 0.014, G.px * 1.3, 0.075);
+  // in sunshine the whole body throws a shadow along the ground, away from the sun
+  const key = env.pal && env.pal.key;
+  if (!env.night && key && key.hard > 0.12) {
+    const H = G.dead ? 0.35 : Math.max(0.6, G.head[1] + 0.15), len = H * key.run, dx = -key.dir * len * 0.8, dy = Math.max(0.03, len * 0.75 * ((A.plane && A.plane._tilt) || 0.09)), w = G.dead ? half : 0.13;
+    c.fillStyle = key.shade; c.globalAlpha = 0.4 * key.hard * core; c.beginPath();
+    c.moveTo(mid - half * 0.8, 0); c.lineTo(mid + half * 0.8, 0); c.lineTo(mid + w * 1.15 + dx * 0.5, -dy * 0.5); c.lineTo(mid + w * 0.9 + dx * 0.86, -dy * 0.86); c.lineTo(mid - w * 0.9 + dx * 0.86, -dy * 0.86); c.lineTo(mid - w * 1.15 + dx * 0.5, -dy * 0.5); c.closePath();
+    if (!G.dead) { const k = mid + dx * 0.95; c.moveTo(k + 0.2, -dy * 0.95); c.ellipse(k, -dy * 0.95, 0.2, Math.max(0.02, dy * 0.14), 0, 0, TAU); }
+    c.fill();
+  }
   c.fillStyle = '#020409';
   if (!G.fine) { c.globalAlpha = a * (0.4 + 0.5 * core); c.beginPath(); c.ellipse((x0 + x1) / 2, 0, (x1 - x0) / 2, ry, 0, 0, Math.PI); c.fill(); c.globalAlpha = 1; return; }
   c.globalAlpha = a * 0.55; c.beginPath(); c.ellipse((x0 + x1) / 2, 0, (x1 - x0) / 2, ry, 0, 0, Math.PI); c.fill();
@@ -3856,7 +3865,11 @@ function drawFigure(ctx, A, env) {
   if (env.night) {
     const dx = env.lampDx || 0, dy = Math.max(0.8, (env.lampH || 5) - 1.3), l = Math.hypot(dx, dy);
     G.lx = dx / l; G.ly = dy / l; G.la = 0.5 * light * (env.nv ? 0.5 : 1); G.lc = env.lampCol || '#ffd27a';
-  } else { G.lx = 0.42; G.ly = 0.908; G.la = G.fine ? 0.17 * (1 - ((env.pal && env.pal.dark) || 0)) * (env.nv ? 0.5 : 1) : 0; G.lc = '#ffffff'; } // by day the sky's soft sheen is only worth drawing close up
+  } else { // by day the light comes from the sun's side and in its colour; the soft sheen is only worth drawing close up
+    const key = env.pal && env.pal.key, hd = key ? key.hard : 0, lw = key ? key.low : 0, l = Math.hypot(0.42 + lw * 0.5, 0.908);
+    G.lx = ((0.42 + lw * 0.5) / l) * (key ? key.dir : 1); G.ly = 0.908 / l; G.lc = key && hd > 0.2 ? key.col : '#ffffff';
+    G.la = G.fine ? (0.17 + 0.2 * hd * (0.4 + lw)) * (1 - 0.6 * ((env.pal && env.pal.dark) || 0)) * (env.nv ? 0.5 : 1) : 0;
+  } // by day the sky's soft sheen is only worth drawing close up
   G.ear = figHex(G.ink) ? mix(G.ink, '#8d939c', 0.3) : G.ink;
   // the body's own directions: u runs up the spine, n across it
   { let ux = G.neck[0] - G.hip[0], uy = G.neck[1] - G.hip[1]; const T = Math.hypot(ux, uy) || 0.56; ux /= T; uy /= T; G.ux = ux; G.uy = uy; G.nx = uy; G.ny = -ux; G.T = T; }
@@ -4795,6 +4808,79 @@ const PALS = {
 // The palette entries a mission's look may change: colours only. Never dark, litChance, star or
 // fogD, which decide what can be seen and which windows are lit.
 const KX_PAL_COLOURS = ['skyTop', 'skyBot', 'fog', 'amb', 'ambT', 'glass', 'lit', 'cloud', 'ground', 'road', 'grass', 'water', 'sun', 'inRoom'];
+// ---- the light of the hour ----------------------------------------------------------------
+// One key light for each scene: which side it comes from (dir: -1 left, 1 right), how high it
+// stands, its colour, the colour of the shade, how hard it is, and how far apart it pushes the
+// light and dark sides of a colour. A mission's look can change any of it with key: { ... }.
+//   lift / sink  how much of the light's colour pale things take, and of the shade's dark things
+//   con          extra contrast   hard  0 soft sky light .. 1 clear sun that throws shadows
+const KX_KEY = {
+  day: { col: '#fff0cc', shade: '#2e4a78', lift: 0.16, sink: 0.14, con: 0.2, hard: 1 },
+  dawn: { col: '#ffd2a8', shade: '#3a4478', lift: 0.3, sink: 0.24, con: 0.3, hard: 0.8 },
+  dusk: { col: '#ffb070', shade: '#2a2556', lift: 0.34, sink: 0.3, con: 0.36, hard: 0.9 },
+  night: { col: '#9ab4ec', shade: '#04081a', lift: 0.08, sink: 0.2, con: 0.24, hard: 0 },
+  overcast: { col: '#e8eef4', shade: '#38465a', lift: 0.1, sink: 0.14, con: 0.16, hard: 0 },
+  snow: { col: '#fff6e6', shade: '#4a6ca4', lift: 0.1, sink: 0.42, con: 0.3, hard: 0.45 },
+};
+function kxKeyLight(S) {
+  const K0 = Object.assign({}, KX_KEY[S.time] || KX_KEY.day, (S.look && S.look.key) || {}), clear = S.weather === 'clear';
+  if (!clear) { K0.hard *= S.weather === 'fog' ? 0.15 : S.weather === 'snow' ? 0.4 : 0; K0.lift *= 0.7; }
+  if (S.ambience === 'snow') { K0.pivot = S.time === 'dusk' ? 0.62 : 0.88; K0.sink = Math.max(K0.sink, 0.4); }   // snow is all pale: its detail lives in the shade
+  const sun = S.sky.sun, low = clamp(1 - (sun[1] - 14) / 70, 0, 1);
+  K0.dir = sun[0] < 0 ? -1 : 1; K0.low = S.time === 'dusk' || S.time === 'dawn' ? Math.max(0.65, low) : low * 0.6;
+  // how far a shadow runs along the ground, in metres for each metre of height
+  K0.run = lerp(0.95, 1.8, K0.low);
+  return K0;
+}
+// Split a colour the way the light does: pale colours toward the light, dark ones toward the shade.
+function kxHourTone(S, hex) {
+  const k = S.key, q = rgbOf(hex), L = (q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11) / 255, pv = S._pivot || (S._pivot = kxPivot(S));
+  const d = clamp((L - pv) / Math.max(pv, 1 - pv) * 1.6, -1, 1), up = d > 0 ? d : 0, dn = d < 0 ? -d : 0;
+  const c = d > 0 ? rgbOf(k.col) : rgbOf(k.shade), t = up * k.lift + dn * k.sink, m = 1 + d * k.con * 0.5, out = [0, 0, 0];
+  // the tint keeps the colour's own hue (light multiplies it, shade mixes with it)
+  for (let i = 0; i < 3; i++) { let v = q[i] * m; v = d > 0 ? v * (1 - t) + t * Math.min(255, v * 0.35 + c[i] * 0.65) : v * (1 - t) + c[i] * t; out[i] = Math.round(clamp(v, 0, 255)); }
+  return '#' + ((1 << 24) | (out[0] << 16) | (out[1] << 8) | out[2]).toString(16).slice(1);
+}
+// The brightness that stays put: the middle of what this hour's colours run to.
+function kxPivot(S) { if (S.key.pivot) return S.key.pivot; const a = rgbOf(S.pal.amb), l = (a[0] * 0.3 + a[1] * 0.59 + a[2] * 0.11) / 255; return clamp(lerp(0.44, l + 0.1, S.pal.ambT), 0.1, 0.5); }
+// The haze a plane is drawn with (P.haze itself is untouched).
+function kxDepthHaze(S, P) {
+  if (P._hz !== undefined && P._hz0 === P.haze) return P._hz;
+  const r = P.z / Math.max(60, S.refZ), h = P.haze;
+  P._hz0 = h;
+  return (P._hz = clamp(r > 1.06 ? h + (1 - h) * Math.min(0.2, (r - 1.06) * 0.14) * (S.weather === 'fog' ? 0.4 : 1) : r < 0.9 ? h * lerp(0.55, 1, r / 0.9) : h, 0, 0.97));
+}
+
+// Is this the colour of something growing?
+function kxGreen(hex) { const q = rgbOf(hex); return q[1] >= q[0] * 0.97 && q[1] > q[2] * 1.25; }
+
+// The veil: a low bank of lit haze that stands in front of everything farther off, thickest where
+// the farther ground meets this plane and gone a little way up. Each plane carries one as the
+// first thing it draws; only the few with real distance behind them ever show it. It is one
+// thin strip of shading stretched across the picture, which costs next to nothing.
+function kxVeil(S, P) {
+  let on = null, a = 0, h = 0, y = 0, pic = null;
+  return { x0: -1e6, x1: 1e6, layer: 0, veil: true, draw(ctx, env) {
+    if (on === null) {
+      let far = null; for (let i = 0; i < S.planes.length; i++) { const q = S.planes[i]; if (q.z > P.z && (!far || q.z < far.z)) far = q; }
+      const gap = far ? far.z / P.z : 1, w = S.weather, r = P.z / Math.max(60, S.refZ);
+      on = !!far && gap > 1.12 && r > 0.7 && r < 5 && w !== 'fog' && !P.noVeil && !(P.groundFn);
+      a = clamp((gap - 1) * 0.55, 0.1, 0.42) * (S.pal.dark > 0.5 ? 0.8 : S.time === 'day' ? 0.75 : 1) * (S.look && S.look.veil !== undefined ? S.look.veil : 1);
+      h = P.z * (S.time === 'day' ? 0.03 : 0.038); y = P.groundY === undefined ? 0 : P.groundY;
+      pic = kxStrip(mix(S.pal.fog, S.pal.dark > 0.5 ? S.key.col : S.pal.skyBot, S.pal.dark > 0.5 ? 0.16 : 0.45));
+    }
+    if (!on || y > env.y1 || y + h < env.y0) return;
+    const ga = ctx.globalAlpha; ctx.globalAlpha = a; ctx.save(); ctx.translate(0, y); ctx.scale(1, -1); ctx.drawImage(pic, env.x0 - 1, -h, env.x1 - env.x0 + 2, h); ctx.restore(); ctx.globalAlpha = ga;
+  } };
+}
+// A strip one pixel wide that fades from full colour at the bottom to nothing at the top.
+function kxStrip(col) {
+  const key = 'v' + col; let c = kxSprites[key]; if (c) return c;
+  c = kxSprites[key] = kxCanvas(1, 256); const g = c.getContext('2d'), im = g.createImageData(1, 256), q = rgbOf(col);
+  for (let i = 0; i < 256; i++) { const u = (i + 0.5) / 256; im.data[i * 4] = q[0]; im.data[i * 4 + 1] = q[1]; im.data[i * 4 + 2] = q[2]; im.data[i * 4 + 3] = Math.round(255 * u * u * (3 - 2 * u)); }
+  g.putImageData(im, 0, 0); return c;
+}
+
 function makeScene(o) {
   o = o || {};
   const pal = Object.assign({}, PALS[o.time || 'day']);
@@ -4812,13 +4898,29 @@ function makeScene(o) {
     const P = { z, name: name || 'p' + z, items: [], solids: [], openings: [], haze: S.haze(z), scene: S };
     P.add = (it) => { it.layer = it.layer || 0; P.items.push(it); return it; };
     P.solid = (x, y, w, h, mat, extra) => { const s = Object.assign({ x, y, w, h, mat: mat || 'wall' }, extra || {}); P.solids.push(s); return s; };
+    P.items.push(kxVeil(S, P));
     P.open = (op) => { op.glass = op.glass !== false; op.broken = false; P.openings.push(op); return op; };
     S.planes.push(P);
     S.planes.sort((a, b) => b.z - a.z);
     return P;
   };
-  // Colour as seen in this scene: darkened by time of day, faded by distance.
-  S.tone = (hex, P, selfLit) => mix(mix(hex, pal.amb, selfLit ? pal.ambT * 0.25 : pal.ambT), pal.fog, P ? P.haze : 0);
+  // Colour as seen in this scene. Three steps, all worked out while the scene is built, so they
+  // cost nothing per frame:
+  //   1. the light of the hour: the pale side of things takes the colour of the sun (or the
+  //      moon), the dark side takes the colour of the shade, and the two are pushed apart
+  //   2. things that give off their own light keep nearly all of their own colour
+  //   3. the haze of distance. Everything well behind the people gets a little more of it and
+  //      everything well in front a little less, so the planes separate like paper cut-outs
+  S.key = pal.key = kxKeyLight(S);
+  const noPlane = {};
+  S.tone = (hex, P, selfLit) => {
+    // (some draw functions ask for colours every frame, so each plane remembers its answers)
+    const Q = P || noPlane, tag = selfLit ? '_tnL' : '_tn', memo = Q[tag] || (Q[tag] = new Map());
+    let c = memo.get(hex); if (c) return c;
+    c = mix(selfLit ? mix(hex, pal.amb, pal.ambT * 0.2) : kxHourTone(S, mix(hex, pal.amb, pal.ambT)), pal.fog, P ? kxDepthHaze(S, P) : 0);
+    if (memo.size < 3000) memo.set(hex, c);
+    return c;
+  };
   S.obj = (ob) => {
     ob.alive = ob.alive !== false; ob.id = ob.id || ('o' + S.objects.length);
     S.objects.push(ob);
@@ -4901,6 +5003,12 @@ function kxBlob(col) {
 // The falloff of lamp light with distance, as a fraction of 1.3 x reach. This is the
 // same curve S.lightAt uses: full out to 0.3 of the reach, gone at 1.3 of the reach.
 function kxFall(q) { return q >= 1 ? 0 : 1 - smooth(1.3 * q - 0.3); }
+// Where on this plane's card the ground of the next plane nearer to us begins: everything below that
+// line is painted over by it, so it need not be painted twice.
+function kxNextGround(S, P, e) {
+  if (P._next === undefined) { P._next = null; for (let i = 0; i < S.planes.length; i++) { const q = S.planes[i]; if (q.z < P.z - 0.5 && q._floor !== undefined && (!P._next || q.z > P._next.z)) P._next = q; } }
+  const q = P._next; return e.ok && q && q.z - e.ez > 6 ? kxOnY(e, P, q._floor, q.z) : -1e9;
+}
 // The pool a lamp throws on the ground: a round patch with the lamp falloff.
 function kxPool(col) {
   const key = 'p' + col; let c = kxSprites[key]; if (c) return c;
@@ -5373,7 +5481,7 @@ const K = {};
 //   o.cover    metres of ground in front of this plane after which a nearer plane's own
 //              ground hides it; nothing is painted beyond that (it would never be seen)
 K.ground = function (S, P, o) {
-  o = o || {};
+  o = o || {}; if (o.x0 === undefined && o.x1 === undefined && !o.layer) P._floor = o.y || 0;
   const y = o.y || 0, col = S.tone(o.col || S.pal.ground, P), x0 = o.x0 === undefined ? -4000 : o.x0, x1 = o.x1 === undefined ? 4000 : o.x1;
   const edge = o.edge ? S.tone(o.edge, P) : mix(col, '#ffffff', 0.12);
   P.groundY = y; P.groundMat = o.mat || S.groundMat;
@@ -5400,6 +5508,7 @@ K.ground = function (S, P, o) {
   if (wet && kind !== 'plain') { puddles = []; for (let xx = bx0; xx < bx1; xx += D.r(2.5, 7)) puddles.push([xx, D.r(0.1, kind === 'road' ? 4.6 : 2.6), D.r(0.5, 1.7), D.r(0.5, 1.3), D.f()]); }
   const lampCol = '#ffe196', shadeK = o.shade === false ? 0 : kind === 'plain' ? 0.1 : 0.16;
   // big fills carry the gentle shade towards the viewer themselves (one pass, not three)
+  const cloudShade = kind === 'plain' && P.z > 60 ? kxCloudShade(S, P, {}) : null;
 
   P.add({ x0, x1, layer: o.layer || 0, draw(ctx, env) {
     const e = kxSee(env, P), vx0 = Math.max(x0, env.x0), vx1 = Math.min(x1, env.x1), vw = vx1 - vx0, s = env.s;
@@ -5410,6 +5519,7 @@ K.ground = function (S, P, o) {
     // how far down the card anything needs painting: to the bottom of the view, or to where a nearer ground takes over
     let lo = env.y0 === undefined ? y - 400 : Math.max(y - 400, env.y0 - 1);
     if (o.cover && floor && e.ok && o.cover < d - 2) lo = Math.max(lo, y - hOf(o.cover + 1.5));
+    if (e.ok) lo = Math.max(lo, kxNextGround(S, P, e) - 0.4);
     P._kxLo = lo;   // lamps standing on this plane crop their pools here too
     // the base colour only down to where the road beyond a kerb, or the near pavement, takes over
     let baseLo = lo;
@@ -5543,6 +5653,17 @@ K.ground = function (S, P, o) {
     }
     // detail layers lying on this ground (K.deco with ground: true): under the water and the light
     if (P.groundDeco) for (let i = 0; i < P.groundDeco.length; i++) P.groundDeco[i].draw(ctx, env);
+    // the grain of the surface, and cloud shadow sliding over open ground
+    if (floor && e.ok) {
+      const sq = clamp(tilt * 2.2, 0.16, 0.7), gk = o.grain || (kind === 'road' ? 'asphalt' : kind === 'pavement' ? 'stucco' : S.time === 'snow' || S.groundMat === 'snow' || o.mat === 'snow' ? 'snow' : kxGreen(o.col || S.pal.ground) ? 'grass' : 'earth');
+      if (o.grain !== false && !(kind === 'pavement' && !o.kerb)) {
+        const hk = kind === 'pavement' && o.kerb ? hOf(o.kerb) : 0;
+        if (hk) { kxGrain(ctx, env, 'asphalt', vx0, lo, vw, Math.max(0, y - hk - 0.15 * F(hk) - lo), 0.75, sq); }
+        else kxGrain(ctx, env, gk, vx0, lo, vw, y - lo, 0.85, sq);
+      }
+      if (cloudShade && !o.noCloud) cloudShade(ctx, env, y, lo);
+    }
+    if (dark > 0.3 && floor && e.ok && s > 1.2 && !o.noGlow && kind !== 'plain' && (wet ? !(kind === 'pavement' && P._next && P.z - P._next.z < 10) : kind === 'pavement')) kxGroundGlow(ctx, env, S, P, e, y, bot, wet ? (S.look && S.look.wet) || 0.8 : 0, dark);
     // rain: standing water, and lamp light running down the wet surface towards you
     if (puddles && floor && s > 4) {
       const lamps = kxLampsNear(S, P, y), hMax = kind === 'pavement' && o.kerb ? hOf(o.kerb) - 0.06 : (o.near || 1e9) - 0.1;
@@ -5889,6 +6010,7 @@ K.pine = function (S, P, x, h, o) {
   const dk = mix(col, '#000000', 0.2), hi = mix(col, '#ffffff', 0.1), trunk = S.tone('#4a3a2c', P), snowSh = snow ? mix(snow, col, 0.25) : null;
   const tiers = [[1.0, 0.72, 0.15], [0.8, 0.5, 0.21], [0.6, 0.3, 0.27], [0.42, 0.14, 0.32], [0.25, 0.02, 0.36]];   // top, bottom, half width (fractions of the height)
   const jag = []; for (let i = 0; i < tiers.length; i++) { const q = []; for (let k = 0; k < 7; k++) q.push(kxH(x * 3.1 + i * 7.3, k + h)); jag.push(q); }
+  if (!o.layer && !o.noCast) kxCast(S, P, x, h * 0.07, h * 0.9, { y, shape: 'pine' });
   P.add({ x0: x - h * 0.42, x1: x + h * 0.42, layer: o.layer || 0, draw(ctx, env) {
     const s = env.s, sway = Math.sin(env.t * 0.8 + x) * 0.012 * h * (0.3 + Math.abs(env.wind || 0) * 0.14) + (env.wind || 0) * 0.004 * h;
     if (s * h < 26) { ctx.fillStyle = col; pineShape(ctx, x, y, h); if (snow) { poly(ctx, [x, y + h, x - h * 0.13, y + h * 0.7, x, y + h * 0.78, x + h * 0.12, y + h * 0.68], snow); poly(ctx, [x - h * 0.1, y + h * 0.55, x - h * 0.22, y + h * 0.32, x - h * 0.04, y + h * 0.4], snow); poly(ctx, [x + h * 0.1, y + h * 0.55, x + h * 0.24, y + h * 0.3, x + h * 0.03, y + h * 0.42], snow); } return; }
@@ -5923,6 +6045,7 @@ K.tree = function (S, P, x, h, o) {
   const D = makeRng(Math.floor(x * 29 + h * 11) + 77), tufts = [], boughs = [];
   for (let i = 0; i < 9; i++) tufts.push([D.r(-0.3, 0.3) * h, h * D.r(0.6, 0.98), h * D.r(0.07, 0.13), D.f()]);
   for (let i = 0; i < 3; i++) boughs.push([D.r(0.42, 0.56), (i - 1) * D.r(0.14, 0.26) + D.r(-0.04, 0.04), D.r(0.68, 0.82)]);
+  if (!o.layer && !o.noCast) kxCast(S, P, x, h * 0.08, h * 0.95, { y, shape: 'tree' });
   P.add({ x0: x - h * 0.5, x1: x + h * 0.5, layer: o.layer || 0, draw(ctx, env) {
     const s = env.s, w = Math.abs(env.wind || 0), sw = Math.sin(env.t * 0.9 + x) * 0.02 * h * (0.3 + w * 0.12);
     poly(ctx, [x - h * 0.045, y, x + h * 0.045, y, x + h * 0.022, y + h * 0.62, x - h * 0.022, y + h * 0.62], trunk);
@@ -6066,6 +6189,7 @@ K.building = function (S, P, o) {
           for (let pass = 0; pass < 2; pass++) { ctx.fillStyle = pass ? wallHi : wall2; ctx.beginPath(); for (let i = 0; i < oddBricks.length; i++) { const b = oddBricks[i]; if ((b[3] === 0) !== !!pass || b[0] < vx0 - 1 || b[0] > vx1) continue; ctx.rect(b[0], b[1], b[2], 0.075); } ctx.fill(); }
         } else if (s > 6) { ctx.fillStyle = wall2; ctx.beginPath(); for (let i = 0; i < oddBricks.length; i += 2) { const b = oddBricks[i]; if (b[0] > vx0 - 1 && b[0] < vx1) ctx.rect(b[0], b[1], b[2] * 2, 0.09); } ctx.fill(); }
       } else {
+        kxGrain(ctx, env, 'stucco', x, base, w, H, 1);
         // cast concrete: panel seams, the marks left by the shuttering, bolt holes when close
         ctx.fillStyle = wall2; ctx.beginPath();
         const lw = Math.max(0.035, px * 0.7);
@@ -6362,21 +6486,9 @@ K.building = function (S, P, o) {
       }
     } });
   }
-  // the hour of long shadows: with the sun low and clear, the upper floors catch its warm light
-  // while the shadow of the roofs across the way lies over the lower ones, its edge on a slant
-  if ((S.time === 'dusk' || S.time === 'dawn') && S.pal.dark < 0.5 && S.weather === 'clear') {
-    const sd = S.sky.sun[0] < 0 ? -1 : 1, sl = -0.1 * sd, ys = base + H * (0.3 + 0.25 * kxH(x, w)), warm = S.time === 'dusk' ? 'rgba(255,150,80,0.1)' : 'rgba(255,190,150,0.09)', cool = S.time === 'dusk' ? 'rgba(40,24,70,0.16)' : 'rgba(50,50,90,0.13)';
-    P.add({ x0: x, x1: x + w, layer: 0, draw(ctx, env) {
-      if (env.s < 0.8) return;
-      const a = Math.max(x, env.x0), b = Math.min(x + w, env.x1); if (b <= a) return;
-      const ya = ys + (a - x) * sl, yb = ys + (b - x) * sl;
-      ctx.fillStyle = cool; ctx.beginPath(); ctx.moveTo(a, base); ctx.lineTo(a, ya); ctx.lineTo(b, yb); ctx.lineTo(b, base); ctx.closePath(); ctx.fill();
-      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = warm; ctx.beginPath(); ctx.moveTo(a, ya); ctx.lineTo(a, base + H); ctx.lineTo(b, base + H); ctx.lineTo(b, yb); ctx.closePath(); ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
-    } });
-  }
   // for detail added on top by a scene: what the wall is made of and what is already fixed to it
   B.kStyle = kStyle; B.wallHex = wallBase; B.acs = acs; B.doorC = o.door; B.doorOp = doorOp; B.pipes = pipes; B.vents = vents; B.alarm = alarm;
+  if (!o.noSun) kxSunWall(S, P, B, o);
   return B;
 };
 // How colourful a wall colour is, 0 (grey) to 1.
@@ -7513,7 +7625,11 @@ function drawCar(ctx, env, S, P, kind, x, y, dir, colHex, st) {
     ctx.restore(); return;
   }
   const by = c.wheel * 0.75, flat = st && st.flat, wx = [-L * 0.31, L * 0.31], tyre = T('#0e1014'), rimC = T('#8d949a'), chrome = T('#b9c0c7');
-  // where it meets the road
+  // the shadow the sun throws from it, then where it meets the road
+  if (s > 2.5 && S.key.hard > 0.12 && S.pal.dark < 0.5) {
+    const e = kxSee(env, P), tl = kxTilt(e, P, y), len = c.h * S.key.run, dx = -S.key.dir * dir * len * 0.8, dy = Math.max(0.05, len * 0.75 * tl);
+    ctx.fillStyle = S.key.shade; ctx.globalAlpha = kxCastAlpha(S); ctx.beginPath(); ctx.moveTo(-L * 0.49, 0.02); ctx.lineTo(L * 0.49, 0.02); ctx.lineTo(L * 0.5 + dx * 0.4, -dy * 0.45); ctx.lineTo(L * 0.32 + dx, -dy); ctx.lineTo(-L * 0.36 + dx, -dy); ctx.lineTo(-L * 0.5 + dx * 0.4, -dy * 0.45); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  }
   if (s > 4) { ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(0, 0.03, L * 0.53, Math.max(0.08, c.wheel * 0.24), 0, 0, TAU); ctx.fill(); }
   // A car that pulls up from speed stops dead in the simulation. So that it reads as hard
   // braking rather than a jolt, the body dips onto its nose and rocks back over most of a
@@ -8322,6 +8438,262 @@ const KC = {
 };
 
 CB.K = K; CB.makeScene = makeScene; CB.CARS = CARS;
+
+
+// ===== 04b_light.js =====
+// ---------------------------------------------------------------------------
+// Light on things: the shadows the sun throws along the ground, sunlight on walls, the grain
+// of each kind of surface, and the small life in the air. Everything here is shared by all the
+// scenes and is only drawing: it reads the scene and never changes it.
+// The key light itself (S.key: side, height, colours) is worked out in 04_scenekit.js.
+// ---------------------------------------------------------------------------
+
+// ---- vertical shading as a strip -------------------------------------------------------------------
+// A canvas gradient over a big area is dear on a phone; a picture one pixel wide stretched across the
+// same area is not. stops: [[0 bottom .. 1 top, 'rgba()'], ...]. It is drawn with kxVFill, in a view
+// whose y runs up, over any part (ya to yb) of the whole height (y0 to y1) the shading covers.
+const kxVGrads = {};
+function kxVGrad(name, stops) {
+  let c = kxVGrads[name]; if (c) return c;
+  c = kxVGrads[name] = kxCanvas(1, 256); const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  for (let i = 0; i < stops.length; i++) gr.addColorStop(stops[i][0], stops[i][1]);
+  g.fillStyle = gr; g.fillRect(0, 0, 1, 256); return c;
+}
+function kxVFill(ctx, pic, x, w, y0, y1, ya, yb) {
+  if (ya < y0) ya = y0; if (yb > y1) yb = y1; if (yb <= ya || w <= 0) return;
+  const k = 256 / (y1 - y0); ctx.drawImage(pic, 0, (ya - y0) * k, 1, Math.max(0.01, (yb - ya) * k), x, ya, w, yb - ya);
+}
+
+// ---- shadows along the ground ---------------------------------------------------------------
+// Anything that stands on a plane can say so with kxCast. All the shadows of one plane are one
+// shape and one fill, laid just before the first thing that throws one, so they never darken
+// each other where they cross and cost very little.
+//   shape 'post' (default), 'box', 'tree' (trunk and a round crown), 'pine'
+function kxCast(S, P, x, w, h, o) {
+  if (!S.key || S.key.hard < 0.12 || S.pal.dark > 0.5) return;
+  o = o || {};
+  if (!P._casts) { P._casts = []; P.add({ x0: -1e6, x1: 1e6, layer: 0, cast: true, draw(ctx, env) { kxCastsDraw(ctx, env, S, P); } }); }
+  P._casts.push({ x, w, h, y: o.y === undefined ? (P.groundY || 0) : o.y, k: o.shape || 'post', up: o.up || 0 });
+}
+const kxCastPts = [];
+// Where a point of a shadow falls on the card: X metres across, dz metres toward the viewer.
+function kxCastRing(ctx, e, d, eyr, y, pts) {
+  // every ring winds the same way, so overlaps fill instead of cutting holes
+  let ar = 0; const n = pts.length; for (let i = 0; i < n; i += 2) { const j = (i + 2) % n; ar += pts[i] * pts[j + 1] - pts[j] * pts[i + 1]; }
+  for (let q = 0; q < n; q += 2) { const i = ar < 0 ? n - 2 - q : q, h = (eyr * pts[i + 1]) / Math.max(1, d - pts[i + 1]), X = e.ex + (pts[i] - e.ex) * (1 + h / eyr); if (q) ctx.lineTo(X, y - h); else ctx.moveTo(X, y - h); }
+  ctx.closePath();
+}
+function kxCastsDraw(ctx, env, S, P) {
+  const e = kxSee(env, P), k = S.key, L = P._casts; if (!e.ok) return;
+  P._tilt = kxTilt(e, P, P.groundY || 0);
+  const d = P.z - e.ez, run = k.run, sd = -k.dir, px = env.px; if (d < 20) return;
+  let any = false; ctx.beginPath();
+  for (let i = 0; i < L.length; i++) {
+    const c = L[i], H = c.h, len = H * run, dx = sd * len * 0.8, dz = Math.min(len * 0.75, d * 0.4), eyr = e.ey - c.y; if (eyr < 1.5) continue;
+    const a = Math.min(c.x, c.x + dx) - c.w - (c.k === 'tree' || c.k === 'pine' ? H * 0.5 : 0), b = Math.max(c.x, c.x + dx) + c.w + (c.k === 'tree' || c.k === 'pine' ? H * 0.5 : 0);
+    if (b < env.x0 || a > env.x1 || c.y < env.y0 - 1) continue;
+    const w = Math.max(c.w / 2, px * 0.7), p = kxCastPts; p.length = 0; any = true;
+    if (c.k === 'tree') {
+      const t = 0.6; p.push(c.x - w, 0, c.x + w, 0, c.x + w * 0.6 + dx * t, dz * t, c.x - w * 0.6 + dx * t, dz * t); kxCastRing(ctx, e, d, eyr, c.y, p);
+      p.length = 0; const cx = c.x + dx * 0.78, cz = dz * 0.78, rx = Math.max(H * 0.36, Math.abs(dx) * 0.3), rz = Math.max(0.5, H * 0.3); for (let q = 0; q < 14; q++) { const an = (q / 14) * TAU, r = 1 + 0.12 * Math.sin(q * 2.4 + c.x); p.push(cx + Math.cos(an) * rx * r, Math.max(0, cz + Math.sin(an) * rz * r)); } kxCastRing(ctx, e, d, eyr, c.y, p);
+    } else if (c.k === 'pine') {
+      const bw = H * 0.3; p.push(c.x - w, 0, c.x + w, 0, c.x + w + dx * 0.1, dz * 0.1, c.x + bw + dx * 0.08, dz * 0.12, c.x + bw * 0.5 + dx * 0.42, dz * 0.42, c.x + bw * 0.62 + dx * 0.44, dz * 0.44, c.x + dx, dz, c.x - bw * 0.62 + dx * 0.44, dz * 0.5, c.x - bw * 0.5 + dx * 0.42, dz * 0.46, c.x - bw + dx * 0.08, dz * 0.16); kxCastRing(ctx, e, d, eyr, c.y, p);
+    } else {
+      const u = c.up / Math.max(0.1, H); p.push(c.x - w + dx * u, dz * u, c.x + w + dx * u, dz * u, c.x + w + dx, dz, c.x - w + dx, dz); kxCastRing(ctx, e, d, eyr, c.y, p);
+    }
+  }
+  if (!any) return;
+  ctx.fillStyle = k.shade; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * kxCastAlpha(S); ctx.fill(); ctx.globalAlpha = ga;
+}
+function kxCastAlpha(S) { return (S.time === 'day' ? 0.26 : S.time === 'snow' ? 0.2 : 0.3) * S.key.hard; }
+
+// ---- cloud shadow ----------------------------------------------------------------------------
+// On a day of broken cloud, broad soft shadows slide over open ground with the wind. Each is
+// two flat ovals inside each other: soft enough at that size, and far cheaper than a blur.
+function kxCloudShade(S, P, o) {
+  const heaps = S.look && S.look.sky && S.look.sky.heaps !== undefined ? S.look.sky.heaps : 0.6;
+  if (S.pal.dark > 0.3 || S.weather !== 'clear' || heaps < 0.2) return null;
+  const D = makeRng(Math.round(P.z * 7) + 41), L = [], span = Math.max(220, P.z * 1.1), n = Math.round(3 + heaps * 4), dep = o.depth || 26;
+  for (let i = 0; i < n; i++) L.push([span * (i + D.f() * 0.7) / n, D.r(0.06, 0.95), D.r(0.055, 0.13) * span, D.r(0.7, 1.3), D.f()]);
+  const col = S.key.shade, sp = (o.speed || 2.2) * ((S.look && S.look.sky && S.look.sky.drift) || 1);
+  return function (ctx, env, yTop, yLow) {
+    if (yTop <= env.y0 || yTop - yLow < env.px * 6) return;
+    const off = env.t * sp * (env.wind < 0 ? -1 : 1), ga = ctx.globalAlpha, hh = Math.min(dep, yTop - yLow);
+    ctx.fillStyle = col; ctx.save(); ctx.beginPath(); ctx.rect(env.x0, yTop - dep * 1.3, env.x1 - env.x0, dep * 1.3); ctx.clip();
+    for (let r = 0; r < 2; r++) {
+      ctx.beginPath(); let any = false;
+      for (let i = 0; i < L.length; i++) {
+        const c = L[i], x = ((((c[0] + off * c[3]) % span) + span) % span) - span / 2, k = 1 - r * 0.22, rx = c[2] * k, y = yTop - c[1] * hh, ry = Math.max(0.6, rx * 0.075) * (1 + c[1]);
+        if (x + rx < env.x0 || x - rx > env.x1) continue; any = true;
+        ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.moveTo(x + rx * 1.15, y - ry * 0.45); ctx.ellipse(x + rx * 0.5, y - ry * 0.45, rx * 0.65, ry * 0.7, 0, 0, TAU);
+      }
+      if (any) { ctx.globalAlpha = ga * 0.075; ctx.fill(); }
+    }
+    ctx.restore(); ctx.globalAlpha = ga;
+  };
+}
+
+// ---- the grain of a surface -----------------------------------------------------------------
+// Small tiles of light and dark, painted once, laid over flat colour as a repeating pattern. A
+// pattern drawn at its own size costs about as much as a flat fill, so each kind is kept in a few
+// sizes and the nearest is used: it stays crisp however far the scope is zoomed in, and it is
+// left off when it would be too fine to see.
+//   'stucco'   trowelled plaster and cast concrete: soft blotches and pin holes
+//   'asphalt'  tarmac: chips of pale stone and dark tar
+//   'earth'    bare ground, gravel, ballast
+//   'grass'    short blades     'snow'  wind-packed snow with a glitter
+//   'wood'     long grain
+const kxGrainPics = new Map();
+const KX_GRAIN = { stucco: 4, asphalt: 3, earth: 5, grass: 5, snow: 8, wood: 3 };      // metres one tile covers
+function kxGrainTile(kind, N) {
+  const key = kind + N; let t = kxGrainPics.get(key); if (t) return t;
+  const c = kxCanvas(N, N), g = c.getContext('2d'), R = makeRng(hashStr(kind) % 9973 + 5), m = N / KX_GRAIN[kind];
+  const wrap = (x, y, r, f) => { for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) { const X = x + ox * N, Y = y + oy * N; if (X + r < 0 || X - r > N || Y + r < 0 || Y - r > N) continue; f(X, Y); } };
+  const dot = (x, y, rx, ry, col) => { g.fillStyle = col; wrap(x, y, Math.max(rx, ry), (X, Y) => { g.beginPath(); g.ellipse(X, Y, rx, ry, 0, 0, TAU); g.fill(); }); };
+  const dk = (a) => 'rgba(0,0,0,' + a + ')', lt = (a) => 'rgba(255,255,255,' + a + ')';
+  if (kind === 'stucco') {
+    for (let i = 0; i < 46; i++) dot(R.r(0, N), R.r(0, N), R.r(0.12, 0.5) * m, R.r(0.05, 0.16) * m, i % 2 ? dk(0.022) : lt(0.022));
+    for (let i = 0; i < 260; i++) dot(R.r(0, N), R.r(0, N), Math.max(0.45, R.r(0.004, 0.013) * m), Math.max(0.45, R.r(0.004, 0.011) * m), i % 3 ? dk(R.r(0.05, 0.14)) : lt(R.r(0.05, 0.12)));
+    g.lineWidth = Math.max(0.7, 0.006 * m); for (let i = 0; i < 26; i++) { const x = R.r(0, N), y = R.r(0, N), l = R.r(0.1, 0.4) * m, a = R.r(-0.5, 0.5); g.strokeStyle = i % 2 ? dk(0.05) : lt(0.05); wrap(x, y, l, (X, Y) => { g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X + l * 0.5, Y + a * l * 0.5, X + l, Y + a * l * 0.2); g.stroke(); }); }
+  } else if (kind === 'asphalt' || kind === 'earth') {
+    const e = kind === 'earth', q = e ? 1.5 : 1;
+    for (let i = 0; i < 24; i++) dot(R.r(0, N), R.r(0, N), R.r(0.15, 0.55) * m, R.r(0.05, 0.14) * m, i % 2 ? dk(0.03) : lt(0.02));
+    for (let i = 0; i < 620; i++) dot(R.r(0, N), R.r(0, N), Math.max(0.5, R.r(0.005, 0.017) * m * q), Math.max(0.42, R.r(0.003, 0.009) * m * q), i % 5 < 2 ? lt(R.r(0.05, 0.17)) : dk(R.r(0.06, 0.2)));
+  } else if (kind === 'grass') {
+    for (let i = 0; i < 26; i++) dot(R.r(0, N), R.r(0, N), R.r(0.2, 0.7) * m, R.r(0.05, 0.14) * m, i % 2 ? dk(0.03) : lt(0.03));
+    g.lineCap = 'round'; for (let i = 0; i < 520; i++) { const x = R.r(0, N), y = R.r(0, N), l = R.r(0.05, 0.13) * m, a = R.r(-0.5, 0.5); g.strokeStyle = i % 5 < 2 ? lt(R.r(0.05, 0.13)) : dk(R.r(0.05, 0.14)); g.lineWidth = Math.max(0.6, 0.011 * m); wrap(x, y, l, (X, Y) => { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + a * l, Y - l); g.stroke(); }); }
+  } else if (kind === 'snow') {
+    for (let i = 0; i < 30; i++) dot(R.r(0, N), R.r(0, N), R.r(0.3, 1.2) * m, R.r(0.03, 0.09) * m, i % 2 ? 'rgba(90,120,170,0.045)' : lt(0.14));
+    for (let i = 0; i < 90; i++) { const x = R.r(0, N), y = R.r(0, N); dot(x, y, R.r(0.05, 0.22) * m, Math.max(0.5, 0.008 * m), 'rgba(90,120,170,0.09)'); }
+    for (let i = 0; i < 90; i++) dot(R.r(0, N), R.r(0, N), Math.max(0.55, 0.008 * m), Math.max(0.55, 0.008 * m), i % 3 ? lt(0.6) : 'rgba(80,110,160,0.16)');
+  } else {
+    for (let i = 0; i < 90; i++) { const x = R.r(0, N), y = R.r(0, N), l = R.r(0.4, 1.5) * m, b = R.r(-0.02, 0.02) * m; g.strokeStyle = i % 3 ? dk(R.r(0.04, 0.12)) : lt(R.r(0.03, 0.08)); g.lineWidth = Math.max(0.6, R.r(0.004, 0.012) * m); wrap(x, y, l, (X, Y) => { g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X + l * 0.5, Y + b, X + l, Y); g.stroke(); }); }
+  }
+  t = { c }; kxGrainPics.set(key, t); return t;
+}
+// The tile resized once for the zoom being used. Laid at exactly its own size a pattern costs what a
+// flat fill does; stretched, eight times as much. Sizes go up in steps of 4 percent.
+const kxGrainFits = new Map();
+function kxGrainFit(ctx, kind, N, M) {
+  const key = kind + N + 'x' + M; let t = kxGrainFits.get(key);
+  if (!t) {
+    if (kxGrainFits.size >= 18) kxGrainFits.delete(kxGrainFits.keys().next().value);
+    const c = kxCanvas(N, M), g = c.getContext('2d'), src = kxGrainTile(kind, 640).c; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, N, M);
+    t = { c, ctx: null, pat: null }; kxGrainFits.set(key, t);
+  }
+  if (t.ctx !== ctx) { t.ctx = ctx; t.pat = ctx.createPattern(t.c, 'repeat'); }
+  return t.pat;
+}
+// Lay the grain of a surface over a rectangle of it. sq squashes it for ground seen at a slant.
+// path: true fills the path that is current instead of the rectangle.
+function kxGrain(ctx, env, kind, x, y, w, h, a, sq) {
+  const m = kxM(ctx); if (m.b || m.c) return;
+  let want = KX_GRAIN[kind] * Math.abs(m.a); const fade = clamp((want - 80) / 80, 0, 1) * a; if (fade < 0.2) return;   // (too fine to see is not worth painting)
+  const x0 = Math.max(x, env.x0), x1 = Math.min(x + w, env.x1), y0 = Math.max(y, env.y0), y1 = Math.min(y + h, env.y1); if (x1 <= x0 || y1 <= y0) return;
+  while (want > 960) want /= 2;
+  const N = Math.round(Math.pow(1.04, Math.round(Math.log(want) / Math.log(1.04)))), M = Math.max(16, Math.round(N * (sq || 1)));
+  const pat = kxGrainFit(ctx, kind, N, M), ox = Math.round(m.e) % N, oy = Math.round(m.f) % M, ga = ctx.globalAlpha;
+  const px0 = Math.round(m.a * x0 + m.e), px1 = Math.round(m.a * x1 + m.e), py0 = Math.round(m.d * y1 + m.f), py1 = Math.round(m.d * y0 + m.f);
+  ctx.setTransform(1, 0, 0, 1, ox, oy); ctx.globalAlpha = ga * fade; ctx.fillStyle = pat; ctx.fillRect(px0 - ox, py0 - oy, px1 - px0, py1 - py0);
+  ctx.setTransform(m.a, m.b, m.c, m.d, m.e, m.f); ctx.globalAlpha = ga;
+}
+
+// ---- sunlight on a wall -----------------------------------------------------------------------
+// What clear sun does to a front: the shade of a roofline across the way lying over the lower
+// floors with its edge stepped by chimneys, a warm wash above it, and the short hard shadows that
+// make a wall look built: under the cornice and the sills and beside every downpipe.
+function kxSunWall(S, P, B, o) {
+  const k = S.key; if (!k || k.hard < 0.3 || S.pal.dark > 0.5) return;
+  const x = B.x, w = B.w, base = B.base, H = B.floors * B.fh + B.para, D = makeRng(Math.round(x * 31 + w * 7) + 977), sd = -k.dir, low = S.time === 'dusk' || S.time === 'dawn';
+  // the roofline: a run of steps, wandering up and down round the middle of the wall
+  const st = [], lvl = H * (low ? 0.34 + 0.2 * kxH(x, w) : 0.12 + 0.12 * kxH(x, w)), sl = low ? 0.11 * sd : 0.05 * sd; let X = x - 6;
+  while (X < x + w + 6) { const ww = D.r(4, 9), hh = lvl + D.r(-0.09, 0.09) * H; st.push(X, hh, X + ww, hh); if (D.chance(0.5)) { const cx = X + ww * D.r(0.2, 0.7), cw = D.r(0.5, 0.9), ch = D.r(0.8, 1.6); st.splice(st.length - 2, 0, cx, hh, cx, hh + ch, cx + cw, hh + ch, cx + cw, hh); } X += ww; }
+  const warm = rgba(k.col, low ? 0.2 : 0.1), cool = rgba(k.shade, low ? 0.34 : 0.2), wins = Object.keys(B.wins).map((q) => B.wins[q]).filter((q) => q.glass && !q.door);
+  const shadeAt = (px) => { for (let i = 0; i < st.length - 2; i += 2) if (px >= st[i] && px <= st[i + 2]) return st[i + 1]; return lvl; };
+  const roof = (ctx, a, b) => { ctx.moveTo(a, base); let on = false; for (let i = 0; i < st.length; i += 2) { const px = st[i], py = base + clamp(st[i + 1] + (px - x - w / 2) * sl, 0.4, H); if (px < a) continue; if (px > b) break; if (!on) { ctx.lineTo(a, py); on = true; } ctx.lineTo(px, py); if (i + 2 < st.length && st[i + 2] > b) { ctx.lineTo(b, py); } } ctx.lineTo(b, base); ctx.closePath(); };
+  P.add({ x0: x, x1: x + w, layer: 0, draw(ctx, env) {
+    const s = env.s, px = env.px; if (s < 0.8) return;
+    const a = x, b = x + w;
+    if (low) { ctx.fillStyle = warm; ctx.fillRect(Math.max(a, env.x0), Math.max(base, env.y0), Math.min(b, env.x1) - Math.max(a, env.x0), Math.min(base + H, env.y1) - Math.max(base, env.y0)); }
+    ctx.fillStyle = cool; ctx.beginPath(); roof(ctx, a, b);
+    if (s > 3.5 && !(o && o.style === 'glass')) {
+      const hh = low ? 0.34 : 0.7, dx = sd * (low ? 0.4 : 0.22), ry = B.roofY - 0.14; // the cornice
+      if (ry > env.y0 && ry - hh < env.y1) { ctx.moveTo(a, ry); ctx.lineTo(a, ry - hh); ctx.lineTo(b, ry - hh); ctx.lineTo(b, ry); ctx.closePath(); }
+      if (s > 6) {
+        const sh = low ? 0.16 : 0.3;
+        for (let i = 0; i < wins.length; i++) { const q = wins[i]; if (q.x + q.w < env.x0 - 1 || q.x > env.x1 + 1 || q.y > env.y1 + 1 || q.y + q.h < env.y0 - 1) continue; if (q.y - base < shadeAt(q.x + q.w / 2) + (q.x - x - w / 2) * sl) continue;
+          const y0 = q.y - 0.13; ctx.moveTo(q.x - 0.12, y0); ctx.lineTo(q.x - 0.12 + dx, y0 - sh); ctx.lineTo(q.x + q.w + 0.12 + dx, y0 - sh); ctx.lineTo(q.x + q.w + 0.12, y0); ctx.closePath();
+        }
+      }
+      if (s > 9 && B.pipes) for (let i = 0; i < B.pipes.length; i++) { const q = B.pipes[i] + sd * 0.17; ctx.rect(q - 0.06, base, 0.12, B.floors * B.fh - 0.3); }
+    }
+    ctx.fill('nonzero'); void px;
+  } });
+  // the reveals: glass sits back in the wall, so the head and one side of every window are in shadow
+  P.add({ x0: x, x1: x + w, layer: 1, draw(ctx, env) {
+    if (env.s < 9) return; ctx.fillStyle = rgba(k.shade, 0.34); ctx.beginPath(); let any = false;
+    for (let i = 0; i < wins.length; i++) { const q = wins[i]; if (q.x + q.w < env.x0 || q.x > env.x1 || q.y > env.y1 || q.y + q.h < env.y0) continue; any = true; const t = 0.12, r = 0.1; ctx.rect(q.x, q.y + q.h - t, q.w, t); if (k.dir < 0) ctx.rect(q.x, q.y, r, q.h - t); else ctx.rect(q.x + q.w - r, q.y, r, q.h - t); }
+    if (any) ctx.fill();
+  } });
+}
+
+// ---- the things that throw shadows ---------------------------------------------------------------
+// The shared props are told about here, so each one's own drawing stays as it was.
+{
+  const flat = (P, y) => Math.abs((y || 0) - (P.groundY || 0)) < 0.35;
+  const before = (name, f) => { const base = K[name]; if (!base) return; K[name] = function (S, P) { f.apply(null, arguments); return base.apply(this, arguments); }; };
+  before('lamp', (S, P, x, h, zone, o) => { o = o || {}; if (!o.wall && (o.y === undefined || flat(P, o.y)) && h > 2) kxCast(S, P, x, 0.16, h, { y: o.y }); });
+  before('bench', (S, P, x, o) => kxCast(S, P, x, 1.8, 0.8, { y: o && o.y, up: 0.3 }));
+  before('table', (S, P, x, o) => { kxCast(S, P, x, 1.1, 0.75, { y: o && o.y, up: 0.6 }); if (o && o.umbrella) kxCast(S, P, x, 2.8, 2.7, { y: o.y, up: 2.3 }); });
+  before('box', (S, P, x, y, w, h, col, o) => { if (flat(P, y) && h < 14 && w < 60 && !(o && (o.layer || o.selfLit))) kxCast(S, P, x + w / 2, w, Math.min(h, 7), { y }); });
+  before('container', (S, P, x, y) => { if (flat(P, y)) kxCast(S, P, x + 3.05, 6.1, 2.6, { y }); });
+  before('tower', (S, P, x, h, o) => { kxCast(S, P, x - 0.9, 0.2, h, { y: o && o.y }); kxCast(S, P, x + 0.9, 0.2, h, { y: o && o.y }); kxCast(S, P, x, 2.4, h + 2.2, { y: o && o.y, up: h }); });
+  before('fence', (S, P, x0, x1, h, o) => { if (o && o.y !== undefined && !flat(P, o.y)) return; if (o && (o.kind === 'wall' || o.kind === 'board')) kxCast(S, P, (x0 + x1) / 2, x1 - x0, h, {}); });
+}
+
+// ---- light lying on the ground after dark ------------------------------------------------------
+// Every lit window, shop front and lamp standing just behind a street is found once. On dry ground
+// the low ones lay a patch of their light on the paving outside; on wet ground all of them run down
+// toward you as long broken smears of colour, the way they do on a rainy street.
+function kxGlowList(S, P) {
+  if (P._glows) return P._glows;
+  const L = P._glows = [];
+  for (let i = 0; i < S.planes.length; i++) {
+    const Q = S.planes[i]; if (Q.z < P.z - 0.1 || Q.z > P.z + 45 || Q.z > P.z * 1.25) continue;
+    const gy = P._floor || 0;
+    for (let j = 0; j < Q.openings.length; j++) { const op = Q.openings[j]; if (op.roof || !op.room || op.w > 40 || op.y < gy || op.y > gy + 22) continue; L.push({ Q, x: op.x, w: op.w, y: op.y - gy, h: op.h, op, col: op.tint || '#ffd98a' }); }
+  }
+  for (let i = 0; i < S.objects.length; i++) { const ob = S.objects[i]; if (ob.kind === 'lamp' && ob.plane && ob.plane.z >= P.z - 0.1 && ob.plane.z < P.z + 45) L.push({ Q: ob.plane, x: ob.x - 0.35, w: 0.7, y: ob.y - (P._floor || 0), h: 0.5, lamp: ob, col: ob.col || S.lampCol || '#ffe196' }); }
+  // the higher a light, the fainter and the farther down its smear; only so many are worth drawing
+  L.sort((a, b) => a.x - b.x); return L;
+}
+function kxGroundGlow(ctx, env, S, P, e, y, bot, wet, dark) {
+  const L = kxGlowList(S, P); if (!L.length || y <= bot) return;
+  const ga = ctx.globalAlpha, op0 = ctx.globalCompositeOperation; let on = false;
+  for (let i = 0; i < L.length; i++) {
+    const g = L[i], xa = kxOnX(e, P, g.x, g.Q.z), xb = kxOnX(e, P, g.x + g.w, g.Q.z), w = xb - xa; if (xb < env.x0 - 2 || xa > env.x1 + 2) continue;
+    if (g.lamp ? !g.lamp.alive || g.lamp.on === false : !(S.rooms[g.op.room] && S.rooms[g.op.room].lit)) continue;
+    if (!wet && (g.lamp || g.y > 2.4 || g.Q.z - P.z > 1)) continue;
+    if (!on) { on = true; ctx.globalCompositeOperation = 'lighter'; }
+    const pic = kxStripDown(g.col);
+    if (wet) {
+      const k = (P.z - e.ez) / Math.max(1, g.Q.z - e.ez), y1 = y - g.y * k * 0.55, len = (g.h + 1.6 + g.y * 0.5) * k * 1.25, top = Math.min(y, y1 + len * 0.35), low = y1 - len, a = wet * dark * (g.lamp ? 0.5 : 0.3) / (1 + g.y * 0.06), hh = top - low;
+      // eight lengths, each a little out of line with the next and never quite still
+      for (let b = 0; b < 8; b++) { const v0 = b / 8, v1 = (b + 1) / 8, ya = top - hh * v1, yb = top - hh * v0; if (yb < bot || ya > env.y1) continue; const jx = Math.sin(env.t * 1.3 + b * 2.3 + g.x) * 0.035 * (1 + b) + (kxH(g.x, b) - 0.5) * 0.09 * b, sh = 1 - b * 0.05 - 0.22 * kxH(g.x * 1.7, b); ctx.globalAlpha = ga * a * (b % 2 ? 0.5 : 0.95) * (0.8 + 0.2 * Math.sin(env.t * 2.1 + b * 4 + g.x)); ctx.drawImage(pic, 0, (1 - v1) * 96, 32, 12, xa + jx + w * (1 - sh) / 2, ya, w * sh, yb - ya); }
+    } else {
+      const d = P.z - e.ez, hh = ((e.ey - y) * 3.2) / Math.max(1, d - 3.2), gr = g.w * 0.16; if (y - hh > env.y1 || y < env.y0) continue;
+      ctx.globalAlpha = ga * 0.42 * dark; ctx.drawImage(pic, xa - gr * 2, y - hh, w + gr * 4, hh);
+    }
+  }
+  if (on) { ctx.globalCompositeOperation = op0; ctx.globalAlpha = ga; }
+}
+// A patch of light with soft sides: full along the top, fading to nothing at the bottom (row 0).
+function kxStripDown(col) {
+  const key = 'd' + col; let c = kxSprites[key]; if (c) return c;
+  c = kxSprites[key] = kxCanvas(32, 96); const g = c.getContext('2d'), im = g.createImageData(32, 96), q = rgbOf(col);
+  for (let j = 0; j < 96; j++) for (let i = 0; i < 32; i++) { const u = (j + 0.5) / 96, v = Math.min(i + 0.5, 31.5 - i) / 7, k = (j * 32 + i) * 4; im.data[k] = q[0]; im.data[k + 1] = q[1]; im.data[k + 2] = q[2]; im.data[k + 3] = Math.round(255 * smooth(u) * (0.4 + 0.6 * u) * smooth(v)); }
+  g.putImageData(im, 0, 0); return c;
+}
 
 
 // ===== 05_sim.js =====
@@ -10525,8 +10897,21 @@ View.prototype.drawSky = function (sim, cam) {
   if (sky.streaks.length) V.skyCirrus(ctx, cam, sky, drift, X, Y, mx0, mx1, my0, my1, sx, sy);
   if (sky.jets.length) V.skyJets(ctx, cam, sim, sky, X, Y, mx0, mx1, my0, my1);
   if (sky.clouds.length) V.skyHeaps(ctx, cam, sky, drift, X, Y, mx0, mx1, my0, my1);
+  if (!sky.night && !sky.wet && S.weather !== 'fog') V.skyFlock(ctx, cam, S, sky, X, Y, t);
   V.skyBolt(ctx, cam, sim, X, Y);   // lightning, behind the lowest cloud
   if (sky.deckRows.length) V.skyDeck(ctx, cam, sky, drift, X, Y, mx0, mx1, my0, my1, S);
+};
+
+// A skein of birds crossing the open sky every minute and a half or so, in a loose bent line.
+View.prototype.skyFlock = function (ctx, cam, S, sky, X, Y, t) {
+  const h = hashStr(String((S.look && S.look.id) || S.time)) % 1000 / 1000, per = 84, u = ((t / per + 0.25 + h) % 1), dir = h > 0.5 ? 1 : -1;
+  const hx = dir * lerp(-330, 330, u), hy = 26 + h * 26 + Math.sin(t * 0.13) * 5, k = cam.ppm; if (Math.abs(hx - cam.ax) > cam.hw / k + 60 || hy > cam.ay + cam.hh / k + 20) return;
+  ctx.strokeStyle = sky.lowSun ? mix(sky.cc.under, '#1a1420', 0.5) : '#46525f'; ctx.globalAlpha = 0.75; ctx.lineWidth = Math.max(0.9, k * 0.16); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  for (let i = 0; i < 11; i++) {
+    const arm = i % 2 ? 1 : -1, r = Math.ceil(i / 2), mx = hx - dir * r * 3.4 + Math.sin(t * 0.6 + i) * 0.7, my = hy + arm * r * 1.15 + Math.cos(t * 0.5 + i * 1.7) * 0.5, w = 1.25 * k, f = Math.sin(t * 7 + i * 1.3) * 0.5;
+    const px = X(mx), py = Y(my); ctx.moveTo(px - w, py - w * f); ctx.quadraticCurveTo(px - w * 0.45, py - w * (0.3 + f * 0.3), px, py); ctx.quadraticCurveTo(px + w * 0.45, py - w * (0.3 + f * 0.3), px + w, py - w * f);
+  }
+  ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
 };
 
 // Stars. They come from a fixed pattern over the whole sky, cell by cell, so they never swim;
@@ -10637,6 +11022,19 @@ View.prototype.skyMoon = function (ctx, cam, sky, sx, sy, veiled) {
   const ppm = cam.ppm, r = 4.6 * ppm, hw = cam.hw, hh = cam.hh;
   if (sx < cam.cx - hw - r * 14 || sx > cam.cx + hw + r * 14 || sy < cam.cy - hh - r * 14 || sy > cam.cy + hh + r * 14) return;
   const full = 1 - Math.abs(sky.moon - 0.5) * 2, bright = 0.35 + 0.65 * full;
+  // at an ordinary zoom both glows are kept as one picture the size they are shown at: laying that
+  // down costs a third of stretching two small ones every frame
+  const gd = this.dpr || 1, gN = Math.round(r * 24 * gd);
+  if (!veiled && gN <= 1500) {
+    if (!sky._mg || sky._mg.N !== gN) {
+      const c = kxCanvas(gN, gN), g = c.getContext('2d'); g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 0.2 * bright; g.drawImage(kxBlob('#8ea2d8'), 0, 0, gN, gN); g.globalAlpha = 0.26 * bright; const k = gN * 5 / 12; g.drawImage(kxBlob('#dfe6ff'), gN / 2 - k / 2, gN / 2 - k / 2, k, k);
+      sky._mg = { N: gN, c };
+    }
+    const N = r * 2 > 180 ? 512 : r * 2 > 70 ? 256 : 128; ctx.drawImage(skyMoonPic(sky.moon, N), sx - r, sy - r, r * 2, r * 2);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(sky._mg.c, Math.round(sx * gd - gN / 2), Math.round(sy * gd - gN / 2)); ctx.restore();
+    return;
+  }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   // a wide faint halo first, behind the disc
   ctx.globalAlpha = (veiled ? 0.3 : 0.16) * bright; ctx.drawImage(kxBlob('#8ea2d8'), sx - r * 16, sy - r * 16, r * 32, r * 32);
@@ -10876,6 +11274,7 @@ View.prototype.drawWeather = function (sim, cam) {
   if (w === 'rain' || w === 'storm') V.drawRain(sim, cam, w === 'storm');
   else if (w === 'snow') V.drawSnow(sim, cam);
   if (w === 'fog') V.drawFogVeil(sim, cam);
+  if (w === 'clear') V.drawMotes(sim, cam);
   // lightning: the whole picture lit for an instant, hardest on the side the bolt struck
   if (sim.flashT && sim.t - sim.flashT < 0.4) {
     const u = (sim.t - sim.flashT) / 0.4, fl = Math.sin(sim.t * 70) > -0.3 ? 1 : 0.3, k = (1 - u) * fl;
@@ -10888,6 +11287,30 @@ View.prototype.drawWeather = function (sim, cam) {
     ctx.fillRect(x0, cam.cy - cam.hh, W, cam.hh * 2);
     ctx.restore();
   }
+};
+
+// Small things carried on the air on a clear day, so no scene ever stands quite still: seeds and
+// dust that catch the sun, leaves coming down in autumn, ice crystals glittering over snow. They
+// drift the way the wind blows, pan with the world, and are few, small and pale: nothing that
+// could be taken for a shot, a person or a clue. After dark there is nothing to light them.
+View.prototype.drawMotes = function (sim, cam) {
+  const V = this, S = sim.S, ctx = V.ctx; if (S.pal.dark > 0.5) return;
+  if (!V.motes) { const R = makeRng(7717); V.motes = []; for (let i = 0; i < 46; i++) V.motes.push([R.f(), R.f(), R.r(0.5, 1.5), R.r(0, TAU), R.r(0.6, 1.4), R.f()]); }
+  const t = V.rt, wind = sim.wind(), W = cam.hw * 2, H = cam.hh * 2, x0 = cam.cx - cam.hw, y0 = cam.cy - cam.hh, snow = S.ambience === 'snow', fall = S.look && S.look.dress === 'autumn';
+  const mag = clamp(Math.sqrt(cam.ppm / 5), 0.7, 2.2), n = fall ? 24 : snow ? 40 : 26, panX = cam.ax * cam.ppm, panY = cam.ay * cam.ppm, wx = wind * 9 * mag, vy = fall ? 24 * mag : snow ? 7 : -3;
+  ctx.fillStyle = snow ? '#ffffff' : fall ? '#d8893a' : S.key.col;
+  for (let b = 0; b < 3; b++) { // three brightnesses, one fill each
+    ctx.globalAlpha = fall ? 0.5 + b * 0.18 : 0.16 + b * 0.17; ctx.beginPath(); let any = false;
+    for (let i = b; i < n; i += 3) {
+      const m = V.motes[i], tw = Math.sin(t * (0.8 + m[4]) + m[3]); if (!fall && tw < (snow ? 0.3 : -0.3)) continue;
+      const X = x0 + ((((m[0] * W * 1.1 + t * wx * m[4] + Math.sin(t * 0.7 + m[3]) * 14 - panX) % (W * 1.1)) + W * 1.1) % (W * 1.1)), Y = y0 + ((((m[1] * H * 1.1 + t * vy * m[4] + Math.cos(t * 0.9 + m[3]) * 8 + panY) % (H * 1.1)) + H * 1.1) % (H * 1.1));
+      any = true;
+      if (fall) { const r = 2 * m[2] * mag * 0.8, a = t * 1.7 * m[4] + m[3], c = Math.cos(a) * r, s2 = Math.sin(a) * r, k = 0.25 + 0.6 * Math.abs(tw); ctx.moveTo(X - c, Y - s2); ctx.lineTo(X + s2 * k * 0.6, Y - c * k * 0.6); ctx.lineTo(X + c, Y + s2); ctx.lineTo(X - s2 * k * 0.6, Y + c * k * 0.6); ctx.closePath(); }
+      else { const r = m[2] * 0.75 * mag; ctx.moveTo(X + r, Y); ctx.arc(X, Y, r, 0, TAU); }
+    }
+    if (any) ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 };
 
 // Where this flash's bolt is, in mils: chosen once per flash, somewhere the scope can see it.
@@ -10978,34 +11401,45 @@ const AIR_GRADE = {
   day: { top: '#3f6fb8', bot: '#ffd29a', a: 0.06 }, dawn: { bot: '#ffb08a', top: '#8a9ad0', a: 0.08, glow: 0.12 }, dusk: { bot: '#ff9a50', top: '#5a4aa0', a: 0.1, glow: 0.14 },
   night: { top: '#3050a0', a: 0.1 }, overcast: { top: '#a8b4c0', a: 0.05 }, snow: { top: '#c4d4e6', a: 0.06 },
 };
+// The grade is painted once into a picture the size of the screen (and half as wide again, so it
+// can slide a little as the scope pans) and then laid over the world in a single copy.
+// It holds the whole light of the scene: the tint from the top and from the bottom, the warm
+// side the sun or moon is on, the cool side away from it, and the glow of a low sun in the haze.
+View.prototype.gradeMap = function (S, W, H, dpr, tint, ta) {
+  const V = this, L = V._gradeMaps || (V._gradeMaps = []), key = Math.round(W * dpr) + 'x' + Math.round(H * dpr) + (tint || '') + ta.toFixed(3);
+  for (let i = 0; i < L.length; i++) if (L[i].S === S && L[i].key === key) return L[i];
+  const G = S._grade || (S._grade = Object.assign({}, AIR_GRADE[S.time] || AIR_GRADE.day, (S.look && S.look.grade) || {}));
+  const N = 72, M = 32, small = kxCanvas(N, M), g = small.getContext('2d'), im = g.createImageData(N, M), d = im.data;
+  const a = G.a || 0.08, top = G.top ? rgbOf(G.top) : null, bot = G.bot ? rgbOf(G.bot) : null, warm = G.warm || 0, tc = tint ? rgbOf(tint) : null, wc = rgbOf('#ffb86a');
+  const K = S.key, lit = rgbOf(mix(K.col, '#ffffff', 0.1)), sh = rgbOf(K.shade), night = S.pal.dark > 0.5;
+  const kl = (night ? 0.1 : 0.12 + 0.3 * K.low) * (night ? 1 : 0.35 + 0.65 * K.hard), ks = (night ? 0.2 : 0.12 + 0.2 * K.low) * (night ? 1 : 0.35 + 0.65 * K.hard), gl = (S.pal.dark < 0.5 ? G.glow || 0 : 0) * 1.5;
+  const sunV = clamp(0.5 - S.sky.sun[1] / 260, 0.02, 0.5);   // how far down the picture the light seems to come from
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+    const v = (j + 0.5) / M, u = ((i + 0.5) / N) * 1.5 - 0.25, k = (j * N + i) * 4, su = K.dir > 0 ? 1 - u : u;   // su: 0 on the sun's side, 1 on the far side
+    let r = 0, gg = 0, b = 0, w = 0; const add = (c, al) => { if (al <= 0.001 || !c) return; r += c[0] * al; gg += c[1] * al; b += c[2] * al; w += al; };
+    if (top) add(top, a * 1.2 * (1 - v)); if (bot) add(bot, a * 1.2 * v);
+    if (warm) add(wc, warm * 1.25); if (tc) add(tc, ta * 0.5);
+    const dx = su * 0.95, dy = (v - sunV) * 0.8, near = Math.exp(-(dx * dx + dy * dy) * 2.6);
+    add(lit, kl * near + gl * near * near); add(sh, ks * smooth((su - 0.3) / 0.95) * (0.65 + 0.35 * v));
+    if (w > 0) { d[k] = r / w; d[k + 1] = gg / w; d[k + 2] = b / w; d[k + 3] = Math.round(255 * clamp(w, 0, 0.62)); }
+  }
+  g.putImageData(im, 0, 0);
+  // two passes of smoothing on the way up, so no edge of the small picture can ever be seen
+  const full = L.length >= 2 ? L.shift().c : kxCanvas(1, 1), fw = Math.round(W * dpr * 1.5), fh = Math.round(H * dpr) + 1;
+  full.width = fw; full.height = fh; const fg = full.getContext('2d'); fg.imageSmoothingQuality = 'high'; fg.drawImage(small, 0.5, 0.5, N - 1, M - 1, 0, 0, fw, fh);
+  const o = { S, key, c: full }; L.push(o); return o;
+};
 View.prototype.drawGrade = function (sim, cam) {
-  const V = this, ctx = V.ctx, S = sim.S, G = S._grade || (S._grade = Object.assign({}, AIR_GRADE[S.time] || AIR_GRADE.day, (S.look && S.look.grade) || {}));
-  const x0 = cam.cx - cam.hw, y0 = cam.cy - cam.hh, W = cam.hw * 2, H = cam.hh * 2, a = G.a || 0.08;
-  ctx.save();
-  // one pass of soft light in flat bands: the top tint fading down, the bottom tint fading up,
-  // a warm cast over all of it (each band is cut on whole pixels so none overlap)
-  const top = G.top || null, bot = G.bot || null, warm = G.warm || 0;
+  const V = this, ctx = V.ctx, S = sim.S, dpr = V.dpr, W = cam.hw * 2, H = cam.hh * 2;
   // looking through the scope, its glass adds its own faint coating colour (06d_glass.js)
   const gl = V._scopeDraw && !sim.st.scope.nv ? glassOf(sim.st) : null, tint = gl && gl.tint ? gl.tint : null, ta = tint ? gl.ta * 2.2 : 0;
-  if (top || bot || warm || tint) {
-    // (overlay at half strength looks much like soft light and costs a fifth as much on a phone
-    // that draws in software)
-    const n = 9; ctx.globalCompositeOperation = 'overlay';
-    let prev = Math.round(y0);
-    for (let i = 0; i < n; i++) {
-      const v = (i + 0.5) / n, ka = top ? 1 - v : 0, kb = bot ? v : 0, next = Math.round(y0 + (H * (i + 1)) / n);
-      let col = top && bot ? mix(top, bot, kb / Math.max(1e-6, ka + kb)) : (top || bot || '#ffb86a'), al = a * 2.4 * Math.max(ka, kb);
-      if (warm) { col = mix(col, '#ffb86a', warm / (warm + al + 1e-6)); al += warm * 2.5; }
-      if (tint) { col = mix(col, tint, ta / (ta + al + 1e-6)); al += ta; }
-      if (al > 0.005 && next > prev) { ctx.fillStyle = col; ctx.globalAlpha = clamp(al * 0.5, 0, 1); ctx.fillRect(x0, prev, W, next - prev); }
-      prev = next;
-    }
-  }
-  // the haze round a low sun, lit up over everything near it
-  if (G.glow && S.pal.dark < 0.5) {
-    const sx = cam.cx + (S.sky.sun[0] - cam.ax) * cam.ppm, sy = cam.cy - (S.sky.sun[1] - cam.ay) * cam.ppm, R = Math.max(W, H) * 0.9;
-    if (sx > x0 - R && sx < x0 + W + R && sy < y0 + H + R) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = G.glow; ctx.drawImage(kxBlob(S.time === 'day' ? '#fff0d0' : '#ff9a50'), sx - R, sy - R * 0.8, R * 2, R * 1.6); }
-  }
+  const m = V.gradeMap(S, W, H, dpr, tint, ta);
+  // it slides with the sun as the scope pans, a quarter as fast, and never past its own edge
+  const off = clamp((S.sky.sun[0] - cam.ax) * cam.ppm / Math.max(1, W), -1, 1), base = S.key.dir * 0.6;
+  const px = Math.round(((cam.cx - cam.hw) - W * 0.25 + clamp((off - base) * 0.25, -0.25, 0.25) * W) * dpr), py = Math.round((cam.cy - cam.hh) * dpr);
+  // (overlay looks much like soft light and costs a fraction of it on a phone that draws in software)
+  ctx.save(); ctx.beginPath(); ctx.rect(cam.cx - cam.hw, cam.cy - cam.hh, W, H); ctx.clip();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'overlay'; ctx.drawImage(m.c, px, py);
   ctx.restore();
 };
 
@@ -12485,7 +12919,7 @@ function dkSeaDraw(ctx, env, S, dk, me) {
   if (me.nxt) { const dn = me.nxt.P.z - c.ez; if (dn > 2.2) { ybn = eyy + (me.nxt.y - eyy) * dP / dn; cut = true; } }
   const yb = Math.max(e0 - 2 * px, cut ? ybn - 2 * px : y - 400), yt = Math.min(y, e1 + 2 * px); if (yb >= yt) return;
   if ((y - ybn) * s < 6) R4(ctx, xa, yb, xb - xa, yt - yb, me.col);
-  else { const g = ctx.createLinearGradient(0, y, 0, ybn); g.addColorStop(0, me.col); g.addColorStop(1, me.bot); ctx.fillStyle = g; ctx.fillRect(xa, yb, xb - xa, yt - yb); }
+  else { if (yb < ybn) R4(ctx, xa, yb, xb - xa, ybn - yb, me.bot); kxVFill(ctx, kxVGrad('sea' + me.col + me.bot, [[0, me.bot], [1, me.col]]), xa, xb - xa, ybn, y, yb, yt); }
   // the quay, the ships, the lamps and the sky standing over this water, mirrored in it
   if (me.mirror > 0) kxReflect(ctx, env, y, yb, xa, xb, dk.reflA, dk.reflR + Math.abs(env.wind) * 0.12, me.sd, me.mirror);
 
@@ -14237,6 +14671,7 @@ function alpTurf(S, P, q) {
     const s = env.s, vx0 = Math.max(x0, env.x0), vx1 = Math.min(x1, env.x1); if (vx1 <= vx0) return;
     if (DR.stripes && s > 0.6) { // mown in broad stripes, each with a row of cut grass along it
       const n = 7;
+      const vx0 = env.x0, vx1 = env.x1;   // (right across: stopping at the edge of the turf left a seam)
       for (let i = 0; i < n; i++) { const ya = top + (dep - top) * i / n, yb = top + (dep - top) * (i + 1) / n; ctx.fillStyle = i % 2 ? stripeA : stripeB; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(vx0, yAt(vx0) - ya); for (let x = vx0; x <= vx1 + 8; x += 8) ctx.lineTo(Math.min(x, vx1), yAt(Math.min(x, vx1)) - ya - Math.sin(x * 0.05 + i) * 0.12); for (let x = vx1; x >= vx0 - 8; x -= 8) ctx.lineTo(Math.max(x, vx0), yAt(Math.max(x, vx0)) - yb - Math.sin(x * 0.05 + i + 1) * 0.12); ctx.closePath(); ctx.fill(); }
       ctx.globalAlpha = 1;
       if (s > 2) { ctx.strokeStyle = rowC; ctx.globalAlpha = 0.55; ctx.lineWidth = Math.max(0.06, env.px * 1.2); ctx.beginPath(); for (let i = 1; i < n; i += 2) { const yy = top + (dep - top) * (i + 0.5) / n; ctx.moveTo(vx0, yAt(vx0) - yy); for (let x = vx0; x <= vx1; x += 3) ctx.lineTo(x, yAt(x) - yy + Math.sin(x * 0.37 + i) * 0.05); } ctx.stroke(); ctx.globalAlpha = 1; }
@@ -14458,8 +14893,8 @@ K.alpPeaks = function (S, z, o) {
     if (nc) ctx.fill();
     // the foot of the range fades into the air of the valley
     if (env.y0 < base + Hh * hzTop) {
-      const g = ctx.createLinearGradient(0, base + Hh * (hzTop - 0.3), 0, base + Hh * hzTop); g.addColorStop(0, rgba(fogC, 0.5)); g.addColorStop(1, rgba(fogC, 0));
-      ctx.fillStyle = g; ctx.fillRect(xa, base - 80, xb - xa, Hh * hzTop + 80);
+      const f0 = base + Hh * (hzTop - 0.3); ctx.fillStyle = rgba(fogC, 0.5); if (f0 > env.y0) ctx.fillRect(xa, env.y0 - 1, xb - xa, f0 - env.y0 + 1);
+      kxVFill(ctx, kxVGrad('foot' + fogC, [[0, rgba(fogC, 0.5)], [1, rgba(fogC, 0)]]), xa, xb - xa, f0, base + Hh * hzTop, env.y0 - 1, env.y1 + 1);
     }
     ctx.restore();
     // ribbons of mist lying against the lower slopes
@@ -14505,7 +14940,7 @@ K.forestHill = function (S, z, o) {
   const pts = []; for (let x = x0; x <= x1 + step; x += step) pts.push([x, prof(x)]);
   P.heightAt = (x) => { const i = clamp((x - x0) / step, 0, pts.length - 1.001), a = Math.floor(i); return lerp(pts[a][1], pts[a + 1][1], i - a); };
   const snowy = S.time === 'snow', sunD = S.sky.sun[0] >= 0 ? 1 : -1;
-  const bodyHex = o.col || '#2c4b3b', body = S.tone(bodyHex, P), cap = S.tone('#f1f5f8', P);
+  let body = S.tone(o.col || '#2c4b3b', P); const bodyHex = o.col || '#2c4b3b', cap = S.tone('#f1f5f8', P);
   const th = o.th || 12, rows = o.rows === undefined ? 3 : o.rows, tw = o.tw || 0.2, dens = o.density === undefined ? 0.92 : o.density;
   const tx0 = o.tx0 === undefined ? x0 : o.tx0, tx1 = o.tx1 === undefined ? x1 : o.tx1, drop = o.rowDrop || 0.52;
   const DRS = vlyDressOf(S), crags = o.crags || [], glades = o.glades || [], accent = snowy ? 0 : DRS.accent || (o.accent === undefined ? 0.07 : o.accent);
@@ -14522,8 +14957,12 @@ K.forestHill = function (S, z, o) {
     }
     TR.push(arr);
     const hex = r % 2 ? (o.treeCol2 || '#2f5a45') : (o.treeCol || '#24463a');
-    cols.push(S.tone(hex, P)); lits.push(S.tone(mix(lighten(hex, 0.13), '#9fb86a', 0.14), P));
+    // far off in the haze the woods are soft: each tree a shape against a paler, misty floor, its
+    // sunny side hardly there (left strong, those slivers alone read as streaks of rain)
+    const c = S.tone(hex, P), soft = o.meadow ? 0 : clamp(P.haze * 1.5, 0, 0.85);
+    cols.push(soft ? mix(c, '#1c2c3a', 0.07 + 0.05 * (r % 2)) : c); lits.push(mix(S.tone(mix(lighten(hex, 0.13), '#9fb86a', 0.14), P), c, soft));
   }
+  if (!o.meadow && P.haze > 0.12) body = mix(body, mix(S.pal.fog, S.pal.skyBot, 0.3), clamp(P.haze * 0.6, 0.08, 0.3));
   const accHex = DRS.accentCol || o.accentCol || mix(o.treeCol || '#24463a', '#86a857', 0.34), accC = S.tone(accHex, P), accL = S.tone(lighten(accHex, 0.14), P), trunkC = S.tone(mix(darken(o.treeCol || '#24463a', 0.45), '#3b2d22', 0.45), P);
   const mist = o.mist, mistCol = S.pal.fog, mistDeep = z * 0.11, wisps = [], hazy = P.haze > 0.5;
   if (mist) for (let i = 0; i < 12; i++) wisps.push([x0 + (x1 - x0) * (i + D.f()) / 12, lerp(mist[0], mist[1], D.r(0.15, 0.8)), z * D.r(0.05, 0.11), (mist[1] - mist[0]) * D.r(0.1, 0.2), D.r(0.6, 1.4)]);
@@ -14553,6 +14992,7 @@ K.forestHill = function (S, z, o) {
   // open slopes get grass instead of forest floor
   const turf = o.meadow ? alpTurf(S, P, { seed: sd * 53 + 23, x0: o.mx0 === undefined ? -190 : o.mx0, x1: o.mx1 === undefined ? 190 : o.mx1, yAt: P.heightAt, depth: o.meadowDepth || 16, col: bodyHex }) : null;
 
+  const cloudS = o.meadow ? kxCloudShade(S, P, { depth: o.meadowDepth || 16 }) : null, pxHigh = (env) => env.s * th;
   P.add({ x0, x1, layer: o.layer || 0, draw(ctx, env) {
     const i0 = clamp(Math.floor((env.x0 - x0) / step) - 1, 0, pts.length - 2), i1 = clamp(Math.ceil((env.x1 - x0) / step) + 1, i0 + 1, pts.length - 1);
     ctx.fillStyle = body; ctx.beginPath(); ctx.moveTo(pts[i0][0], top - amp - 600);
@@ -14560,6 +15000,16 @@ K.forestHill = function (S, z, o) {
     ctx.lineTo(pts[i1][0], top - amp - 600); ctx.closePath(); ctx.fill();
     const a = alpGale(env), dir = env.wind >= 0 ? 1 : -1;
     if (turf) turf(ctx, env);
+    if (o.meadow) { // the grain of the grass, cloud shadow sliding across it, and what the sun throws from each tree
+      const yl = Math.max(env.y0, top - amp - 40), yh = Math.min(env.y1, top - amp * 0.9);
+      kxGrain(ctx, env, snowy ? 'snow' : 'grass', env.x0, yl, env.x1 - env.x0, yh - yl, 0.9, 0.55);
+      if (cloudS) cloudS(ctx, env, top - amp * 0.2, top - amp - (o.meadowDepth || 16));
+      if (S.key.hard > 0.12 && pxHigh(env) > 5) {
+        const kx = -sunD * S.key.run * 0.72, ga = ctx.globalAlpha; ctx.fillStyle = S.key.shade; ctx.globalAlpha = kxCastAlpha(S) * 0.85; ctx.beginPath();
+        for (let r = 0; r < TR.length; r++) { const arr = TR[r]; for (let i = vlyFrom(arr, env.x0 - th * 3); i < arr.length && arr[i][0] < env.x1 + th * 3; i++) { const t = arr[i], h = t[2], w = h * tw * 0.8, X = t[0], Y = t[1] + h * 0.03, dx = kx * h, dy = -h * 0.3; ctx.moveTo(X + w, Y); ctx.lineTo(X + dx, Y + dy); ctx.lineTo(X - w, Y); ctx.closePath(); } }
+        ctx.fill(); ctx.globalAlpha = ga;
+      }
+    }
     // ---- glades and crags, behind the trees that fringe them ----
     for (let i = 0; i < GL.length; i++) {
       const g = GL[i]; if (g.xb < env.x0 - th || g.xa > env.x1 + th) continue;
@@ -14602,10 +15052,13 @@ K.forestHill = function (S, z, o) {
     }
     // ---- the trees, row by row from the skyline down ----
     // detail by size on screen; deep in the haze only the shapes are worth drawing, and in flat snow light there is no sunny side
-    const pxh = env.s * th, tier = Math.min(pxh < 6 ? 0 : pxh < 26 ? 1 : pxh < 160 ? 2 : 3, hazy ? 1 : 3), nT = tier === 3 ? 6 : tier === 2 ? 4 : 3, fb = tier >= 2 ? 0.07 : 0, sunny = tier >= 2 && !snowy;
+    const pxh = env.s * th, tier = Math.min(pxh < 6 ? 0 : pxh < 26 ? 1 : pxh < 160 ? 2 : 3, hazy ? 1 : 3), nT = tier === 3 ? 6 : tier === 2 ? 4 : 3, fb = tier >= 2 ? 0.07 : 0, sunny = tier >= 2 && !snowy && (o.meadow || P.haze < 0.34);
     const swing = o.sway && tier >= 1, lean = dir * a * 0.05, osc = 0.006 + 0.024 * a, wt = env.t * (1.1 + a * 2.4), xe = env.x1 + th;
+    const vis = env._vis || (env._vis = []), cut = Math.max(env.y0, kxNextGround(S, P, kxSee(env, P)));   // trees off the picture, or wholly behind the next ground, are left out
     for (let r = 0; r < TR.length; r++) {
-      const arr = TR[r], ia = vlyFrom(arr, env.x0 - th); if (ia >= arr.length || arr[ia][0] >= xe) continue;
+      const all = TR[r], arr = vis, ia = 0; vis.length = 0;
+      for (let i = vlyFrom(all, env.x0 - th); i < all.length && all[i][0] < xe; i++) { const t = all[i]; if (t[1] + t[2] * 1.1 > cut && t[1] - t[2] * 0.1 < env.y1) vis.push(t); }
+      if (!vis.length) continue;
       if (tier >= 2 && (o.meadow || r === TR.length - 1)) { ctx.fillStyle = trunkC; ctx.beginPath(); for (let i = ia; i < arr.length && arr[i][0] < xe; i++) { const t = arr[i]; ctx.rect(t[0] - t[2] * 0.016, t[1] - t[2] * 0.02, t[2] * 0.032, t[2] * 0.2); } ctx.fill(); }
       for (let pass = 0; pass < (accent && tier >= 2 ? 2 : 1); pass++) {
         let n = 0; ctx.fillStyle = pass ? accC : cols[r]; ctx.beginPath();
@@ -14630,9 +15083,7 @@ K.forestHill = function (S, z, o) {
       // a flat wash below the band (cheap), and the fade itself only across the band
       const xa = env.x0 - 5, w = env.x1 - env.x0 + 10;
       ctx.fillStyle = rgba(mistCol, mist[2]); ctx.fillRect(xa, mist[0] - mistDeep, w, mistDeep);
-      const g = ctx.createLinearGradient(0, mist[0], 0, mist[1]);
-      g.addColorStop(0, rgba(mistCol, mist[2])); g.addColorStop(1, rgba(mistCol, 0));
-      ctx.fillStyle = g; ctx.fillRect(xa, mist[0], w, mist[1] - mist[0]);
+      kxVFill(ctx, kxVGrad('mist' + mistCol + mist[2], [[0, rgba(mistCol, mist[2])], [1, rgba(mistCol, 0)]]), xa, w, mist[0], mist[1], env.y0 - 1, env.y1 + 1);
       // loose wisps drifting along the top of the mist
       const dr = alpDrift(env) * 1.6, sp = x1 - x0; let n = 0;
       ctx.fillStyle = rgba(mistCol, mist[2] * 0.55); ctx.beginPath();
@@ -14640,6 +15091,7 @@ K.forestHill = function (S, z, o) {
       if (n) ctx.fill();
     }
   } });
+  if (o.meadow && x0 <= -600 && x1 >= 600) P._floor = top - amp * 1.15 - 0.5;   // solid grass from here down: nothing behind it need be painted lower (see kxNextGround)
   if (o.ground !== false) { P.groundY = top - amp; P.groundMat = o.mat || S.groundMat; P.groundFn = P.heightAt; }
   return P;
 };
@@ -14889,7 +15341,7 @@ K.chalet = function (S, P, o) {
     ctx.fillRect(x, eave - 0.16 - 0.55, w, 0.55);
     if (o.deck && s > 3) {
       const a = Math.max(x, o.deck[0], v0), b = Math.min(x + w, o.deck[1], v1);
-      if (b > a) { const g = ctx.createLinearGradient(0, fh - 0.18, 0, fh - 2.1); g.addColorStop(0, 'rgba(24,16,10,' + (0.34 * dim).toFixed(3) + ')'); g.addColorStop(1, 'rgba(24,16,10,0)'); ctx.fillStyle = g; ctx.fillRect(a, fh - 2.1, b - a, 1.92); }
+      if (b > a) { kxVFill(ctx, kxVGrad('eave' + dim, [[0, 'rgba(24,16,10,0)'], [1, 'rgba(24,16,10,' + (0.34 * dim).toFixed(3) + ')']]), a, b - a, fh - 2.1, fh - 0.18, env.y0, env.y1); }
     }
     // window surrounds: a timber lintel and a dark sill in the stone, a heavier frame in the logs
     ctx.fillStyle = beam; ctx.beginPath();
@@ -16459,11 +16911,8 @@ K.twTower = function (S, P, o) {
       let off = (((vx0 + vx1) / 2 - x) * 0.5 + w) % profLen; if (off < 0) off += profLen;
       let i0 = 0; while (prof[i0][0] + prof[i0][1] <= off) i0++;
       const start = x - (off - prof[i0][0]);
-      ctx.beginPath(); ctx.moveTo(x, topY);
-      for (let i = i0, px0 = start, n = 0; px0 < x + w && n < 60; n++) { const sg = prof[i]; ctx.lineTo(Math.max(x, px0), sg[2]); ctx.lineTo(Math.min(x + w, px0 + sg[1]), sg[2]); px0 += sg[1]; i = (i + 1) % prof.length; }
-      ctx.lineTo(x + w, topY); ctx.closePath();
-      ctx.fillStyle = twGrad(keep, ctx, 'sky', () => { const g = ctx.createLinearGradient(0, base, 0, topY); g.addColorStop(0, 'rgba(70,112,180,0.05)'); g.addColorStop(1, 'rgba(78,120,190,0.3)'); return g; });
-      ctx.fill();
+      const sky = kxVGrad('twSky', [[0, 'rgba(70,112,180,0.05)'], [1, 'rgba(78,120,190,0.3)']]);
+      for (let i = i0, px0 = start, n = 0; px0 < x + w && n < 60; n++) { const sg = prof[i], xa = Math.max(x, px0, vx0), xb = Math.min(x + w, px0 + sg[1], vx1); if (xb > xa) kxVFill(ctx, sky, xa, xb - xa, base, topY, Math.max(sg[2], vy0), Math.min(topY, vy1)); px0 += sg[1]; i = (i + 1) % prof.length; }
       if (s > 5) {
         ctx.fillStyle = 'rgba(255,214,150,0.2)';
         for (let i = i0, px0 = start, n = 0; px0 < x + w && n < 60; n++) {
@@ -16482,13 +16931,13 @@ K.twTower = function (S, P, o) {
       if (q.room && q.room.lit) { q.pal.vis[q.pal.n++] = q; nl++; } else keep.dark[nd++] = q;
     }
     if (nl) {
-      const gl = twGrad(keep, ctx, 'lit', () => { const g = ctx.createLinearGradient(0, 0, 0, fh - 0.62); g.addColorStop(0, 'rgba(0,0,0,0.1)'); g.addColorStop(0.22, 'rgba(0,0,0,0)'); g.addColorStop(0.3, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0.34)'); return g; });
+      const gl = kxVGrad('twLit', [[0, 'rgba(0,0,0,0.12)'], [0.22, 'rgba(0,0,0,0)'], [0.3, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0.34)']]);
       for (let pi = 0; pi < pals.length; pi++) {
         const pal = pals[pi], n = pal.n, vis = pal.vis; if (!n) continue;
         // a little of the room's light on the frame around it, then the room's back wall
         if (tier > 0) { ctx.fillStyle = pal.spill; for (let i = 0; i < n; i++) { const op = vis[i].op; ctx.fillRect(op.x - 0.16, op.y - 0.13, op.w + 0.32, op.h + 0.29); } }
         ctx.fillStyle = pal.wall; for (let i = 0; i < n; i++) { const op = vis[i].op; ctx.fillRect(op.x, op.y, op.w, op.h); }
-        ctx.fillStyle = gl; for (let i = 0; i < n; i++) { const op = vis[i].op; ctx.translate(0, op.y); ctx.fillRect(op.x, 0, op.w, op.h); ctx.translate(0, -op.y); }
+        for (let i = 0; i < n; i++) { const op = vis[i].op; kxVFill(ctx, gl, op.x, op.w, op.y, op.y + fh - 0.62, op.y, op.y + op.h); }
         for (let sl = 0; sl < SL.N; sl++) {
           let col = false, path = false;
           for (let i = 0; i < n; i++) { const sh = vis[i].sh, a = sh.r[sl]; if (!a) continue; const m = sh.rn[sl][tier]; if (!m) continue; if (!col) { ctx.fillStyle = pal.col[sl]; col = true; } twRects(ctx, a, m); }
@@ -16650,8 +17099,7 @@ K.twBackTowers = function (S, z, o) {
       twBeacon(ctx, env, t.top === 'slant' ? x1 - 0.5 : t.top === 'step' ? mx : mx, (t.top === 'step' ? t.h + 19 : t.h + T.topH) + 0.4, T.ph);
     }
     // mist lying between the towers, lit from below by the streets
-    ctx.fillStyle = twGrad(keep, ctx, 'mist', () => { const g = ctx.createLinearGradient(0, 0, 0, 28); g.addColorStop(0, 'rgba(44,62,110,0.6)'); g.addColorStop(0.45, 'rgba(38,55,100,0.28)'); g.addColorStop(1, 'rgba(34,50,92,0)'); return g; });
-    if (env.y0 < 28) ctx.fillRect(env.x0, Math.max(0, env.y0), env.x1 - env.x0, 28 - Math.max(0, env.y0));
+    kxVFill(ctx, kxVGrad('twMist', [[0, 'rgba(44,62,110,0.6)'], [0.45, 'rgba(38,55,100,0.28)'], [1, 'rgba(34,50,92,0)']]), env.x0, env.x1 - env.x0, 0, 28, env.y0, env.y1);
     for (let k = -3; k <= 3; k++) {
       const gx = k * 62 + 12; if (gx + 36 < env.x0 || gx - 36 > env.x1) continue;
       if (env.y0 < 20) twGlowE(ctx, gx, 7, 30, 12, k & 1 ? '#ffb070' : '#7fa8ff', 0.11 + 0.04 * vnoise(env.t * 0.15 + k * 3.1, 9));
@@ -19149,6 +19597,7 @@ function esCypPath(p, L, R, x, y, h, hw, lobes) {
 // side the light comes from, and it leans a little in the wind. Its shapes are
 // worked out once; each frame they are only leaned and filled.
 K.cypress = function (S, P, x, h, o) {
+  if (!(o && o.layer)) kxCast(S, P, x, h * 0.2, h, { y: o && o.y, up: h * 0.04 });
   o = o || {}; const y = o.y || 0, w = o.w || h * 0.2, hw = w / 2, base = o.col || '#25432f', base2 = o.col2 || '#1b3324';
   const c = S.tone(base, P), c2 = S.tone(base2, P), hi = S.tone(lighten(base, 0.2), P), hi2 = S.tone(lighten(base, 0.1), P), lo = S.tone(darken(base2, 0.32), P), bark = S.tone('#3a2c22', P), barkHi = S.tone('#5a4636', P);
   const side = esSide(S), D = makeRng(Math.round(x * 17 + h * 31) + 4409), N = 14;
@@ -19186,6 +19635,7 @@ K.cypress = function (S, P, x, h, o) {
 // straight, the face is made of small clumps of leaves, the foot is in shade, and a
 // hedge with flowers carries them in little clusters. Its shapes are worked out once.
 K.hedge = function (S, P, x0, x1, h, o) {
+  if (!(o && o.layer)) kxCast(S, P, (x0 + x1) / 2, x1 - x0, h, { y: o && o.y });
   o = o || {}; const y = o.y || 0, base = o.col || '#3f6a3c';
   const c = S.tone(base, P), top = S.tone(lighten(base, 0.14), P), dk = S.tone(darken(base, 0.24), P), hi = S.tone(lighten(base, 0.12), P), lo = S.tone(darken(base, 0.17), P), shadow = S.tone('#1c2618', P), soil = S.tone('#3a2e24', P);
   const fc = o.flowers ? o.flowers.map((q) => S.tone(q, P)) : null, eyeC = S.tone('#f4d35e', P), side = esSide(S);
@@ -22673,6 +23123,8 @@ function rgDetail(S, H, q) {
 //             kind of cloud, 0 to 1); moon (phase 0 new .. 0.5 full .. 1 new); stars (how many
 //             the town's glow leaves); milky (a Milky Way); rays; cloudCols; drift (cloud speed)
 //   grade     a colour wash over the finished picture (06c_air.js): { top, bot, a, warm, glow }
+//   key       the main light (KX_KEY in 04_scenekit.js): col, shade, lift, sink, con, hard
+//   veil      how thick the haze between the planes is (1 is normal)
 //   wet       the ground still wet from rain (puddles that mirror the lights)
 //   dress     which dressing variant a location uses (autumn, frost, flowers, neon...)
 // S.time, S.weather and everything a mission is made of stay exactly as they were.
@@ -22713,20 +23165,20 @@ const LOOKS = {
   c4m7: { name: 'neon storm', pal: { skyTop: '#06051a', skyBot: '#24183e', fog: '#1e1636', amb: '#100a22' }, lampCol: '#d8e4ff', sky: { stars: 0 }, wet: 1, grade: { top: '#7a3ab0', bot: '#2a8ac0', a: 0.12 }, dress: 'neon' },
   c4m8: { name: 'before dawn', pal: { skyTop: '#0a0c26', skyBot: '#4a2e4a', fog: '#2e2240', amb: '#140e24' }, lampCol: '#ffd090', sky: { mid: '#1e1a40', glow: '#a05a50', stars: 0.6, moon: 0.92, heaps: 0.2, cirrus: 0.8, cloudCols: { lit: '#c08070', body: '#2e2440', under: '#3a2a3a' } }, grade: { bot: '#ff7a5a', a: 0.08 } },
   // ---- chapter 5 ----
-  c5m1: { name: 'industrial sunset', pal: { skyTop: '#2a1e44', skyBot: '#f0884a', fog: '#b0705e', amb: '#3a2440' }, sky: { mid: '#9a4a5e', heaps: 0.3, cirrus: 1 }, grade: { bot: '#ff8a3a', a: 0.12, glow: 0.18 } },
-  c5m2: { name: 'golden afternoon', pal: { skyTop: '#2f70c4', skyBot: '#ece2c8', fog: '#d8d2bc', amb: '#ffd8a0', ambT: 0.06 }, sky: { heaps: 0.55, cirrus: 0.7, glow: '#fff4dc' }, grade: { top: '#3f6fb8', bot: '#ffb060', warm: 0.05, a: 0.09, glow: 0.1 }, heat: 0.6 },
+  c5m1: { name: 'industrial sunset', veil: 0.5, pal: { skyTop: '#2a1e44', skyBot: '#f0884a', fog: '#b0705e', amb: '#3a2440' }, sky: { mid: '#9a4a5e', heaps: 0.3, cirrus: 1 }, grade: { bot: '#ff8a3a', a: 0.1, glow: 0.12 } },
+  c5m2: { name: 'golden afternoon', pal: { skyTop: '#2f70c4', skyBot: '#ece2c8', fog: '#d8d2bc', amb: '#ffd8a0', ambT: 0.06 }, sky: { heaps: 0.55, cirrus: 0.7, glow: '#fff4dc' }, grade: { top: '#3f6fb8', bot: '#ffb060', warm: 0.03, a: 0.08, glow: 0.03 }, key: { con: 0.34, sink: 0.22 }, heat: 0.6 },
   c5m3: { name: 'moonlit river', pal: { skyTop: '#030a1c', skyBot: '#1a3060', fog: '#16284c', amb: '#0a1632', water: '#10224a' }, sky: { moon: 0.45, stars: 0.9, milky: 0.35, heaps: 0.25, cirrus: 0.5, cloudCols: { lit: '#8a9cc6' } }, grade: { top: '#3a5aaa', a: 0.1 } },
-  c5m4: { name: 'grey rain', sky: { deck: 1 }, wet: 1, grade: { top: '#9aa8b8', a: 0.06 } },
+  c5m4: { name: 'grey rain', sky: { deck: 1 }, wet: 1, key: { con: 0.5, sink: 0.34, shade: '#26364a' }, veil: 0.6, grade: { top: '#9aa8b8', a: 0.06 } },
   c5m5: { name: 'storm over the house', pal: { skyTop: '#04060c', skyBot: '#161c2a', fog: '#121824', amb: '#06080e' }, sky: { stars: 0 }, wet: 1, grade: { top: '#2a3a5a', a: 0.12 } },
   c5m6: { name: 'pink dusk', pal: { skyTop: '#2a2a5c', skyBot: '#f29aa0', fog: '#c08a9a', amb: '#3a2c52' }, sky: { mid: '#8a5a8e', heaps: 0.5, cirrus: 0.9 }, grade: { bot: '#ff8aa0', a: 0.1, glow: 0.14 } },
-  c5m7: { name: 'red sunset', pal: { skyTop: '#1a1838', skyBot: '#e2603c', fog: '#aa5c58', amb: '#3a2236' }, sky: { mid: '#7a3450', heaps: 0.35, cirrus: 1 }, grade: { bot: '#ff5a30', a: 0.12, glow: 0.2 } },
+  c5m7: { name: 'red sunset', pal: { skyTop: '#1a1838', skyBot: '#e2603c', fog: '#aa5c58', amb: '#3a2236' }, sky: { mid: '#7a3450', heaps: 0.35, cirrus: 1 }, grade: { bot: '#ff5a30', a: 0.09, glow: 0.1 } },
   c5m8: { name: 'sodium yard', pal: { skyTop: '#0a0a12', skyBot: '#34282a', fog: '#2a2024', amb: '#140e12' }, lampCol: '#ffaa50', sky: { stars: 0.3, heaps: 0.3, cityGlow: 1.6, cloudCols: { under: '#5a3826', body: '#261c22' } }, grade: { bot: '#ff9030', a: 0.1 } },
   // ---- chapter 6: the ridge ----
   c6m1: { name: 'high and bright', pal: { amb: '#fff4e4', ambT: 0.1 }, sky: { heaps: 0.25, cirrus: 0.6 }, grade: { top: '#9ab8e0', a: 0.06 } },
   c6m2: { name: 'alpenglow dusk', pal: { skyTop: '#26285a', skyBot: '#f49478', fog: '#bf8a8a', amb: '#3a2c50' }, sky: { mid: '#7a5080', heaps: 0.3, cirrus: 1, milky: 0 }, grade: { bot: '#ff8a7a', a: 0.1, glow: 0.16 } },
   c6m3: { name: 'first sun on the snow', pal: { skyTop: '#3a4c80', skyBot: '#f6d0a8', fog: '#e0c8b4', amb: '#ffc8a0', ambT: 0.2 }, sky: { mid: '#8a86aa', heaps: 0.2, cirrus: 1 }, grade: { top: '#9aaee0', bot: '#ffb0a0', a: 0.08 } },
   c6m4: { name: 'blizzard', pal: { amb: '#a8b0ba', ambT: 0.26, fog: '#d0d6dc' }, sky: { deck: 1 }, grade: { top: '#c0d4ea', a: 0.08 } },
-  c6m5: { name: 'deep blue cold', pal: { skyTop: '#1a5ab8', skyBot: '#b8d4ee', amb: '#9ab8e8', ambT: 0.24, fog: '#c8dcf0' }, sky: { heaps: 0.15, cirrus: 0.9 }, grade: { top: '#6a9ae0', a: 0.08 } },
+  c6m5: { name: 'deep blue cold', pal: { skyTop: '#1a5ab8', skyBot: '#b8d4ee', amb: '#9ab8e8', ambT: 0.24, fog: '#c8dcf0' }, sky: { heaps: 0.15, cirrus: 0.9 }, grade: { top: '#6a9ae0', a: 0.06 }, key: { shade: '#1c2c4c', con: 0.6, sink: 0.42 } },
   c6m6: { name: 'violet snow at dusk', pal: { skyTop: '#22224e', skyBot: '#c48aa4', fog: '#a88aa8', amb: '#2e2a4e' }, sky: { mid: '#5a4a7a', deck: 0.6 }, grade: { top: '#6a5ab0', bot: '#ff9ab0', a: 0.1 } },
 };
 
@@ -29673,6 +30125,19 @@ function rdKick(A, R, s, v) {
       if ((x1 - x0) * dirK > 0.06) s.step = { i: fa, t0: 0.03, t1: 0.03 + Math.min(stag * 0.75, 0.26), x0, x1, y0: p[fa * 3 + 1], y1: g1 + p[fb * 3 + 1] - (E.gfn ? E.gfn(p[fb * 3]) : 0), lift: 0.06 * sc };
     } else rdLegsGo(s, legs, v);
   }
+  // Loose limbs lag behind a body that is suddenly shoved: the arms are left where they were and fly
+  // up and forward as the trunk goes back from under them, one more than the other, the head whips
+  // the other way, and a round that takes them off their feet kicks one leg up. The harder the
+  // round, the more of it. It comes out of a random stream of its own, so nothing else changes.
+  if ((how === 'shot' || how === 'npc') && !A.inVeh && !kneel) {
+    const lr = makeRng(R.seed + 61), k = clamp(0.35 + pw * 0.9, 0.35, 1.25) * (seated ? 0.6 : 1), lead = lr.f() < 0.5, uneven = 0.45 + 0.3 * lr.f();
+    for (let q = 0; q < 2; q++) {
+      const m = k * ((q === 0) === lead ? 1 : uneven), el = q ? RD_ELR : RD_ELL, ha = q ? RD_HAR : RD_HAL, out = (q ? -1 : 1) * f;
+      add(el, -dirK * 0.55 * m, 0.5 * m, out * 0.35 * m); add(ha, -dirK * 1.25 * m, 1.35 * m, out * 0.6 * m);
+    }
+    if (!head) add(RD_HEAD, -dirK * 0.7 * k, 0, 0);
+    if (heavy > 0.2 && !run) { const ft = lr.f() < 0.5 ? RD_FTL : RD_FTR, kn = ft === RD_FTL ? RD_KNL : RD_KNR; add(kn, -dirK * 0.3 * heavy, 0.9 * heavy, 0); add(ft, -dirK * 0.9 * heavy, 1.5 * heavy, 0); }
+  }
   // which way the knees will flop over once the body is down
   const kz = (rng.f() < 0.5 ? -1 : 1) * (0.1 + 0.1 * rng.f());
   add(RD_KNL, 0, 0, kz); add(RD_KNR, 0, 0, kz * (rng.f() < 0.7 ? 1 : -1));
@@ -29700,6 +30165,21 @@ function rdLegsGo(s, L, v) {
   if (L.hips) for (const i of [RD_HPL, RD_HPR, RD_FP, RD_SP]) add(i, L.hips, 0, 0);
 }
 
+// Now and then the many small forces balance and leave a body standing or kneeling bolt upright.
+// Nobody dead does that: whatever is still up after the legs have gone, and is not resting on a
+// wall, a seat or a rail, tips the way it already leans, slowly at first and then all at once.
+function rdTopple(s, E) {
+  if (s.t < 0.42 || E.seat || E.car || s.crush || s.legsAt > 0) return;
+  const p = s.p, o = s.o, sc = s.sc, cx = (p[0] + p[3]) / 2, hx = (p[6] + p[9]) / 2, g = E.gfn ? E.gfn(cx) : 0, cy = (p[1] + p[4]) / 2 - g, hy = (p[7] + p[10]) / 2 - g;
+  if (cy < 0.36 * sc) return;
+  if (cy < 0.8 * sc && (s.cn[RD_SHL] > 0 || s.cn[RD_SHR] > 0 || s.cn[RD_HEAD] > 0 || s.cn[RD_FR] > 0)) return;   // propped against something
+  if (!s.tip) s.tip = Math.abs(cx - hx) > 0.05 * sc ? sign(cx - hx) : s.lean || 1;
+  const a = 9 * smooth((s.t - (hy > 0.6 * sc ? 0.4 : 0.55)) / (hy > 0.6 * sc ? 0.35 : 0.6)) * RDH * RDH, d = s.tip * a;
+  s.toneK = 0; s.kneeLock = 0; s.quiet = 0;
+  for (const i of [RD_SHL, RD_SHR, RD_FR, RD_HEAD]) o[i * 3] -= d; o[RD_SP * 3] -= d * 0.5;
+  if (hy > 0.6 * sc) { o[RD_KNL * 3] -= s.f * a * 1.2; o[RD_KNR * 3] -= s.f * a * 1.2; for (const i of [RD_HPL, RD_HPR]) o[i * 3] += s.f * a * 0.6; } // still on their feet: the knees go
+}
+
 // ---- one step ------------------------------------------------------------------------------
 function rdStep(R) {
   const s = R.s, p = s.p, o = s.o, w = s.w, h2 = RDH * RDH;
@@ -29719,6 +30199,7 @@ function rdStep(R) {
     const T = s.twitch[n]; if (T.done || s.t < s.landT + T.at) continue;
     T.done = true; const q = T.i * 3; o[q] -= T.v[0] * RDH; o[q + 1] -= T.v[1] * RDH; o[q + 2] -= T.v[2] * RDH;
   }
+  rdTopple(s, R.env);
   let ax = 0;
   if (s.carF && s.t < s.carF.until) ax = s.carF.a;
   // energy at the start of the step (movement plus height), in the solver's own units
@@ -34334,7 +34815,7 @@ const KC3 = { state: 0, gl: null, M: {}, P: {}, W: 0, H: 0, res: 1, slow: 0 };
 const KC3_MAT = { bone: 0, brain: 1, heart: 2, lung: 3, liver: 4, stomach: 5, kidney: 6, gut: 7, vessels: 8, ink: 9, glass: 10, cloth: 11, copper: 12, steel: 13, gun: 14, trench: 15, skull: 16, skullGlass: 17, plain: 18, lead: 19 };
 const kc3Tune = Object.assign({}, kcTune, { pre: 0.8, beat: 1.0, swing: 1.0, approach: 0.95, touch: 0.3, crawl: 0.27, linger: 0.8, rest: 0.8, insideMax: 5, hold: 1.1, holdMax: 1.9, out: 0.34 });
 const kc3Torso = Object.assign({}, kc3Tune, { crawl: 0.36, linger: 0.7 });
-const kc3Short = Object.assign({}, kcShortTune, { swing: 0.65, crawl: 0.6, holdMax: 1.2 });
+const kc3Short = Object.assign({}, kc3Tune, { pre: 0, beat: 0.8, flightMin: 0.6, flightMax: 0.8, swing: 0.85, approach: 0.5, touch: 0.16, crawl: 0.5, linger: 0.5, rest: 0.45, insideMax: 2.6, out: 0.24 });
 
 // ---- shaders --------------------------------------------------------------------------------
 const KC3_COMMON = `#version 300 es
@@ -34598,7 +35079,7 @@ async function kc3Init() {
     KC3.pv = gl.createVertexArray(); gl.bindVertexArray(KC3.pv); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 0, 0);
     KC3.pd = new Float32Array(2600 * 12); KC3.pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, KC3.pb); gl.bufferData(gl.ARRAY_BUFFER, KC3.pd.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(4 + i); gl.vertexAttribPointer(4 + i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(4 + i, 1); } gl.bindVertexArray(null);
     const tex = (mip) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); return t; };
-    KC3.tLive = tex(false); KC3.tPano = tex(true); KC3.tGun = tex(true); KC3.tGunH = tex(false); if (gl.getError()) throw new Error('graphics error'); KC3.state = 2; await nap(); kc3Warm(); while (gl.getError()) { /* a warm-up complaint does not matter */ }
+    KC3.tLive = tex(false); KC3.tPano = tex(true); KC3.tPano0 = tex(true); KC3.tGun = tex(true); KC3.tGunH = tex(false); if (gl.getError()) throw new Error('graphics error'); KC3.state = 2; await nap(); kc3Warm(); while (gl.getError()) { /* a warm-up complaint does not matter */ }
   } catch (e) { KC3.state = -1; KC3.err = String(e && e.message || e); if (window.console && console.warn) console.warn('3D kill camera off:', KC3.err); }
 }
 // The first time a phone draws with a new set of rules it stops to prepare them. Do that now, on a
@@ -34611,7 +35092,7 @@ function kc3Warm() {
 }
 const kc3Ready = () => KC3.state === 2 && KC3.gl && !KC3.gl.isContextLost();
 if (typeof window !== 'undefined') window.addEventListener('load', () => { setTimeout(kc3Init, 900); setInterval(() => { // the rifle's solid is made ahead of the shot, while the player is still looking round
-  const G = CB.Game; if (kc3Ready() && G && G.sim && G.state === 'mission' && !G.cine && G.sim.t > 0.6 && !KC3.gunBusy) { KC3.gunBusy = 1; try { const g = G.sim.gunId || G.gunId || (G.launch && G.launch.gun); if (g) kc3Gun({ o: { gunId: g, cfg: G.cfg } }); } catch (e) { /* made at the shot instead */ } KC3.gunBusy = 0; } }, 1200); });
+  const G = CB.Game; if (kc3Ready() && G && G.sim && G.state === 'mission' && !G.cine && G.sim.t > 0.6 && !KC3.gunBusy) { KC3.gunBusy = 1; try { const g = G.sim.gunId || G.gunId || (G.launch && G.launch.gun); if (g) kc3Gun({ o: { gunId: g, cfg: G.cfg } }); if (G.view && G.view.ctx && !(KC3.pano0 && KC3.pano0.sim === G.sim)) { const e = G.sim.eye0, F = { O: [0, 0, 0], o: { sim: G.sim, actor: null } }; { const q = clamp(G.view.dpr || 1, 1, 2) * KC3.res; kc3Size(Math.round(G.view.W * q), Math.round(G.view.H * q)); } kc3Pano(F, G.view, e.x, e.y, e.z, 14, false, KC3.tPano0); KC3.pano0 = { sim: G.sim, pano: F.pano }; } } catch (e) { /* made at the shot instead */ } KC3.gunBusy = 0; } }, 1200); });
 CB.KC3 = KC3; KC3.init = kc3Init;
 
 // ---- pictures drawn into ------------------------------------------------------------------------
@@ -34627,13 +35108,13 @@ function kc3Upload(t, cv, mip) { const gl = KC3.gl; gl.activeTexture(gl.TEXTURE0
 
 // The place all round, as one wide picture taken straight down range from (x, y, z) in film space.
 // Beyond its edges it is mirrored: from the side the scene is only ever seen far out of focus.
-function kc3Pano(K, V, x, y, z, near, hide) {
+function kc3Pano(K, V, x, y, z, near, hide, to) {
   const Wp = 1280, Hp = 760, f = Wp / 2 / Math.tan(0.84); let cv = KC3.pcv; if (!cv) { cv = KC3.pcv = document.createElement('canvas'); cv.width = Wp; cv.height = Hp; }
   const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; const pal = kcPal(K.o); g.fillStyle = pal.skyBot; g.fillRect(0, 0, Wp, Hp);
   const O = K.O, sim = K.o.sim, a = K.o.actor, keepCtx = V.ctx, keepDpr = V.dpr, fx = V.fx, kh = a ? a.hidden : false, sh = 0.1; K.panoSh = sh; V.fx = [];
   const cam = { cx: Wp / 2, cy: Hp * (0.5 - sh), hw: Wp / 2, hh: Hp * (0.5 + sh), ex: x + O[0], ey: y + O[1], ez: z + O[2], ax: 0, ay: 0, ppm: f / 1000 };
   try { V.ctx = g; V.dpr = 1; if (hide && a) a.hidden = true; V.drawWorld(sim, cam, 0, 0, { near }); } catch (e) { /* the sky colour stays */ } finally { V.ctx = keepCtx; V.dpr = keepDpr; V.fx = fx; if (hide && a) a.hidden = kh; }
-  kc3Upload(KC3.tPano, cv, true); K.pano = { A: 0.84, ty: Hp / 2 / f, sh: -sh };
+  kc3Upload(to || KC3.tPano, cv, true); K.pano = { A: 0.84, ty: Hp / 2 / f, sh: -sh };
 }
 // The player's rifle as a solid: draw it once with its finish on, then swell the outline up so that
 // thin things (the barrel, the scope) come out round and wide things (the stock) come out full.
@@ -34673,12 +35154,12 @@ function kc3GunAt(K, G, u, v, w, out) { const p0 = K.path[0], O = K.O, by = G.ar
 function kc3RifleCam(K, V, G, c) {
   const PRE = K.tn.pre || 0, T = K.T - PRE, W = V.W, H = V.H, big = Math.max(W, H), kind = K.rfKind, tr = kcGrip[kind].tr, A = kc3GunAt(K, G, tr[0] + lerp(7, 2.5, smooth(K.T / Math.max(0.01, PRE))), tr[1] - lerp(4.2, 2.6, smooth(K.T / Math.max(0.01, PRE))), 0, [0, 0, 0]), M = kc3GunAt(K, G, G.x1 - 1, G.art.type === 'rail' ? -4.6 : -3.4, 0, [0, 0, 0]); A[2] += (K.recoil || 0) * 0.012;
   const tip = K.tip0 || 0, B = [M[0], M[1], M[2] + Math.max(0.015, tip * 0.62)]; // what is looked at: the trigger, the muzzle, then the round itself
-  const a = smooth((T - 0.02) / 0.42), sq = smooth(K.T / Math.max(0.01, PRE));
+  const a = PRE ? smooth((T - 0.02) / 0.42) : 1, fallIn = Math.min(0.48, K.tn.beat * 0.62), sq = smooth(K.T / Math.max(0.01, PRE));
   // from: [round the subject from dead abeam toward the front, up, how far off, lens]
   const p1 = [lerp(37, 28, sq), lerp(-1, 3, sq), lerp(0.60, 0.44, sq), 1.1], p2 = [lerp(30, 6, smooth((T - 0.25) / 0.6)), 7, lerp(0.36, 0.44, smooth((T - 0.2) / 0.8)), 1.05]; const m = p1.map((x, i) => lerp(x, p2[i], a)), F = [lerp(A[0], B[0], a), lerp(A[1], B[1], a), lerp(A[2], B[2], a)], th = m[0] * kcDeg, el = m[1] * kcDeg;
   const sh = T > 0 ? Math.exp(-T * 7) * 0.006 * K.gk : 0; c.x = F[0] + Math.cos(th) * Math.cos(el) * m[2] + (kcHash(K.T * 71) - 0.5) * sh; c.y = F[1] + Math.sin(el) * m[2] + (kcHash(K.T * 53) - 0.5) * sh; c.z = F[2] + Math.sin(th) * Math.cos(el) * m[2]; c.f = big * m[3]; kcLook(c, F[0], F[1], F[2]); c.px = W * 0.5; c.py = H * 0.5; let foc = m[2];
   // the last part: fall in behind the round and go with it
-  const w = smooth((T - (K.tn.beat - 0.48)) / 0.48); if (w > 0) { const q = kc3ChaseCam(K, V, 0, K.camB || (K.camB = kcCamAim({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, f: 600, px: 0, py: 0 }))); const rx = M[0], ry = M[1], rz = M[2] + tip; 
+  const w = smooth((T - (K.tn.beat - fallIn)) / fallIn); if (w > 0) { const q = kc3ChaseCam(K, V, 0, K.camB || (K.camB = kcCamAim({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, f: 600, px: 0, py: 0 }))); const rx = M[0], ry = M[1], rz = M[2] + tip; 
     const v0 = [c.x - rx, c.y - ry, c.z - rz], v1 = [q.x - rx, q.y - ry, q.z - rz], a0 = Math.atan2(v0[0], v0[2]), a1x = Math.atan2(v1[0], v1[2]); let da = a1x - a0; if (da < 0) da += TAU; if (da > Math.PI * 1.35) da -= TAU; const an = a0 + da * w, r = Math.exp(lerp(Math.log(Math.hypot(v0[0], v0[2])), Math.log(Math.hypot(v1[0], v1[2])), w)); c.x = rx + Math.sin(an) * r; c.z = rz + Math.cos(an) * r; c.y = ry + lerp(v0[1], v1[1], w); c.f = lerp(c.f, q.f, w); const wl = smooth(w / 0.7), lk = kcLook(Object.assign({}, c), lerp(F[0], rx, wl), lerp(F[1], ry, wl), lerp(F[2], rz - 0.03, wl)), wy = lerp(lk.yaw < -Math.PI ? lk.yaw + TAU : lk.yaw, 0, w * w * w); c.yaw = lerp(lk.yaw, wy, 1); c.pitch = lerp(lk.pitch, 0, w * w * w); c.px = lerp(W * 0.5, q.px, w * w * w); c.py = lerp(H * 0.5, q.py, w * w * w); foc = r; }
   kcCamAim(c); K.foc3 = foc; return c;
 }
@@ -34692,6 +35173,9 @@ function kc3ChaseCam(K, V, u, c) {
 function kc3Step(K, dt) {
   if (!K.plan) return; const fig = kcBuildFig(K), P = fig.P, hd = K.plan.part === 'head' && P.head, fx = hd ? P.head[0] : (P.hip[0] + P.neck[0]) / 2, fy = hd ? Math.max(0.3, P.head[1]) : Math.max(0.35, (P.hip[1] + P.neck[1]) / 2), fz = hd ? P.head[2] : (P.hip[2] + P.neck[2]) / 2;
   if (!K.follow) { K.follow = [fx, fy, fz]; K.follow0 = [fx, fy, fz]; } else { const k = Math.min(1, dt * 9); K.follow[0] += (fx - K.follow[0]) * k; K.follow[1] += (fy - K.follow[1]) * k; K.follow[2] += (fz - K.follow[2]) * k; }
+  const pl = K.plan;
+  // when each bit of the path was passed (the hollow opens, rings and falls in from then)
+  if (!K.age3) K.age3 = new Float32Array(24).fill(-1), K.ageT = new Float32Array(24).fill(-1); for (let i = 0; i < 24; i++) { const s = lerp(pl.sIn, pl.sOut, i / 23); if (K.hitT !== null && K.ageT[i] < 0 && K.s >= s - K.len * 0.35) K.ageT[i] = K.ct; K.age3[i] = K.ageT[i] < 0 ? -1 : K.ct - K.ageT[i]; }
   if (K.hat3 && K.hat3.t >= 0) K.hat3.t += Math.max(K.simDt, dt * 0.16);
 }
 
@@ -34710,7 +35194,7 @@ function kc3Draw(K, V, ctx, dt) {
     if (!G) throw new Error('no rifle'); const e = K.zA - p0[3], tb = tn.beat; // the round comes out slowly, then goes
     K.recoil = Tr < 0 ? 0 : easeOut(Tr / 0.35) * (1 - 0.45 * smooth((Tr - 0.35) / 0.6)) * (0.6 + K.gk);
     { const t = Tr, t1 = tb * 0.62, s1 = 0.24; if (t < 0) K.tip0 = -0.05; else if (t < t1) K.tip0 = -0.05 + (s1 + 0.05) * Math.pow(t / t1, 0.85); else { const u = clamp((t - t1) / (tb - t1), 0, 1), L = tb - t1, m0 = 0.35 * L, m1 = 6 * L; K.tip0 = s1 * (2 * u * u * u - 3 * u * u + 1) + (u * u * u - 2 * u * u + u) * m0 + e * (3 * u * u - 2 * u * u * u) + (u * u * u - u * u) * m1; } }
-    if (!K.pano0) { K.pano0 = true; kc3Pano(K, V, p0[1] - O[0], p0[2] - O[1], p0[3] - O[2], 14, false); }
+    if (!K.pano0) { K.pano0 = true; const pre = KC3.pano0; if (pre && pre.sim === o.sim) K.pano = pre.pano; else kc3Pano(K, V, p0[1] - O[0], p0[2] - O[1], p0[3] - O[2], 14, false, KC3.tPano0); KC3.pano0 = null; }
     kc3RifleCam(K, V, G, c); foc = K.foc3; ap = lerp(1.5, 0.75, smooth((Tr - 0.5) / 0.4)); coc = lerp(1, 0.16, smooth((Tr - tn.beat + 0.3) / 0.3));
     if (K.yawL !== undefined && dt > 0) blur = clamp((c.yaw - K.yawL) * 0.5, -0.25, 0.25); K.yawL = c.yaw;
   } else if (K.stage === 1) {
@@ -34733,7 +35217,7 @@ function kc3Draw(K, V, ctx, dt) {
   const kd = [c.rx * -0.55 + c.ux * 0.75 - c.fx * 0.62, c.uy * 0.75 - c.fy * 0.62, c.rz * -0.55 + c.uz * 0.75 - c.fz * 0.62];
   kc3SetVP(c, W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, KC3.ms); gl.viewport(0, 0, KC3.W, KC3.H); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.stencilMask(255); gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   // the scene behind
-  const B = KC3.P.bg; gl.useProgram(B.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, live ? KC3.tLive : KC3.tPano); gl.uniform1i(B.u.uT, 0); gl.uniform1i(B.u.uMode, mode); gl.uniform1f(B.u.uZ, 0.99999); gl.uniform4f(B.u.uC, c.f, c.px, c.py, 0); gl.uniform4f(B.u.uRc, W, H, 0, 0); gl.uniform3f(B.u.uR, c.rx, 0, c.rz); gl.uniform3f(B.u.uU, c.ux, c.uy, c.uz); gl.uniform3f(B.u.uF, c.fx, c.fy, c.fz); { const pn = K.pano || { A: 0.84, ty: 0.6, sh: 0 }; gl.uniform4f(B.u.uPn, pn.A, pn.ty, pn.sh, coc > 0.5 ? 1.5 : 0); }
+  const B = KC3.P.bg; gl.useProgram(B.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, live ? KC3.tLive : K.stage === 0 ? KC3.tPano0 : KC3.tPano); gl.uniform1i(B.u.uT, 0); gl.uniform1i(B.u.uMode, mode); gl.uniform1f(B.u.uZ, 0.99999); gl.uniform4f(B.u.uC, c.f, c.px, c.py, 0); gl.uniform4f(B.u.uRc, W, H, 0, 0); gl.uniform3f(B.u.uR, c.rx, 0, c.rz); gl.uniform3f(B.u.uU, c.ux, c.uy, c.uz); gl.uniform3f(B.u.uF, c.fx, c.fy, c.fz); { const pn = K.pano || { A: 0.84, ty: 0.6, sh: 0 }; gl.uniform4f(B.u.uPn, pn.A, pn.ty, pn.sh, coc > 0.5 ? 1.5 : 0); }
   let vx = 0.5, vy = 0.5; if (live && kcProj(c, h.x - O[0], h.y - O[1], h.z - O[2], kcQ)) { vx = kcQ[0] / W; vy = kcQ[1] / H; } gl.uniform4f(B.u.uBl, vx, vy, live ? 0.16 * K.speedK + 0.01 : 0, blur); gl.uniform1f(B.u.uX, xr); gl.uniform1f(B.u.uCoc, coc); gl.uniform3f(B.u.uTint, 1, 1, 1); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(KC3.fs); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
   // ---- everything solid
   const S = KC3.P.mesh, U = S.u; gl.useProgram(S.p); gl.uniformMatrix4fv(U.uVP, false, kc3VP); gl.uniform3fv(U.uSkyT, skT); gl.uniform3fv(U.uSkyB, skB); gl.uniform3fv(U.uKey, key); gl.uniform3fv(U.uKeyD, kd); gl.uniform3fv(U.uRim, rim); gl.uniform4f(U.uFoc, foc, ap, coc > 0.5 ? 1 : Math.max(coc, 0.12), coc); gl.uniform1f(U.uTime, T); gl.uniform1f(U.uDim, 1); gl.uniform1f(U.uXr, xr); gl.uniform1i(U.uTexA, 1); gl.uniform1i(U.uTexB, 2); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, KC3.tGun); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, KC3.tGunH); gl.activeTexture(gl.TEXTURE0);
@@ -34840,8 +35324,7 @@ function kc3Figure(E, K, fig, part, ox, oy) {
 const KC3_ORG = { lungR: ['lungR', 3], lungL: ['lungL', 3], liver: ['liver', 4], stomach: ['stomach', 5], kidR: ['kidney', 6], kidL: ['kidney', 6], heart: ['heart', 2] };
 function kc3Body(E, K, V, dt) {
   const gl = E.gl, U = E.U, c = E.c, fig = K.fig, pl = K.plan, M = KC3_MAT, tor = fig.tor, hd = fig.hd, P = fig.P, sc = fig.sc, bw = fig.bw, kb = tor.L / 0.56, head = pl.part === 'head', ss = sc * kcSkK, hit = K.hitT !== null; K.simDt3 = Math.max(K.simDt, dt * 0.13);
-  // when each bit of the path was passed (the hollow opens, rings and falls in from then)
-  if (!K.age3) K.age3 = new Float32Array(24).fill(-1), K.ageT = new Float32Array(24).fill(-1); for (let i = 0; i < 24; i++) { const s = lerp(pl.sIn, pl.sOut, i / 23); if (hit && K.ageT[i] < 0 && K.s >= s - K.len * 0.35) K.ageT[i] = K.ct; K.age3[i] = K.ageT[i] < 0 ? -1 : K.ct - K.ageT[i]; }
+  if (!K.age3) kc3Step(K, 0);
   // the path in the body's own frame now, and the way from it to the camera
   const A = kcTrack(K, 0, [0, 0, 0]), B = kcTrack(K, 1, [0, 0, 0]), D = [B[0] - A[0], B[1] - A[1], B[2] - A[2]]; let C;
   if (!K.cut3) { C = [c.x - A[0], c.y - A[1], c.z - A[2]]; if (hit) { const fr = head ? hd : tor; K.cut3 = [kcDot(fr.S, C[0], C[1], C[2]), kcDot(fr.U, C[0], C[1], C[2]), kcDot(fr.F, C[0], C[1], C[2])]; } } else { const fr = head ? hd : tor, q = K.cut3; C = [0, 1, 2].map((i) => fr.S[i] * q[0] + fr.U[i] * q[1] + fr.F[i] * q[2]); }
