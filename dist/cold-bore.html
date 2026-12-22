@@ -1362,7 +1362,7 @@ body { position: relative; inset: auto; }
 <script>
 (function(){
 "use strict";
-const BUILD = "Dec 22, 4:58 PM";
+const BUILD = "Dec 22, 5:09 PM";
 
 // ===== 00_util.js =====
 // ---------------------------------------------------------------------------
@@ -34466,7 +34466,7 @@ void main() {
   } else if (uMat == 14) { // the rifle in the player's own finish
     vec2 uv = vec2(vL.x / uGun.x, -vL.y / uGun.y); vec4 tx = texture(uTexA, uv); if (uGun.w == 0. ? tx.a < .05 : (tx.a < .5 || vL.x > uTr.x)) discard; vec2 e = vec2(1.6) / vec2(textureSize(uTexB, 0)); float hx = texture(uTexB, uv + vec2(e.x, 0.)).r - texture(uTexB, uv - vec2(e.x, 0.)).r, hy = texture(uTexB, uv + vec2(0., e.y)).r - texture(uTexB, uv - vec2(0., e.y)).r;
     vec3 n = normalize(vec3(-hx * uGun.z / (2. * e.x * uGun.x), hy * uGun.z / (2. * e.y * uGun.y), 1.)); n.z *= uGun.w; if (uGun.w != 0.) N = normalize(normalize(uM[0].xyz) * n.x + normalize(uM[1].xyz) * n.y + normalize(uM[2].xyz) * n.z); vec3 lin = pow(tx.rgb / max(tx.a, .01), vec3(2.2)); float lu = dot(lin, vec3(.3, .6, .1)), sat = max(lin.r, max(lin.g, lin.b)) - min(lin.r, min(lin.g, lin.b));
-    alb = mix(vec3(lu), lin, .80) * .9; met = mix(.85, .0, smoothstep(.02, .12, sat)); ro = mix(.30, .46, smoothstep(.02, .12, sat)); alb = mix(alb, max(alb, vec3(.075)), met); N = bump(N, vec3(n3(vec3(uv * 900., 1.)) - .5, n3(vec3(uv * 900., 4.)) - .5, 0.), .10); ao = uGun.w == 0. ? 1. : .55 + .45 * smoothstep(0., .5, texture(uTexB, uv).r);
+    alb = mix(vec3(lu), lin, .80) * .9; met = mix(.85, .0, smoothstep(.02, .12, sat)); ro = mix(.30, .46, smoothstep(.02, .12, sat)); alb = mix(alb, alb * 1.3 + vec3(.060, .062, .070), met); { vec2 e2 = vec2(1.2) / vec2(textureSize(uTexA, 0)); vec3 w3 = vec3(.33); float gx = dot(texture(uTexA, uv + vec2(e2.x, 0.)).rgb - texture(uTexA, uv - vec2(e2.x, 0.)).rgb, w3), gy = dot(texture(uTexA, uv + vec2(0., e2.y)).rgb - texture(uTexA, uv - vec2(0., e2.y)).rgb, w3); N = normalize(N - 1.1 * met * (normalize(uM[0].xyz) * gx - normalize(uM[1].xyz) * gy)); } N = bump(N, vec3(n3(vec3(uv * 900., 1.)) - .5, n3(vec3(uv * 900., 4.)) - .5, 0.), .10); ao = uGun.w == 0. ? 1. : .55 + .45 * smoothstep(0., .5, texture(uTexB, uv).r);
   } else { ro = .35; met = uMat == 19 ? .9 : 0.; }
   if (uMat < 9 && uMat != 0) { alb = mix(alb, vec3(.24, .008, .012), edge * .9); ro = mix(ro, .13, edge); float br = uWs.w * smoothstep(.10, .02, r) * step(t, uWs.x) * step(uWs.y, t) * clamp(ageAt(t) * 1.2, 0., 1.); alb = mix(alb, vec3(.26, .01, .03), br * .55 * smoothstep(.3, .7, fbm(vL * 55.))); }
   c += lit(N, V, alb, met, clamp(ro, .06, 1.), ao, sss) * uDim; 
@@ -34475,11 +34475,11 @@ void main() {
 }`;
 const KC3_BGF = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D uT; uniform int uMode; uniform vec4 uC, uRc; uniform vec3 uR, uU, uF; uniform vec4 uPn, uBl; uniform float uX, uCoc; uniform vec3 uTint;
-vec3 dec(vec3 c) { c = pow(c, vec3(2.2)); float m = max(c.r, max(c.g, c.b)); return c * (1. + 5. * smoothstep(.45, 1., m) * m); }
+vec3 dec(vec3 c) { c = pow(c, vec3(2.2)); float m = max(c.r, max(c.g, c.b)); return c * (1. + 2.6 * smoothstep(.5, 1., m) * m); }
 void main() { vec2 px = vec2(v.x * .5 + .5, .5 - v.y * .5) * uRc.xy; vec3 c = vec3(0.);
-  if (uMode == 0) { vec2 uv = px / uRc.xy, cn = uBl.xy; float w = 0.; for (int i = 0; i < 12; i++) { float k = float(i) / 11.; vec2 q = cn + (uv - cn) * (1. - uBl.z * k * smoothstep(.02, .7, distance(uv, cn))); float a = 1. - .5 * k; c += dec(texture(uT, q).rgb) * a; w += a; } c /= w; }
+  if (uMode == 0) { vec2 uv = px / uRc.xy, cn = uBl.xy; float w = 0.; float jt = fract(sin(dot(px, vec2(12.9898, 78.233))) * 43758.5453); for (int i = 0; i < 12; i++) { float k = (float(i) + jt) / 12.; vec2 q = cn + (uv - cn) * (1. - uBl.z * k * smoothstep(.02, .7, distance(uv, cn))); float a = 1. - .5 * k; c += dec(texture(uT, q).rgb) * a; w += a; } c /= w; }
   else { vec3 d = uF + uR * (px.x - uC.y) / uC.x - uU * (px.y - uC.z) / uC.x; float A = uPn.x, th = atan(d.x, d.z), el = d.y / length(d.xz); float w = 0.;
-    for (int i = 0; i < 9; i++) { float a = th + uBl.w * (float(i) - 4.) / 4.; float f = mod(a + A, 4. * A); f = f > 2. * A ? 4. * A - f : f; f -= A; vec2 q = vec2(.5 + .5 * tan(f) / tan(A), .5 - .5 * (el / cos(f)) / uPn.y + uPn.z); q.y = clamp(q.y, .004, .996); c += dec(textureLod(uT, q, uPn.w).rgb); w += 1.; } c /= w; }
+    float jt = fract(sin(dot(px, vec2(12.9898, 78.233))) * 43758.5453) - .5; for (int i = 0; i < 9; i++) { float a = th + uBl.w * (float(i) - 4. + jt) / 4.; float f = mod(a + A, 4. * A); f = f > 2. * A ? 4. * A - f : f; f -= A; vec2 q = vec2(.5 + .5 * tan(f) / tan(A), .5 - .5 * (el / cos(f)) / uPn.y + uPn.z); q.y = clamp(q.y, .004, .996); c += dec(textureLod(uT, q, uPn.w).rgb); w += 1.; } c /= w; }
   float l = dot(c, vec3(.3, .59, .11)); vec3 xr = mix(vec3(l), c, .42) * vec3(.40, .62, .92) * .20; c = mix(c, xr, uX) * uTint; o = vec4(c, uCoc); }`;
 const KC3_FV = `#version 300 es
 in vec2 aQ; out vec2 v; uniform float uZ; void main() { v = aQ; gl_Position = vec4(aQ, uZ, 1.); }`;
@@ -34535,7 +34535,7 @@ void main() { vec2 uv = v * .5 + .5, px = vec2(uv.x, 1. - uv.y) * uRs, off = vec
   vec2 u2 = uv + vec2(off.x, -off.y) / uRs; vec2 ca = v * dot(v, v) * .0011; vec3 c; c.r = pick(u2 + ca).r; c.g = pick(u2).g; c.b = pick(u2 - ca).b; c += c * gl * 1.5 + gl * .02;
   c += (texture(uB1, u2).rgb * .5 + texture(uB2, u2).rgb * .32 + texture(uB3, u2).rgb * .3) * uBloom; c *= uExp;
   c *= 1. - .34 * smoothstep(.55, 1.5, dot(v * vec2(.9, .8), v * vec2(.9, .8)));
-  c = aces(c * .92); float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, uGr.x); c += (hs(px + fract(uTime) * 91.) - .5) * .006; c = mix(c, vec3(1., .97, .9), uGr.y); o = vec4(pow(max(c, 0.), vec3(1. / 2.2)), 1.); }`;
+  c = aces(c * .92); float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, uGr.x); o = vec4(pow(max(c, 0.), vec3(1. / 2.2)) + (hs(px + fract(uTime) * 91.) - .5) * .022, 1.); }`;
 
 // ---- setting up (once) ------------------------------------------------------------------------
 function kc3Prog(gl, vs, fs) {
@@ -34593,8 +34593,16 @@ async function kc3Init() {
     KC3.pv = gl.createVertexArray(); gl.bindVertexArray(KC3.pv); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 0, 0);
     KC3.pd = new Float32Array(2600 * 12); KC3.pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, KC3.pb); gl.bufferData(gl.ARRAY_BUFFER, KC3.pd.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(4 + i); gl.vertexAttribPointer(4 + i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(4 + i, 1); } gl.bindVertexArray(null);
     const tex = (mip) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); return t; };
-    KC3.tLive = tex(false); KC3.tPano = tex(true); KC3.tGun = tex(true); KC3.tGunH = tex(false); if (gl.getError()) throw new Error('graphics error'); KC3.state = 2;
+    KC3.tLive = tex(false); KC3.tPano = tex(true); KC3.tGun = tex(true); KC3.tGunH = tex(false); if (gl.getError()) throw new Error('graphics error'); KC3.state = 2; await nap(); kc3Warm(); while (gl.getError()) { /* a warm-up complaint does not matter */ }
   } catch (e) { KC3.state = -1; KC3.err = String(e && e.message || e); if (window.console && console.warn) console.warn('3D kill camera off:', KC3.err); }
+}
+// The first time a phone draws with a new set of rules it stops to prepare them. Do that now, on a
+// thumbnail nobody sees, so the first kill does not stutter.
+function kc3Warm() {
+  const gl = KC3.gl; if (KC3.warm || !gl) return; KC3.warm = 1; kc3Size(64, 32); gl.bindFramebuffer(gl.FRAMEBUFFER, KC3.ms); gl.viewport(0, 0, 64, 32); gl.useProgram(KC3.P.mesh.p); gl.enable(gl.DEPTH_TEST);
+  const modes = [() => gl.disable(gl.BLEND), () => { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); }, () => { gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE); gl.blendEquationSeparate(gl.FUNC_ADD, gl.MIN); }, () => { gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); gl.colorMask(false, false, false, false); }]; modes.forEach((f) => { f(); ['skull', 'ball'].forEach((n) => { const m = KC3.M[n]; gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0); }); }); gl.colorMask(true, true, true, true);
+  gl.useProgram(KC3.P.part.p); gl.bindVertexArray(KC3.pv); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); modes[1](); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); gl.disable(gl.BLEND); gl.bindVertexArray(KC3.fs); gl.useProgram(KC3.P.bg.p); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.DEPTH_TEST);
+  [['dof', KC3.dof], ['blur', KC3.b[0]], ['fin', null]].forEach(([n, d]) => { gl.bindFramebuffer(gl.FRAMEBUFFER, d ? d.f : null); gl.useProgram(KC3.P[n].p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, KC3.tLive); gl.drawArrays(gl.TRIANGLES, 0, 3); }); gl.bindVertexArray(null); gl.flush();
 }
 const kc3Ready = () => KC3.state === 2 && KC3.gl && !KC3.gl.isContextLost();
 if (typeof window !== 'undefined') window.addEventListener('load', () => { setTimeout(kc3Init, 900); setInterval(() => { // the rifle's solid is made ahead of the shot, while the player is still looking round
@@ -34634,10 +34642,10 @@ function kc3Gun(K) {
     if (L.length > 12) { L.pop(); L.pop(); const N0 = L.length, sm = L.map((q, i) => { let c = 0, r2 = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(N0 - 1, i + 2); j++) if (Math.abs(L[j][2] - q[2]) < 1.2) { c += L[j][1]; r2 += L[j][2]; n++; } return [q[0], c / n, r2 / n]; }), P = [], N = [], I = [], sg = 28; sm.unshift([sm[0][0] + 0.2, sm[0][1], 0.02]); sm.forEach((q, i) => { const a = sm[Math.max(0, i - 1)], b = sm[Math.min(sm.length - 1, i + 1)], sl = -(b[2] - a[2]) / Math.max(1, Math.abs(b[0] - a[0])); for (let j = 0; j <= sg; j++) { const t = (j / sg) * TAU; P.push(q[0] * px, -(q[1] - Math.cos(t) * q[2] * 0.995) * px, Math.sin(t) * q[2] * px); const nl = Math.hypot(1, sl); if (i === 0) N.push(1, 0, 0); else N.push(-sl * -1 / nl * 0 + (i < 2 ? 0.3 : clamp(sl, -1, 1) * -0.6), Math.cos(t), Math.sin(t)); } }); for (let i = 0; i < sm.length - 1; i++) for (let j = 0; j < sg; j++) { const a = i * (sg + 1) + j, b = a + sg + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } kc3Mesh(KC3.gl, 'barrel', P, N, null, I); R.tube = KC3.gunTube = sm[sm.length - 1][0] * px; } else R.tube = KC3.gunTube = 0; }
   // (the height is the root of a bubble blown inside the outline: for a bar that is exactly half a circle)
   const st = w / nx, b2 = 2 * st * st; for (let it = 0; it < 110; it++) { const om = it < 6 ? 1.3 : it < 90 ? 1.91 : 1.5; for (let q = 0; q < 2; q++) for (let y = 1; y < ny - 1; y++) for (let x = 1 + ((y + q) & 1); x < nx - 1; x += 2) { const i = y * nx + x; if (m[i]) u[i] += om * ((u[i - 1] + u[i + 1] + u[i - nx] + u[i + nx] + b2) * 0.25 - u[i]); } }
-  const hd = new Uint8Array(nx * ny * 4); for (let i = 0; i < u.length; i++) { const r = Math.sqrt(Math.max(0, u[i])), t = R.hz * (1 - Math.exp(-r / R.hz)); hd[i * 4] = Math.round(clamp(t / R.hz, 0, 1) * 255); hd[i * 4 + 3] = 255; }
-  // two soft passes take the steps out of it
-  for (let ps = 0; ps < 5; ps++) { const s = hd.slice(); for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) { const i = y * nx + x; hd[i * 4] = (s[i * 4] * 4 + s[i * 4 - 4] + s[i * 4 + 4] + s[(i - nx) * 4] + s[(i + nx) * 4] + 4) >> 3; } }
-  const gl = KC3.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, KC3.tGunH); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, nx, ny, 0, gl.RGBA, gl.UNSIGNED_BYTE, hd); KC3.gunKey = key; return R;
+  let hd = new Float32Array(nx * ny); for (let i = 0; i < u.length; i++) hd[i] = 1 - Math.exp(-Math.sqrt(Math.max(0, u[i])) / R.hz);
+  // a few soft passes take the steps out of it
+  for (let ps = 0; ps < 6; ps++) { const s = hd.slice(); for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) { const i = y * nx + x; hd[i] = (s[i] * 4 + s[i - 1] + s[i + 1] + s[i - nx] + s[i + nx]) / 8; } }
+  const gl = KC3.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, KC3.tGunH); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, nx, ny, 0, gl.RED, gl.FLOAT, hd); KC3.gunKey = key; return R;
 }
 
 // ---- the camera ---------------------------------------------------------------------------------
@@ -34658,11 +34666,11 @@ function kc3Arc(K, V, P) {
 const KC3_GU = 0.009;
 function kc3GunAt(K, G, u, v, w, out) { const p0 = K.path[0], O = K.O, by = G.art.type === 'rail' ? -4.6 : -3.4, rc = K.recoil || 0; const du = (u - (G.x1 - 1)) * KC3_GU, dv = -(v - by) * KC3_GU, pt = rc * 0.010; out[0] = p0[1] - O[0] + w * KC3_GU; out[1] = p0[2] - O[1] + dv + (du + 0.7) * pt; out[2] = p0[3] - O[2] + du - rc * 0.016; return out; }
 function kc3RifleCam(K, V, G, c) {
-  const PRE = K.tn.pre || 0, T = K.T - PRE, W = V.W, H = V.H, big = Math.max(W, H), kind = K.rfKind, tr = kcGrip[kind].tr, A = kc3GunAt(K, G, tr[0] + 1.5, tr[1] - 1.6, 0, [0, 0, 0]), M = kc3GunAt(K, G, G.x1 - 1, G.art.type === 'rail' ? -4.6 : -3.4, 0, [0, 0, 0]); A[2] += (K.recoil || 0) * 0.012;
+  const PRE = K.tn.pre || 0, T = K.T - PRE, W = V.W, H = V.H, big = Math.max(W, H), kind = K.rfKind, tr = kcGrip[kind].tr, A = kc3GunAt(K, G, tr[0] + lerp(7, 2.5, smooth(K.T / Math.max(0.01, PRE))), tr[1] - lerp(4.2, 2.6, smooth(K.T / Math.max(0.01, PRE))), 0, [0, 0, 0]), M = kc3GunAt(K, G, G.x1 - 1, G.art.type === 'rail' ? -4.6 : -3.4, 0, [0, 0, 0]); A[2] += (K.recoil || 0) * 0.012;
   const tip = K.tip0 || 0, B = [M[0], M[1], M[2] + Math.max(0.015, tip * 0.62)]; // what is looked at: the trigger, the muzzle, then the round itself
   const a = smooth((T - 0.02) / 0.42), sq = smooth(K.T / Math.max(0.01, PRE));
   // from: [round the subject from dead abeam toward the front, up, how far off, lens]
-  const p1 = [lerp(34, 27, sq), lerp(-3, 1, sq), lerp(0.34, 0.285, sq), 1.1], p2 = [lerp(30, 6, smooth((T - 0.25) / 0.6)), 7, lerp(0.36, 0.44, smooth((T - 0.2) / 0.8)), 1.05]; const m = p1.map((x, i) => lerp(x, p2[i], a)), F = [lerp(A[0], B[0], a), lerp(A[1], B[1], a), lerp(A[2], B[2], a)], th = m[0] * kcDeg, el = m[1] * kcDeg;
+  const p1 = [lerp(37, 28, sq), lerp(-1, 3, sq), lerp(0.60, 0.44, sq), 1.1], p2 = [lerp(30, 6, smooth((T - 0.25) / 0.6)), 7, lerp(0.36, 0.44, smooth((T - 0.2) / 0.8)), 1.05]; const m = p1.map((x, i) => lerp(x, p2[i], a)), F = [lerp(A[0], B[0], a), lerp(A[1], B[1], a), lerp(A[2], B[2], a)], th = m[0] * kcDeg, el = m[1] * kcDeg;
   const sh = T > 0 ? Math.exp(-T * 7) * 0.006 * K.gk : 0; c.x = F[0] + Math.cos(th) * Math.cos(el) * m[2] + (kcHash(K.T * 71) - 0.5) * sh; c.y = F[1] + Math.sin(el) * m[2] + (kcHash(K.T * 53) - 0.5) * sh; c.z = F[2] + Math.sin(th) * Math.cos(el) * m[2]; c.f = big * m[3]; kcLook(c, F[0], F[1], F[2]); c.px = W * 0.5; c.py = H * 0.5; let foc = m[2];
   // the last part: fall in behind the round and go with it
   const w = smooth((T - (K.tn.beat - 0.48)) / 0.48); if (w > 0) { const q = kc3ChaseCam(K, V, 0, K.camB || (K.camB = kcCamAim({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, f: 600, px: 0, py: 0 }))); const rx = M[0], ry = M[1], rz = M[2] + tip; 
