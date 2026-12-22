@@ -876,14 +876,14 @@ K.ground = function (S, P, o) {
     // the grain of the surface, and cloud shadow sliding over open ground
     if (floor && e.ok) {
       const sq = clamp(tilt * 2.2, 0.16, 0.7), gk = o.grain || (kind === 'road' ? 'asphalt' : kind === 'pavement' ? 'stucco' : S.time === 'snow' || S.groundMat === 'snow' || o.mat === 'snow' ? 'snow' : kxGreen(o.col || S.pal.ground) ? 'grass' : 'earth');
-      if (o.grain !== false) {
+      if (o.grain !== false && !(kind === 'pavement' && !o.kerb)) {
         const hk = kind === 'pavement' && o.kerb ? hOf(o.kerb) : 0;
-        if (hk) { kxGrain(ctx, env, 'stucco', vx0, y - hk, vw, hk, 0.8, sq); kxGrain(ctx, env, 'asphalt', vx0, lo, vw, Math.max(0, y - hk - 0.15 * F(hk) - lo), 0.75, sq); }
+        if (hk) { kxGrain(ctx, env, 'asphalt', vx0, lo, vw, Math.max(0, y - hk - 0.15 * F(hk) - lo), 0.75, sq); }
         else kxGrain(ctx, env, gk, vx0, lo, vw, y - lo, 0.85, sq);
       }
       if (cloudShade && !o.noCloud) cloudShade(ctx, env, y, lo);
     }
-    if (dark > 0.3 && floor && e.ok && s > 1.2 && !o.noGlow && kind !== 'plain' && (wet || kind === 'pavement')) kxGroundGlow(ctx, env, S, P, e, y, bot, wet ? (S.look && S.look.wet) || 0.8 : 0, dark);
+    if (dark > 0.3 && floor && e.ok && s > 1.2 && !o.noGlow && kind !== 'plain' && (wet ? !(kind === 'pavement' && P._next && P.z - P._next.z < 10) : kind === 'pavement')) kxGroundGlow(ctx, env, S, P, e, y, bot, wet ? (S.look && S.look.wet) || 0.8 : 0, dark);
     // rain: standing water, and lamp light running down the wet surface towards you
     if (puddles && floor && s > 4) {
       const lamps = kxLampsNear(S, P, y), hMax = kind === 'pavement' && o.kerb ? hOf(o.kerb) - 0.06 : (o.near || 1e9) - 0.1;
