@@ -28,6 +28,48 @@ const PALS = {
 // The palette entries a mission's look may change: colours only. Never dark, litChance, star or
 // fogD, which decide what can be seen and which windows are lit.
 const KX_PAL_COLOURS = ['skyTop', 'skyBot', 'fog', 'amb', 'ambT', 'glass', 'lit', 'cloud', 'ground', 'road', 'grass', 'water', 'sun', 'inRoom'];
+// ---- the light of the hour ----------------------------------------------------------------
+// One key light for each scene: which side it comes from (dir: -1 left, 1 right), how high it
+// stands, its colour, the colour of the shade, how hard it is, and how far apart it pushes the
+// light and dark sides of a colour. A mission's look can change any of it with key: { ... }.
+//   lift / sink  how much of the light's colour pale things take, and of the shade's dark things
+//   con          extra contrast   hard  0 soft sky light .. 1 clear sun that throws shadows
+const KX_KEY = {
+  day: { col: '#fff0cc', shade: '#2e4a78', lift: 0.16, sink: 0.14, con: 0.2, hard: 1 },
+  dawn: { col: '#ffd2a8', shade: '#3a4478', lift: 0.3, sink: 0.24, con: 0.3, hard: 0.8 },
+  dusk: { col: '#ffb070', shade: '#2a2556', lift: 0.34, sink: 0.3, con: 0.36, hard: 0.9 },
+  night: { col: '#9ab4ec', shade: '#04081a', lift: 0.08, sink: 0.2, con: 0.24, hard: 0 },
+  overcast: { col: '#e8eef4', shade: '#38465a', lift: 0.1, sink: 0.14, con: 0.16, hard: 0 },
+  snow: { col: '#fff6e6', shade: '#5a78a8', lift: 0.1, sink: 0.2, con: 0.18, hard: 0.45 },
+};
+function kxKeyLight(S) {
+  const K0 = Object.assign({}, KX_KEY[S.time] || KX_KEY.day, (S.look && S.look.key) || {}), clear = S.weather === 'clear';
+  if (!clear) { K0.hard *= S.weather === 'fog' ? 0.15 : S.weather === 'snow' ? 0.4 : 0; K0.lift *= 0.7; }
+  const sun = S.sky.sun, low = clamp(1 - (sun[1] - 14) / 70, 0, 1);
+  K0.dir = sun[0] < 0 ? -1 : 1; K0.low = S.time === 'dusk' || S.time === 'dawn' ? Math.max(0.65, low) : low * 0.6;
+  // how far a shadow runs along the ground, in metres for each metre of height
+  K0.run = lerp(0.35, 1.7, K0.low);
+  return K0;
+}
+// Split a colour the way the light does: pale colours toward the light, dark ones toward the shade.
+function kxHourTone(S, hex) {
+  const k = S.key, q = rgbOf(hex), L = (q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11) / 255, pv = S._pivot || (S._pivot = kxPivot(S));
+  const d = clamp((L - pv) / Math.max(pv, 1 - pv) * 1.6, -1, 1), up = d > 0 ? d : 0, dn = d < 0 ? -d : 0;
+  const c = d > 0 ? rgbOf(k.col) : rgbOf(k.shade), t = up * k.lift + dn * k.sink, m = 1 + d * k.con * 0.5, out = [0, 0, 0];
+  // the tint keeps the colour's own hue (light multiplies it, shade mixes with it)
+  for (let i = 0; i < 3; i++) { let v = q[i] * m; v = d > 0 ? v * (1 - t) + t * Math.min(255, v * 0.35 + c[i] * 0.65) : v * (1 - t) + c[i] * t; out[i] = Math.round(clamp(v, 0, 255)); }
+  return '#' + ((1 << 24) | (out[0] << 16) | (out[1] << 8) | out[2]).toString(16).slice(1);
+}
+// The brightness that stays put: the middle of what this hour's colours run to.
+function kxPivot(S) { const a = rgbOf(S.pal.amb), l = (a[0] * 0.3 + a[1] * 0.59 + a[2] * 0.11) / 255; return clamp(lerp(0.44, l + 0.1, S.pal.ambT), 0.1, 0.5); }
+// The haze a plane is drawn with (P.haze itself is untouched).
+function kxDepthHaze(S, P) {
+  if (P._hz !== undefined && P._hz0 === P.haze) return P._hz;
+  const r = P.z / Math.max(60, S.refZ), h = P.haze;
+  P._hz0 = h;
+  return (P._hz = clamp(r > 1.06 ? h + (1 - h) * Math.min(0.2, (r - 1.06) * 0.14) * (S.weather === 'fog' ? 0.4 : 1) : r < 0.9 ? h * lerp(0.55, 1, r / 0.9) : h, 0, 0.97));
+}
+
 function makeScene(o) {
   o = o || {};
   const pal = Object.assign({}, PALS[o.time || 'day']);
@@ -50,8 +92,22 @@ function makeScene(o) {
     S.planes.sort((a, b) => b.z - a.z);
     return P;
   };
-  // Colour as seen in this scene: darkened by time of day, faded by distance.
-  S.tone = (hex, P, selfLit) => mix(mix(hex, pal.amb, selfLit ? pal.ambT * 0.25 : pal.ambT), pal.fog, P ? P.haze : 0);
+  // Colour as seen in this scene. Three steps, all worked out while the scene is built, so they
+  // cost nothing per frame:
+  //   1. the light of the hour: the pale side of things takes the colour of the sun (or the
+  //      moon), the dark side takes the colour of the shade, and the two are pushed apart
+  //   2. things that give off their own light keep nearly all of their own colour
+  //   3. the haze of distance. Everything well behind the people gets a little more of it and
+  //      everything well in front a little less, so the planes separate like paper cut-outs
+  S.key = kxKeyLight(S);
+  const toneMemo = new Map();
+  S.tone = (hex, P, selfLit) => {
+    const hz = P ? kxDepthHaze(S, P) : 0, key = hex + (selfLit ? '*' : '|') + hz.toFixed(3);
+    let c = toneMemo.get(key); if (c) return c;
+    c = mix(selfLit ? mix(hex, pal.amb, pal.ambT * 0.2) : kxHourTone(S, mix(hex, pal.amb, pal.ambT)), pal.fog, hz);
+    if (toneMemo.size < 6000) toneMemo.set(key, c);
+    return c;
+  };
   S.obj = (ob) => {
     ob.alive = ob.alive !== false; ob.id = ob.id || ('o' + S.objects.length);
     S.objects.push(ob);

@@ -111,34 +111,45 @@ const AIR_GRADE = {
   day: { top: '#3f6fb8', bot: '#ffd29a', a: 0.06 }, dawn: { bot: '#ffb08a', top: '#8a9ad0', a: 0.08, glow: 0.12 }, dusk: { bot: '#ff9a50', top: '#5a4aa0', a: 0.1, glow: 0.14 },
   night: { top: '#3050a0', a: 0.1 }, overcast: { top: '#a8b4c0', a: 0.05 }, snow: { top: '#c4d4e6', a: 0.06 },
 };
+// The grade is painted once into a picture the size of the screen (and half as wide again, so it
+// can slide a little as the scope pans) and then laid over the world in a single copy.
+// It holds the whole light of the scene: the tint from the top and from the bottom, the warm
+// side the sun or moon is on, the cool side away from it, and the glow of a low sun in the haze.
+View.prototype.gradeMap = function (S, W, H, dpr, tint, ta) {
+  const V = this, L = V._gradeMaps || (V._gradeMaps = []), key = Math.round(W * dpr) + 'x' + Math.round(H * dpr) + (tint || '') + ta.toFixed(3);
+  for (let i = 0; i < L.length; i++) if (L[i].S === S && L[i].key === key) return L[i];
+  const G = S._grade || (S._grade = Object.assign({}, AIR_GRADE[S.time] || AIR_GRADE.day, (S.look && S.look.grade) || {}));
+  const N = 72, M = 32, small = kxCanvas(N, M), g = small.getContext('2d'), im = g.createImageData(N, M), d = im.data;
+  const a = G.a || 0.08, top = G.top ? rgbOf(G.top) : null, bot = G.bot ? rgbOf(G.bot) : null, warm = G.warm || 0, tc = tint ? rgbOf(tint) : null, wc = rgbOf('#ffb86a');
+  const K = S.key, lit = rgbOf(mix(K.col, '#ffffff', 0.1)), sh = rgbOf(K.shade), night = S.pal.dark > 0.5;
+  const kl = (night ? 0.1 : 0.12 + 0.3 * K.low) * (night ? 1 : 0.35 + 0.65 * K.hard), ks = (night ? 0.2 : 0.12 + 0.2 * K.low) * (night ? 1 : 0.35 + 0.65 * K.hard), gl = (S.pal.dark < 0.5 ? G.glow || 0 : 0) * 1.5;
+  const sunV = clamp(0.5 - S.sky.sun[1] / 260, 0.02, 0.5);   // how far down the picture the light seems to come from
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+    const v = (j + 0.5) / M, u = ((i + 0.5) / N) * 1.5 - 0.25, k = (j * N + i) * 4, su = K.dir > 0 ? 1 - u : u;   // su: 0 on the sun's side, 1 on the far side
+    let r = 0, gg = 0, b = 0, w = 0; const add = (c, al) => { if (al <= 0.001 || !c) return; r += c[0] * al; gg += c[1] * al; b += c[2] * al; w += al; };
+    if (top) add(top, a * 1.2 * (1 - v)); if (bot) add(bot, a * 1.2 * v);
+    if (warm) add(wc, warm * 1.25); if (tc) add(tc, ta * 0.5);
+    const dx = su * 0.95, dy = (v - sunV) * 0.8, near = Math.exp(-(dx * dx + dy * dy) * 2.6);
+    add(lit, kl * near + gl * near * near); add(sh, ks * smooth((su - 0.3) / 0.95) * (0.65 + 0.35 * v));
+    if (w > 0) { d[k] = r / w; d[k + 1] = gg / w; d[k + 2] = b / w; d[k + 3] = Math.round(255 * clamp(w, 0, 0.62)); }
+  }
+  g.putImageData(im, 0, 0);
+  // two passes of smoothing on the way up, so no edge of the small picture can ever be seen
+  const full = L.length >= 2 ? L.shift().c : kxCanvas(1, 1), fw = Math.round(W * dpr * 1.5), fh = Math.round(H * dpr) + 1;
+  full.width = fw; full.height = fh; const fg = full.getContext('2d'); fg.imageSmoothingQuality = 'high'; fg.drawImage(small, 0.5, 0.5, N - 1, M - 1, 0, 0, fw, fh);
+  const o = { S, key, c: full }; L.push(o); return o;
+};
 View.prototype.drawGrade = function (sim, cam) {
-  const V = this, ctx = V.ctx, S = sim.S, G = S._grade || (S._grade = Object.assign({}, AIR_GRADE[S.time] || AIR_GRADE.day, (S.look && S.look.grade) || {}));
-  const x0 = cam.cx - cam.hw, y0 = cam.cy - cam.hh, W = cam.hw * 2, H = cam.hh * 2, a = G.a || 0.08;
-  ctx.save();
-  // one pass of soft light in flat bands: the top tint fading down, the bottom tint fading up,
-  // a warm cast over all of it (each band is cut on whole pixels so none overlap)
-  const top = G.top || null, bot = G.bot || null, warm = G.warm || 0;
+  const V = this, ctx = V.ctx, S = sim.S, dpr = V.dpr, W = cam.hw * 2, H = cam.hh * 2;
   // looking through the scope, its glass adds its own faint coating colour (06d_glass.js)
   const gl = V._scopeDraw && !sim.st.scope.nv ? glassOf(sim.st) : null, tint = gl && gl.tint ? gl.tint : null, ta = tint ? gl.ta * 2.2 : 0;
-  if (top || bot || warm || tint) {
-    // (overlay at half strength looks much like soft light and costs a fifth as much on a phone
-    // that draws in software)
-    const n = 9; ctx.globalCompositeOperation = 'overlay';
-    let prev = Math.round(y0);
-    for (let i = 0; i < n; i++) {
-      const v = (i + 0.5) / n, ka = top ? 1 - v : 0, kb = bot ? v : 0, next = Math.round(y0 + (H * (i + 1)) / n);
-      let col = top && bot ? mix(top, bot, kb / Math.max(1e-6, ka + kb)) : (top || bot || '#ffb86a'), al = a * 2.4 * Math.max(ka, kb);
-      if (warm) { col = mix(col, '#ffb86a', warm / (warm + al + 1e-6)); al += warm * 2.5; }
-      if (tint) { col = mix(col, tint, ta / (ta + al + 1e-6)); al += ta; }
-      if (al > 0.005 && next > prev) { ctx.fillStyle = col; ctx.globalAlpha = clamp(al * 0.5, 0, 1); ctx.fillRect(x0, prev, W, next - prev); }
-      prev = next;
-    }
-  }
-  // the haze round a low sun, lit up over everything near it
-  if (G.glow && S.pal.dark < 0.5) {
-    const sx = cam.cx + (S.sky.sun[0] - cam.ax) * cam.ppm, sy = cam.cy - (S.sky.sun[1] - cam.ay) * cam.ppm, R = Math.max(W, H) * 0.9;
-    if (sx > x0 - R && sx < x0 + W + R && sy < y0 + H + R) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = G.glow; ctx.drawImage(kxBlob(S.time === 'day' ? '#fff0d0' : '#ff9a50'), sx - R, sy - R * 0.8, R * 2, R * 1.6); }
-  }
+  const m = V.gradeMap(S, W, H, dpr, tint, ta);
+  // it slides with the sun as the scope pans, a quarter as fast, and never past its own edge
+  const off = clamp((S.sky.sun[0] - cam.ax) * cam.ppm / Math.max(1, W), -1, 1), base = S.key.dir * 0.6;
+  const px = Math.round(((cam.cx - cam.hw) - W * 0.25 + clamp((off - base) * 0.25, -0.25, 0.25) * W) * dpr), py = Math.round((cam.cy - cam.hh) * dpr);
+  // (overlay looks much like soft light and costs a fraction of it on a phone that draws in software)
+  ctx.save(); ctx.beginPath(); ctx.rect(cam.cx - cam.hw, cam.cy - cam.hh, W, H); ctx.clip();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'overlay'; ctx.drawImage(m.c, px, py);
   ctx.restore();
 };
 
