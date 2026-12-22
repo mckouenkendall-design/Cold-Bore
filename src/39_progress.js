@@ -226,7 +226,7 @@ Progress.apply = function (M, res, info) {
       Object.keys(d.guns).forEach((gid) => { const c = d.guns[gid].cfg; if (c.scope === 'hunter' && scopeFits(SCOPE_BY_ID.ranger, GUN_BY_ID[gid])) c.scope = 'ranger'; });
     }
     if (M.id === 'c4m6' && Progress.grantGun('stormglass')) out.unlocked.push({ kind: 'gun', id: 'stormglass', text: 'Stormglass X1 prototype' });
-    const last = MISSIONS[MISSIONS.length - 1];
+    const last = MISSION_BY_ID.c6m6; // the ending; chapter seven comes after it
     if (M.id === last.id) {
       out.storyEnd = true; d.seen.ending = (d.seen.ending || 0) + 1; if (Progress.grantSkin('harrow')) out.unlocked.push({ kind: 'skin', id: 'harrow', text: 'Skin: Harrow Ridge' });
       const e = epilogue(d.flags); if (!d.endings) d.endings = {}; out.endingNew = !d.endings[e.title]; d.endings[e.title] = 1;

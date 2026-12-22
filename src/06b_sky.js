@@ -290,25 +290,28 @@ View.prototype.skyMoon = function (ctx, cam, sky, sx, sy, veiled) {
   // at an ordinary zoom both glows are kept as one picture the size they are shown at: laying that
   // down costs a third of stretching two small ones every frame
   const gd = this.dpr || 1, gN = Math.round(r * 24 * gd);
-  if (!veiled && gN <= 1500) {
-    if (!sky._mg || sky._mg.N !== gN) {
-      const c = kxCanvas(gN, gN), g = c.getContext('2d'); g.globalCompositeOperation = 'lighter';
+  // (while the zoom is turning it would have to be made afresh for every frame, so then they are stretched; it is
+  // kept at half size and doubled as it goes down, being nothing but soft light)
+  const mg = sky._mg || (sky._mg = { N: 0, c: null, ok: false, n: 0 }); if (mg.N !== gN) { mg.N = gN; mg.n = 0; mg.ok = false; }
+  if (!veiled && gN <= 1500 && (mg.ok || ++mg.n > 3)) {
+    if (!mg.ok) {
+      const h2 = Math.ceil(gN / 2); if (!mg.c) mg.c = kxCanvas(h2, h2); else mg.c.width = mg.c.height = h2;
+      const g = mg.c.getContext('2d'); g.scale(0.5, 0.5); g.globalCompositeOperation = 'lighter'; mg.ok = true;
       g.globalAlpha = 0.2 * bright; g.drawImage(kxBlob('#8ea2d8'), 0, 0, gN, gN); g.globalAlpha = 0.26 * bright; const k = gN * 5 / 12; g.drawImage(kxBlob('#dfe6ff'), gN / 2 - k / 2, gN / 2 - k / 2, k, k);
-      sky._mg = { N: gN, c };
     }
     const N = r * 2 > 180 ? 512 : r * 2 > 70 ? 256 : 128; ctx.drawImage(skyMoonPic(sky.moon, N), sx - r, sy - r, r * 2, r * 2);
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(sky._mg.c, Math.round(sx * gd - gN / 2), Math.round(sy * gd - gN / 2)); ctx.restore();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = false; ctx.drawImage(mg.c, Math.round(sx * gd - gN / 2), Math.round(sy * gd - gN / 2), mg.c.width * 2, mg.c.height * 2); ctx.restore();
     return;
   }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   // a wide faint halo first, behind the disc
-  ctx.globalAlpha = (veiled ? 0.3 : 0.16) * bright; ctx.drawImage(kxBlob('#8ea2d8'), sx - r * 16, sy - r * 16, r * 32, r * 32);
+  ctx.globalAlpha = (veiled ? 0.3 : 0.16) * bright; kxSoft(ctx, 'b' + ('#8ea2d8'), kxBlob('#8ea2d8'), sx - r * 16, sy - r * 16, r * 32, r * 32);
   if (veiled) { ctx.globalAlpha = 0.12; ctx.strokeStyle = '#cfd9ff'; ctx.lineWidth = Math.max(1, r * 0.35); ctx.beginPath(); ctx.arc(sx, sy, r * 7.5, 0, TAU); ctx.stroke(); }
   ctx.restore();
   if (!veiled) { const N = r * 2 > 180 ? 512 : r * 2 > 70 ? 256 : 128; ctx.drawImage(skyMoonPic(sky.moon, N), sx - r, sy - r, r * 2, r * 2); }
   // the glow close round it is in the air in front of the moon, so it lies over the whole disc
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = (veiled ? 0.45 : 0.26) * bright; ctx.drawImage(kxBlob('#dfe6ff'), sx - r * 5, sy - r * 5, r * 10, r * 10);
+  ctx.globalAlpha = (veiled ? 0.45 : 0.26) * bright; kxSoft(ctx, 'b' + ('#dfe6ff'), kxBlob('#dfe6ff'), sx - r * 5, sy - r * 5, r * 10, r * 10);
   ctx.restore();
 };
 // The sun: a soft glow, a bright disc, and when it is low a few thin bars of cloud across it,
@@ -319,8 +322,8 @@ View.prototype.skySun = function (ctx, cam, sky, sx, sy, veiled, mx0, mx1, my1) 
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   if (near) {
     // a wide warm bloom in the haze and a tighter one round the disc, both well below white
-    ctx.globalAlpha = veiled ? 0.16 : low ? 0.3 : 0.16; ctx.drawImage(kxBlob(low ? '#ff9a50' : '#fff0c8'), sx - r * 20, sy - r * 20, r * 40, r * 40);
-    ctx.globalAlpha = veiled ? 0.18 : low ? 0.32 : 0.22; ctx.drawImage(kxBlob(low ? '#ffd08a' : '#fff8e8'), sx - r * 4.5, sy - r * 4.5, r * 9, r * 9);
+    ctx.globalAlpha = veiled ? 0.16 : low ? 0.3 : 0.16; kxSoft(ctx, 'b' + (low ? '#ff9a50' : '#fff0c8'), kxBlob(low ? '#ff9a50' : '#fff0c8'), sx - r * 20, sy - r * 20, r * 40, r * 40);
+    ctx.globalAlpha = veiled ? 0.18 : low ? 0.32 : 0.22; kxSoft(ctx, 'b' + (low ? '#ffd08a' : '#fff8e8'), kxBlob(low ? '#ffd08a' : '#fff8e8'), sx - r * 4.5, sy - r * 4.5, r * 9, r * 9);
   }
   // rays: faint soft wedges fanning out of a low sun through the haze, slowly turning
   if (sky.rays && !veiled) {
@@ -521,7 +524,7 @@ View.prototype.skyJets = function (ctx, cam, sim, sky, X, Y, mx0, mx1, my0, my1)
       ctx.fillStyle = '#ff4a3d'; ctx.fillRect(px - d * Math.max(1.5, L * 0.12) - 1, py - 1, 2, 2);
       ctx.fillStyle = '#5aff8a'; ctx.fillRect(px + d * Math.max(1.5, L * 0.12) - 1, py - 1, 2, 2);
       if (blink) { ctx.fillStyle = '#ff6a50'; ctx.fillRect(px - 1.5, py + 1, 3, 2); }
-      if (strobe) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8; ctx.drawImage(kxBlob('#ffffff'), px - 7, py - 7, 14, 14); ctx.restore(); }
+      if (strobe) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8; kxSoft(ctx, 'b' + ('#ffffff'), kxBlob('#ffffff'), px - 7, py - 7, 14, 14); ctx.restore(); }
     }
   }
 };

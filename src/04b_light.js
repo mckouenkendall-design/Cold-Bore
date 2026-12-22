@@ -18,7 +18,8 @@ function kxVGrad(name, stops) {
 }
 function kxVFill(ctx, pic, x, w, y0, y1, ya, yb) {
   if (ya < y0) ya = y0; if (yb > y1) yb = y1; if (yb <= ya || w <= 0) return;
-  const k = 256 / (y1 - y0); ctx.drawImage(pic, 0, (ya - y0) * k, 1, Math.max(0.01, (yb - ya) * k), x, ya, w, yb - ya);
+  // (row by row it changes by less than one step of colour, so smoothing it would only cost time)
+  const k = 256 / (y1 - y0), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(pic, 0, (ya - y0) * k, 1, Math.max(0.01, (yb - ya) * k), x, ya, w, yb - ya); ctx.imageSmoothingEnabled = sm;
 }
 
 // ---- shadows along the ground ---------------------------------------------------------------
@@ -129,17 +130,27 @@ function kxGrainTile(kind, N) {
   t = { c }; kxGrainPics.set(key, t); return t;
 }
 // The tile resized once for the zoom being used. Laid at exactly its own size a pattern costs what a
-// flat fill does; stretched, eight times as much. Sizes go up in steps of 4 percent.
-const kxGrainFits = new Map();
+// flat fill does; stretched, eight times as much. Sizes go up in steps of 8 percent. A few are kept, up to
+// three megapixels in all: the oldest go first. (Only the pattern is kept; the canvas it was made on is let go.)
+const kxGrainFits = new Map(); let kxGrainPx = 0;
 function kxGrainFit(ctx, kind, N, M) {
   const key = kind + N + 'x' + M; let t = kxGrainFits.get(key);
-  if (!t) {
-    if (kxGrainFits.size >= 18) kxGrainFits.delete(kxGrainFits.keys().next().value);
-    const c = kxCanvas(N, M), g = c.getContext('2d'), src = kxGrainTile(kind, 640).c; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, N, M);
-    t = { c, ctx: null, pat: null }; kxGrainFits.set(key, t);
-  }
-  if (t.ctx !== ctx) { t.ctx = ctx; t.pat = ctx.createPattern(t.c, 'repeat'); }
-  return t.pat;
+  if (t && t.ctx === ctx) return t.pat;
+  if (t) { kxGrainFits.delete(key); kxGrainPx -= t.px; }
+  const px = N * M; while (kxGrainFits.size && kxGrainPx + px > 3e6) { const k0 = kxGrainFits.keys().next().value; kxGrainPx -= kxGrainFits.get(k0).px; kxGrainFits.delete(k0); }
+  const c = kxCanvas(N, M), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(kxGrainTile(kind, 640).c, 0, 0, N, M);
+  t = { ctx, kind, N, M, pat: ctx.createPattern(c, 'repeat'), px }; c.width = c.height = 0;
+  kxGrainFits.set(key, t); kxGrainPx += px; return t.pat;
+}
+// The kept size nearest to the one wanted, while that one is still too new to be worth making; null when
+// it is there already, has been asked for often enough, or there is nothing to stand in for it.
+const kxGrainAsk = new Map();
+function kxGrainNear(ctx, kind, N, M) {
+  const key = kind + N + 'x' + M, have = kxGrainFits.get(key); if (have && have.ctx === ctx) return null;
+  const n = (kxGrainAsk.get(key) || 0) + 1; if (n > 5) { kxGrainAsk.clear(); return null; }
+  if (kxGrainAsk.size > 40) kxGrainAsk.clear(); kxGrainAsk.set(key, n);
+  let best = null, bd = 0.7; kxGrainFits.forEach((t) => { if (t.ctx !== ctx || t.kind !== kind) return; const d = Math.abs(Math.log(t.N / N)) + 0.3 * Math.abs(Math.log(t.M / t.N * N / M)); if (d < bd) { bd = d; best = t; } });
+  return best;
 }
 // Lay the grain of a surface over a rectangle of it. sq squashes it for ground seen at a slant.
 // path: true fills the path that is current instead of the rectangle.
@@ -148,10 +159,14 @@ function kxGrain(ctx, env, kind, x, y, w, h, a, sq) {
   let want = KX_GRAIN[kind] * Math.abs(m.a); const fade = clamp((want - 80) / 80, 0, 1) * a; if (fade < 0.2) return;   // (too fine to see is not worth painting)
   const x0 = Math.max(x, env.x0), x1 = Math.min(x + w, env.x1), y0 = Math.max(y, env.y0), y1 = Math.min(y + h, env.y1); if (x1 <= x0 || y1 <= y0) return;
   while (want > 960) want /= 2;
-  const N = Math.round(Math.pow(1.04, Math.round(Math.log(want) / Math.log(1.04)))), M = Math.max(16, Math.round(N * (sq || 1)));
-  const pat = kxGrainFit(ctx, kind, N, M), ox = Math.round(m.e) % N, oy = Math.round(m.f) % M, ga = ctx.globalAlpha;
+  const N = Math.round(Math.pow(1.08, Math.round(Math.log(want) / Math.log(1.08)))), M = Math.max(16, Math.round(N * (sq || 1)));
+  // (while the zoom turns the size is new every other frame: until it settles, the nearest size there is
+  // is laid down scaled, instead of making and throwing away a picture each time)
+  const near = kxGrainNear(ctx, kind, N, M), pat = near ? near.pat : kxGrainFit(ctx, kind, N, M), kx = near ? N / near.N : 1, ky = near ? M / near.M : 1;
+  const ox = Math.round(m.e) % N, oy = Math.round(m.f) % M, ga = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled;
   const px0 = Math.round(m.a * x0 + m.e), px1 = Math.round(m.a * x1 + m.e), py0 = Math.round(m.d * y1 + m.f), py1 = Math.round(m.d * y0 + m.f);
-  ctx.setTransform(1, 0, 0, 1, ox, oy); ctx.globalAlpha = ga * fade; ctx.fillStyle = pat; ctx.fillRect(px0 - ox, py0 - oy, px1 - px0, py1 - py0);
+  if (near) { ctx.imageSmoothingEnabled = false; ctx.setTransform(kx, 0, 0, ky, ox, oy); } else ctx.setTransform(1, 0, 0, 1, ox, oy);
+  ctx.globalAlpha = ga * fade; ctx.fillStyle = pat; ctx.fillRect((px0 - ox) / kx, (py0 - oy) / ky, (px1 - px0) / kx, (py1 - py0) / ky); ctx.imageSmoothingEnabled = sm;
   ctx.setTransform(m.a, m.b, m.c, m.d, m.e, m.f); ctx.globalAlpha = ga;
 }
 

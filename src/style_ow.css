@@ -1,0 +1,36 @@
+/* The strip on the contracts screen, the goal ladder, and Overwatch on the glass. */
+.gstrip { display: flex; gap: 8px; flex: none; padding: 0 18px 8px; min-height: 52px; }
+.gstrip button { min-width: 0; height: 44px; border: 0; border-radius: 4px; background: #1d252e; color: var(--ink); text-align: left; font-family: var(--body); }
+.gstrip button:active { background: #28323d; }
+.gs-g { position: relative; flex: 1; display: flex; align-items: center; gap: 12px; padding: 0 12px 3px; overflow: hidden; }
+.gs-n { flex: none; font: 600 13px var(--body); color: #a9b3be; font-variant-numeric: tabular-nums; } .gs-n b { font: 800 21px var(--head); color: var(--amber); }
+.gs-t { min-width: 0; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; } .gs-t b { font: 700 15px var(--body); } .gs-t i { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 500 12.5px var(--body); font-style: normal; color: #a9b3be; }
+.gs-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .08); } .gs-bar i { display: block; height: 100%; background: var(--amber); }
+.gs-b { flex: none; padding: 0 14px; line-height: 1.2; } .gs-b b { display: block; font: 700 13.5px var(--body); white-space: nowrap; } .gs-b i { display: block; font: 500 11.5px var(--body); font-style: normal; color: #a9b3be; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gs-b.ow b { color: var(--amber); } .gs-b.ok b { color: #a9b3be; }
+.board .mlist { grid-template-rows: repeat(2, minmax(116px, 1fr)); }
+@media (max-width: 780px) { .gstrip { gap: 6px; } .gs-g { gap: 9px; padding: 0 10px 3px; } .gs-t { flex-direction: column; gap: 0; align-items: flex-start; } .gs-t b, .gs-t i { max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .gs-t b { font-size: 13.5px; } .gs-t i { font-size: 11.5px; } .gs-b { padding: 0 11px; } }
+body.portrait .gstrip { flex-wrap: wrap; min-height: 0; } body.portrait .gs-g { flex-basis: 100%; } body.portrait .gs-b { flex: 1; }
+
+/* the ladder */
+.gl-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; } .goals h4 { margin: 10px 0 2px; } .gl-cols > div > h4:first-child { margin-top: 2px; }
+.gl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; width: 100%; min-height: 48px; padding: 6px 0 7px; border: 0; background: none; color: var(--ink); text-align: left; font-family: var(--body); align-items: center; }
+.gl b { display: block; font: 600 13.5px/1.25 var(--body); } .gl i { display: block; font: 500 11.5px/1.3 var(--body); font-style: normal; color: #a9b3be; } .gl-p { max-width: 150px; text-align: right; } .gl-p b { color: var(--amber2); font-size: 12px; }
+.gl .mbar { grid-column: 1 / -1; margin-top: 5px; } .goals .mbar, .owres .mbar { display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .1); overflow: hidden; } .goals .mbar i, .owres .mbar i { display: block; height: 100%; background: var(--amber); }
+body.portrait .gl-cols { grid-template-columns: minmax(0, 1fr); }
+
+/* on the glass */
+body.ow.landscape .h-timer { min-width: 94px; padding: 4px 9px 6px; text-align: left; }
+body.ow .h-timer > span { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .ow-s { font: 700 16px/1.25 var(--mono); }
+.ow-s em { font: 800 14px/1 var(--head); font-style: normal; color: #8e9aa8; } .ow-s em.m2, .ow-s em.m3 { color: var(--amber2); } .ow-s em.m4, .ow-s em.m5 { color: var(--amber); }
+.ow-b { min-height: 15px; } .ow-b > span { display: flex; gap: 4px; } .ow-b > span i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); } .ow-b > span i.x { background: none; box-shadow: inset 0 0 0 1.5px rgba(255, 74, 61, .75); }
+.ow-b b { font: 700 13px/1 var(--mono); color: var(--ink); } .ow-b b.low { color: var(--red); }
+body.landscape .h-obj.ow-new { animation: ownew .45s ease-out; } @keyframes ownew { 0% { opacity: 0; transform: translateY(-8px) scale(1.06); } 100% { opacity: 1; transform: none; } }
+body.ow.landscape .h-obj span { font-size: 14.5px; font-weight: 600; } body.ow.landscape .h-banner { letter-spacing: .08em; padding: 7px 15px 6px; }
+body.ow.landscape.hud-hold #hud .h-obj { visibility: visible; } /* (the description is what you are holding your breath over) */
+
+/* the end of a run */
+.owres .ow-say { margin: 6px 0 0; font: 500 14px/1.35 var(--body); color: #cfd6dd; } .owres .ow-say.best { color: var(--amber2); font-weight: 700; }
+.owres .ow-jobs { margin: 12px 0 0; font: 500 12.5px var(--body); color: #a9b3be; } .ow-jobs b { margin-right: 12px; font: 800 19px var(--head); color: var(--paper, #e9e4d6); } .owres .rl svg { width: 15px; height: 15px; color: #8fd9a8; }
+.ow-week { display: flex; gap: 6px; margin-top: 10px; } .ow-week i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font: 600 12px var(--body); font-style: normal; color: #a9b3be; background: rgba(255, 255, 255, .08); } .ow-week i.on { background: var(--amber); color: #1a1004; } .ow-week svg { width: 16px; height: 16px; }
+@media (max-width: 780px) { .ow-week i { width: 26px; height: 26px; } .owres .ow-say { font-size: 13px; } }

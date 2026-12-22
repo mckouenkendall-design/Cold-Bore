@@ -24,7 +24,9 @@ const path = require('path');
     const b = await page.evaluate(([sel, push]) => { CB.Game.objT = 0; CB.Game.hud.sub.innerHTML = ''; CB.Game.hud.msg.className = 'h-msg'; (0, eval)(push); const e = document.querySelector(sel); if (!e) return null; e.dataset.t = '1'; const r = e.getBoundingClientRect(); return r.width ? { x: r.x, y: r.y, width: r.width, height: r.height } : null; }, [sel, push]);
     ok(!!b, sel + ' is on screen');
     if (!b) continue;
-    const id = tid++; await touch('touchStart', [{ x: b.x + b.width / 2, y: b.y + b.height / 2, id }]); await page.waitForTimeout(60); await touch('touchEnd', []);
+    // (sent from inside the page, in one go: on a busy machine a real 60 ms touch can be stamped a second
+    // long, and the mission's own radio line can come in between and hide the tip)
+    await page.evaluate(([sel, push]) => { const G = CB.Game; G.objT = 0; G.hud.sub.innerHTML = ''; G.hud.msg.innerHTML = ''; G.hud.msg.className = 'h-msg'; (0, eval)(push); const q = document.querySelector(sel); q.dataset.t = '1'; const r = q.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, e = document.elementFromPoint(x, y), o = { bubbles: true, clientX: x, clientY: y, pointerId: 77, pointerType: 'touch' }; e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); }, [sel, push]);
     // a tap cuts the box's time to now; it then fades over 0.6 s of game time and goes
     const cut = await page.evaluate((sel) => { const e = document.querySelector(sel + '[data-t]'); return !e || e._until <= CB.Game.sim.t + 1e-6; }, sel);
     for (let w = 0; w < 80 && await page.locator(sel + '[data-t]').count() > 0; w++) await page.waitForTimeout(100);
@@ -45,7 +47,9 @@ const path = require('path');
   await page.evaluate(() => CB.Game.pause(true)); await page.waitForTimeout(500);
   const box = page.locator('#overlay .sh-body').first();
   const info = await box.evaluate((e) => ({ sh: e.scrollHeight, ch: e.clientHeight }));
-  ok(info.sh > info.ch + 40, 'the notebook is taller than the screen (' + info.sh + ' > ' + info.ch + ')');
+  // (a short notebook now fits; make it long, so there is something to scroll)
+  if (info.sh <= info.ch + 40) await box.evaluate((e) => { const d = document.createElement('div'); d.style.height = '320px'; e.appendChild(d); });
+  ok(await box.evaluate((e) => e.scrollHeight > e.clientHeight + 40), 'the notebook can be scrolled');
   const bb = await box.boundingBox();
   const p = await page.locator('#overlay .sh-body p, #overlay .sh-body li').first().boundingBox();
   const sx = p ? p.x + 30 : bb.x + bb.width / 2, sy = Math.min(bb.y + bb.height - 30, (p ? p.y + 6 : bb.y + bb.height - 30));

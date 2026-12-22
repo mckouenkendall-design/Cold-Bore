@@ -411,15 +411,16 @@ mission({
 mission({
   id: 'c5m5', ch: 5, title: 'Marlow', range: 550,
   objective: 'Marlow is leaving. End it, or strand her: wreck her car and her radio.',
-  brief: 'Found her. The voice in your ear for three years has a face after all: grey coat, silver hair pinned up, glasses. Marlow is at the Ledger safehouse tonight, burning files in a drum on the terrace and packing a case. When the case is full she drives out, and we never see her again. You can end it. Nobody would blame you, least of all me. Or you can leave her nowhere to go. Kill the car, kill the radio, and let Varga find her sitting on the steps. Thunder is your cover. Her guards are fair game.',
+  brief: 'Found her. The voice in your ear for three years has a face after all: grey coat, silver hair pinned up, glasses. Marlow is at the Ledger safehouse tonight, burning files in a drum on the terrace and packing a case. When the case is full she drives out, and we never see her again. You can end it. Nobody would blame you, least of all me. Or you can leave her nowhere to go. Kill the car, kill the radio, and let Varga find her sitting on the steps. Thunder is your cover. Her guards are fair game. Mind the balcony: she has put a marksman up there, and she taught him how you work.',
   intel(f) {
     return ['Marlow: GREY long coat, silver hair in a bun, glasses. She walks between her study and the fire. The housekeeper in the kitchen is nobody.', 'To strand her: a flat tyre on the pale car, AND either the radio on her desk or the dish on the back tower.',
-      'From the quarry road the chimney hides the dish. From the pylon the cypresses hide her desk.', 'Thunder covers one shot at a time. Range 550 m or more, and rain.',
+      'From the quarry road the chimney hides the dish. From the pylon the cypresses hide her desk.', 'Thunder covers one shot at a time. Range 550 m or more, and rain.', 'The MARKSMAN on the balcony is looking for you. His scope glints while it points your way: he sees any shot you fire then, thunder or not.',
       vargaHelps(f) ? 'Varga is six minutes away. One guard on the terrace.' : 'Two guards: one on the terrace, one by the car. A police car is watching from the lane outside. Leave it alone.'];
   },
   guide: [
     'This is a choice, and these steps strand Marlow alive from the Quarry road: break her desk radio, then flatten a tyre on her pale car. Leave the police car in the lane alone.',
     'Your rifle is loud, so fire only in thunder: NOISE COVER for about 2.5 seconds, every 9 seconds from 4 seconds in. One shot per thunder.',
+    'The marksman on the balcony sweeps his scope. While it glints he sees your shot whatever the noise, so wait until it is dark as well.',
     'Wait until Marlow has left her desk and gone out to the fire on the terrace. In the thunder about 13 seconds in, shoot the radio on her desk through the study window.',
     'In the next thunder, about 22 seconds in, shoot the front (right-hand) tyre of the pale car on the drive. Radio first: once the tyre goes, the guard by the car calls for help a few seconds later.',
     'HOLD reads about 5.2 up for the radio and 4.9 for the tyre (about 2.8 m high), and about 0.8 left (about 40 cm). The wind blows left to right.',
@@ -492,6 +493,10 @@ mission({
         routine: [['wait', 7, 'work', -1], ['look', { bag: 'paper' }], ['walk', 23.75], ['step', door], ['walk', 26.9], ['look', { bag: null }], ['call', (sim) => { H.burnT = sim.t; }], ['wait', 5, 'work', 1], ['rise', inDoor], ['walk', 23.75], ['step', inDoor], ['walk', 19.4],
           ['call', (sim, a) => { if (++loops >= 3) { sim.msg('Pip', 'That is the last of the files. She has her case. She is going to the car.'); sim.setRoutine(a, [['look', { bag: 'case' }], ['wait', 1.5, 'stand', 1]].concat(leave(false))); } }], ['loop']] }),
       Object.assign(H.lawn(4), { id: 'g1', role: 'guard', look: { hat: 'beanie', coat: '#2a2f38', build: 'big', gun: 'rifle' }, routine: pace(-6, 16, 4, 4, 'guard') }),
+      // the marksman on the balcony: he looks for the player (src/30b_danger.js). His sweep takes
+      // 14 seconds and the thunder comes every 9, so some thunder is safe to fire in and some is not.
+      Object.assign(H.onBalcony(H.bal.x0 + 1.5), { id: 'eye', role: 'guard', face: -1, anim: 'guard', look: { hat: 'cap', hatCol: '#16181c', coat: '#2a2f38', gun: 'rifle' }, routine: [['wait', 999, 'guard', -1]],
+        hunter: { away: 10, at: 4, phase: 8, failText: 'Marlow taught him to look for a second flash from the same place. She taught you that too.' } }),
       // the housekeeper, washing up in the kitchen. She has never heard of the Ledger.
       Object.assign(H.inWin(0, 1), { id: 'cook', role: 'civ', face: 1, anim: 'work', look: { hair: 'bun', hairCol: '#5a3a22', dress: COL.sky }, failText: 'You shot the housekeeper. She thought she worked for an insurance firm.', routine: pace(H.house.winX(1) - 0.5, H.house.winX(1) + 0.4, 6, 5, 'work') }),
     ];
@@ -514,6 +519,7 @@ mission({
       { when: (sim) => !!sim.winAt && !sim.byId.marlow.dead, do(sim) { const a = sim.byId.marlow; if (!a.inVeh && a.plane !== H.PD) sim.setRoutine(a, a.behind ? [['walk', 23.75], ['step', H.lawn(23.75)], ['walk', 25.2], ['wait', 99, 'sit', 1]] : [['walk', 25.2], ['wait', 99, 'sit', 1]], true);
         sim.msg(vargaHelps(f) ? 'Varga' : 'Pip', vargaHelps(f) ? 'No car and no radio. She is not going anywhere. I am on the hill road now. Thank you.' : 'No car, no radio. I have just told the police where to find her. Varga can work out the rest.'); } },
     ];
+    t.push(hint(14.6, 'That glint on the balcony is a scope sweeping the hill. Thunder hides the sound of a shot, not the flash. Fire while his lens is dark.', 8));
     if (vargaHelps(f)) t.push(say(3, 'Varga', 'Varga. If she is breathing when I get there, I can put all of it in front of a judge. Her car and her radio. But it is your choice, Kestrel, not mine.'));
     else t.push(say(3, 'Pip', 'There is a police car in the lane outside the wall. Varga is watching the house too. Whatever you decide, do not hit them.'));
     return t;
@@ -527,7 +533,7 @@ mission({
   after: 'Three years of that voice, and it was yours to answer in the end. Now. Aurel keeps his paper in a records office by the bridge. Varga wants it, and so do I.',
   solve(H, st, f, sim) {
     const lead = st.action === 'charge' ? 1.9 : 1.2;
-    const cov = (s) => st.quiet || (s.covered() && s.coverUntil - s.t > lead);
+    const cov = (s) => lensAway(s, lead) && (st.quiet || (s.covered() && s.coverUntil - s.t > lead));
     const comms = sim.vi === 0 ? 'radio' : 'dish';
     const away = (s) => sim.vi !== 0 || !s.byId.marlow.behind; // from the front, wait until she has left the desk
     const wheel = (s) => { const v = s.byId.mcar; return { x: v.x + v.dir * 0.31 * v.def.len, y: v.y + v.def.wheel, z: v.plane.z }; };

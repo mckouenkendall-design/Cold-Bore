@@ -3,7 +3,8 @@
 // is about standing large in the front of it. The next one to play is the wide one with the amber
 // edge. Finished ones are crossed out in red pencil and carry their stars. A chapter fits on one
 // screen. When a chapter ends, its sheet comes up with every target crossed out, the chapter's
-// totals and the choice you made, before its last page.
+// totals and the choice you made, before its last page. Above the photographs is one slim strip: the
+// goal that matters now, the daily contract and Overwatch (57_goals.js).
 // ---------------------------------------------------------------------------
 
 // How bright a picture is, 0 to 255, from a tiny copy of it.
@@ -67,7 +68,7 @@ function boardStars(n) { let s = ''; for (let i = 0; i < 3; i++) s += '<i class=
 UI.contracts = function () {
   const d = Save.data;
   // open on the furthest chapter reached the first time
-  if (!UI._chSet) { UI._chSet = true; for (let n = 6; n >= 1; n--) if (Progress.chapterOpen(n)) { UI.chapter = n; break; } }
+  if (!UI._chSet) { UI._chSet = true; for (let n = CHAPTERS.length; n >= 1; n--) if (Progress.chapterOpen(n)) { UI.chapter = n; break; } }
   const n = UI.chapter, c = CHAPTER_BY_N[n], list = MISSIONS.filter((m) => m.ch === n), open = Progress.chapterOpen(n);
   if (open && !d.seen['ch' + n]) return UI.chapterIntro(n, () => UI.contracts());
   const st = list.reduce((s, m) => s + ((d.missions[m.id] && d.missions[m.id].stars) || 0), 0);
@@ -76,25 +77,26 @@ UI.contracts = function () {
   const next = open ? list.find((m) => Progress.missionOpen(m) && !(d.missions[m.id] && d.missions[m.id].done)) : null;
   const closed = open && Progress.chapterDone(n), wide = list.length % 4 === 3 ? next || list[list.length - 1] : null; // one wide picture squares off a chapter of seven
   const cards = open ? list.map((m) => {
-    const rec = d.missions[m.id] || { stars: 0 }, ok = Progress.missionOpen(m), done = !!rec.done, daily = UI.isDaily && UI.isDaily(m);
+    const rec = d.missions[m.id] || { stars: 0 }, ok = Progress.missionOpen(m), done = !!rec.done;
     const isChoice = m.outcomes && m.outcomes.some((o) => o.set), cls = m === wide ? 'wide' : '';
     if (!ok) return `<button class="mrow shut ${cls}" data-a="mission" data-id="${m.id}" data-snd="deny" aria-label="Not open yet"><canvas data-tphoto="${m.id}" data-empty data-lazy></canvas>${ICON.lock}</button>`;
     return `<button class="mrow ${done ? 'done' : ''} ${next === m ? 'next' : ''} ${cls}" data-a="mission" data-id="${m.id}">
       <canvas data-tphoto="${m.id}" data-lazy></canvas>${done ? BOARD_X : ''}
-      ${next === m ? '<em class="mflag">Next</em>' : daily ? '<em class="mflag pay">Double fee today</em>' : isChoice ? '<em class="mflag pick">A choice</em>' : ''}
+      ${next === m ? '<em class="mflag">Next</em>' : isChoice ? '<em class="mflag pick">A choice</em>' : ''}
       <span class="mt"><b>${esc(m.title)}</b><span class="mm"><i>${m.range} m</i>${done ? `<span class="stars">${boardStars(rec.stars || 0)}</span>` : ''}${rec.ch ? `<i class="medal" title="Challenge done">${ICON.medal}</i>` : ''}${d.ducks[m.id] ? `<i class="duck" title="Rubber duck found">${ICON.duck}</i>` : ''}</span></span></button>`;
   }).join('') : `<div class="empty">${ICON.lock}<p>Finish chapter ${ROMAN[n - 1]} to open this one.</p></div>`;
-  UI.render(UI.shell(`<div class="chips">${chips}</div><div class="ch-t"><h2>${esc(c.title)}</h2><p>${open ? `${st} of ${list.length * 3} stars` : 'Not open yet'}</p></div>`, `
+  UI.render(UI.shell(`<div class="chips">${chips}</div><div class="ch-t"><h2>${esc(c.title)}</h2><p>${open ? `${st} of ${list.length * 3}<i style="font-style:normal"> stars</i>` : 'Not open yet'}</p></div>`, `${UI.goalStrip()}
     <div class="scroll board">
       <div class="mlist n${list.length}">${cards}</div>
       ${open ? `<div class="chfoot"><button class="lnk" data-a="story">Watch the chapter opening</button>${closed && c.outro ? '<button class="lnk" data-a="outro">How it ended</button>' : ''}${d.seen.ending && n === 6 ? '<button class="lnk" data-a="epi">Read the ending again</button>' : ''}<span>${nch} of ${list.length} challenges, ${ndk} of ${list.length} ducks</span></div>` : ''}
-    </div>`), UI.shellHandlers({
+    </div>`), UI.shellHandlers(Object.assign({}, UI.goalHandlers, {
     chap(ds) { UI.chapter = +ds.n; UI.contracts(); },
     story() { UI.chapterIntro(n, () => UI.contracts()); },
     outro() { UI.cards([{ h: c.title, p: c.outro }], () => UI.contracts(), 'End of chapter ' + ROMAN[n], [STORY_ART.outro[n]]); },
     epi() { UI.epilogue(() => UI.contracts()); },
     mission(ds) { const M = MISSION_BY_ID[ds.id]; if (!Progress.missionOpen(M)) { UI.toast('Finish the contract before it first.'); return; } UI.brief(M); },
-  }), 'is-contracts');
+  })), 'is-contracts');
+  CB.Goals.sweep();
 };
 
 // The end of a chapter: the board with every target crossed out one after another, a CLOSED stamp,
