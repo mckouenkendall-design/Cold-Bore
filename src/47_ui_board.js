@@ -92,7 +92,7 @@ UI.contracts = function () {
     </div>`), UI.shellHandlers(Object.assign({}, UI.goalHandlers, {
     chap(ds) { UI.chapter = +ds.n; UI.contracts(); },
     story() { UI.chapterIntro(n, () => UI.contracts()); },
-    outro() { UI.cards([{ h: c.title, p: c.outro }], () => UI.contracts(), 'End of chapter ' + ROMAN[n], [STORY_ART.outro[n]]); },
+    outro() { UI.chapterOutro(n, () => UI.contracts()); },
     epi() { UI.epilogue(() => UI.contracts()); },
     mission(ds) { const M = MISSION_BY_ID[ds.id]; if (!Progress.missionOpen(M)) { UI.toast('Finish the contract before it first.'); return; } UI.brief(M); },
   })), 'is-contracts');
@@ -107,7 +107,7 @@ UI.chapterBoard = function (n, go) {
   const nch = list.filter((m) => d.missions[m.id] && d.missions[m.id].ch).length, ndk = list.filter((m) => d.ducks[m.id]).length;
   const cr = list.reduce((s, m) => s + m.reward.cr, 0);
   const dec = DECISIONS.filter((k) => MISSION_BY_ID[k.m] && MISSION_BY_ID[k.m].ch === n);
-  const decHtml = dec.map((k) => { const o = (d.missions[k.m] || {}).outcome, yes = !!d.flags[k.flag]; return `<div class="ce-dec"><canvas data-portrait="${k.who}"></canvas><div><b>${esc(o && k.ways[o] ? k.ways[o] : yes ? k.yes : k.no)}</b><span>It changes what comes later.</span></div></div>`; }).join('');
+  const decHtml = dec.map((k) => { const o = (d.missions[k.m] || {}).outcome, yes = !!d.flags[k.flag]; return `<div class="ce-dec"><canvas data-portrait="${k.who}"></canvas><div><b>${esc(o && k.ways[o] ? k.ways[o] : yes ? k.yes : k.no)}</b><span>${esc(k.later[yes ? 'yes' : 'no'])}</span></div></div>`; }).join('');
   const cards = list.map((m, i) => `<div class="mrow done ce" style="--d:${(0.25 + i * 0.18).toFixed(2)}s"><canvas data-tphoto="${m.id}"></canvas>${BOARD_X}<span class="mt"><span class="mm"><span class="stars">${boardStars((d.missions[m.id] || {}).stars || 0)}</span></span></span></div>`).join('');
   const tStamp = 0.25 + list.length * 0.18 + 0.2;
   UI.render(`<div class="scr chend">
@@ -116,9 +116,9 @@ UI.chapterBoard = function (n, go) {
       <h2>${esc(c.title)}</h2>
       <div class="ce-stamp" style="animation-delay:${tStamp.toFixed(2)}s">Closed</div>
       <div class="ce-tot"><div><b>${st}<small>/${list.length * 3}</small></b><i>stars</i></div><div><b>${nch}<small>/${list.length}</small></b><i>challenges</i></div><div><b>${ndk}<small>/${list.length}</small></b><i>ducks</i></div><div><b>${fmtCr(cr)}</b><i>credits</i></div></div>
-      ${decHtml ? '' + decHtml : ''}
+      ${decHtml ? `<div class="ce-decs ${dec.length > 1 ? 'many' : ''}">${decHtml}</div>` : ''}
       <div class="cta"><button class="btn pri big wide" data-a="next" data-snd="go">Continue</button></div>
     </div></div>`, {
-    next() { const f = () => go(); if (c.outro) UI.cards([{ h: c.title, p: c.outro }], f, 'End of chapter ' + ROMAN[n], [STORY_ART.outro[n]]); else f(); },
+    next() { UI.chapterOutro(n, () => go()); },
   }, 'is-chend');
 };

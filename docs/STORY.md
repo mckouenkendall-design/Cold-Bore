@@ -41,6 +41,18 @@ payroll then, is alive, and is Aurel's own marksman now.
 
 A mission that reads a flag must work for both values (use `testFlags`).
 
+## How the story is told on screen
+
+- The words are in `src/38_story.js`: `PROLOGUE`, `CHAPTERS` (each `intro` and `outro` is a list of
+  pages; a page can be a function of the flags), `DECISIONS` and `epilogue()`. One page is one shot,
+  about twenty words, plain and dry.
+- The films are staged in `src/40c_films.js` and played by `src/40b_cine.js`: a real scene, its light and
+  weather, figures walking routines, a moving camera. The words set the length. A chapter with no film
+  of its own gets one made from `STORY_ART`.
+- A decision gets its own screen before the results (`UI.decided`). Each decision's `later` lines and
+  `STORY_ECHO` say what it changed: on the results, the case board, the dossier and later briefings.
+- People look the same in portraits (`src/44_portraits.js`), films and contracts. Change all three together.
+
 ## Difficulty curve
 
 | Chapter | Place | Range | Wind | New ideas |

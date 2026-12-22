@@ -152,7 +152,7 @@ UI.jobFor = function (cv) {
   if (ds.tphoto) return { cv, lazy, kind: 'tphoto', id: ds.tphoto };
   // drawn pictures (45_ui_art.js and 44_portraits.js); the ones that move are redrawn while on screen
   if (ds.insignia) return { cv, lazy, kind: 'insig', n: +ds.insignia, pres: +ds.pres || 0 };
-  if (ds.portrait) return { cv, lazy, kind: 'portrait', who: ds.portrait, mood: ds.mood || 'calm', anim: ds.mood === 'talk' };
+  if (ds.portrait) return { cv, lazy, kind: 'portrait', who: ds.portrait, mood: ds.mood || 'calm', anim: !UI.calm() };
   if (ds.card) return { cv, lazy, kind: 'card', id: ds.card, anim: !!ds.live && CB.cardMoves(ds.card) };
   if (ds.case) return { cv, lazy, kind: 'case', tier: ds.case, open: +ds.open || 0, anim: !!ds.live };
   if (ds.medal) return { cv, lazy, kind: 'medal', id: ds.medal, tier: +ds.tier || 0 };
@@ -407,69 +407,12 @@ function uiSniper(x, px, py, m, gunId) {
   const q = P(0.43, 0.32); x.fillStyle = '#090c11'; x.beginPath(); x.arc(q[0], q[1], 0.05 * m, 0, TAU); x.fill(); // his hand, over the grip
 }
 
-// ---- story cards ---------------------------------------------------------------------------
-// Each page of the story is a moment in a film: the place it happens, seen wide and panning
-// slowly behind black bars, the words typed out at the bottom beside the portrait of whoever the
-// page is about. A tap finishes the typing; the next tap turns the page. Skip leaves at once.
-//   cards  [{ h, p }]   art  [{ m: contract id for the place, v, who, past }] (38_story.js, STORY_ART)
-UI.storyShots = {}; UI.storyKeys = [];
-UI.cards = function (cards, done, kicker, art) {
-  let i = 0, tw = null;
-  const finish = () => { tw = null; UI.storyLeave = null; done(); };
-  const show = () => {
-    const c = cards[i], a = (art && art[i]) || null, who = a && a.who;
-    UI.render(`<div class="scr story cine ${a ? 'has-pic' : ''} ${a && a.past ? 'past' : ''}" data-a="next" data-quiet="1">
-      <div class="st-picbox"><canvas class="st-pic"></canvas></div><div class="st-grade"></div>
-      <div class="st-lb top"></div><div class="st-lb bot"></div>
-      <div class="st-in ${c.p.length > 330 ? 'long' : ''}">${who ? `<canvas class="st-face" data-portrait="${who}" data-mood="talk"></canvas>` : ''}<div class="st-txt">${c.h ? '<p class="st-k">' + esc(kicker || '') + '</p>' : ''}${c.h ? '<h2>' + esc(c.h) + '</h2>' : ''}<p class="st-p">${esc(c.p)}</p></div></div>
-      <div class="st-foot"><span>${i + 1} / ${cards.length}</span><span class="tap">Tap to continue</span></div>
-      ${cards.length > 1 ? '<button class="st-skip" data-a="skip" data-snd="back">Skip</button>' : ''}</div>`, {
-      next() {
-        if (tw && !tw.done) { tw.finish(); return; } // the first tap finishes the words
-        Sfx.ui('page'); i++; if (i >= cards.length) finish(); else show();
-      },
-      skip() { finish(); },
-    }, 'is-story');
-    const root = UI.root.querySelector('.story');
-    if (a) UI.storyPicture(root.querySelector('.st-pic'), a);
-    // a long page on a short screen: step the type down until it fits rather than cut it off
-    const box = UI.root.querySelector('.st-in'), p = box && box.querySelector('.st-p');
-    if (p) for (let fs = parseFloat(getComputedStyle(p).fontSize), n = 0; n < 10 && box.scrollHeight > box.clientHeight + 1 && fs > 13; n++) { fs -= 1; p.style.fontSize = fs + 'px'; }
-    const face = root.querySelector('.st-face');
-    tw = UI.typeIn(p, 62, () => { if (face && face.isConnected) { face.dataset.mood = 'calm'; UI.paintJob(face._job || UI.jobFor(face), 0); } });
-  };
-  show();
-};
-// The place behind a story page: the contract's scene seen wide, a third wider than the screen
-// so it can pan, graded once (darker, and grey and cold for the past). Kept for a few pages.
-UI.storyPicture = function (cv, a) {
-  const M = MISSION_BY_ID[a.m]; if (!M || !cv) return;
-  const box = cv.parentElement, W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
-  const w = Math.round(W * 1.3), h = Math.round(H), key = a.m + '/' + (a.v || 0) + '/' + w + 'x' + h + (a.past ? 'p' : '');
-  let s = UI.storyShots[key];
-  if (!s) {
-    const shot = UI.sceneShot(M, a.v || 0, w, h); if (!shot) return;
-    const g = document.createElement('canvas'); g.width = shot.cv.width; g.height = shot.cv.height;
-    const x = g.getContext('2d'); x.drawImage(shot.cv, 0, 0);
-    x.globalCompositeOperation = 'saturation'; x.fillStyle = 'rgba(128,128,128,' + (a.past ? 0.85 : 0.25) + ')'; x.fillRect(0, 0, g.width, g.height);
-    x.globalCompositeOperation = 'multiply'; x.fillStyle = a.past ? '#8fa0b4' : '#c9c2b4'; x.fillRect(0, 0, g.width, g.height);
-    x.globalCompositeOperation = 'source-over';
-    s = UI.storyShots[key] = g; UI.storyKeys.push(key);
-    if (UI.storyKeys.length > 4) delete UI.storyShots[UI.storyKeys.shift()];
-    delete UI.shots[shot.key]; // the plain picture is not needed again
-  }
-  cv.width = s.width; cv.height = s.height; cv.style.width = w + 'px'; cv.style.height = h + 'px';
-  cv.getContext('2d').drawImage(s, 0, 0);
-  cv.style.setProperty('--pan', -(w - W) + 'px');
-  cv.classList.add('pan');
-};
-UI.prologue = function () { UI.cards(PROLOGUE, () => { Save.data.seen.prologue = 1; Save.write(); UI.chapter = 1; UI.chapterIntro(1, () => UI.hub()); }, 'Cold Bore', STORY_ART.prologue.map((a, i) => Object.assign({ past: i < 3 }, a))); };
-UI.chapterIntro = function (n, done) {
-  const c = CHAPTER_BY_N[n];
-  const cards = c.intro.map((p, i) => ({ h: i === 0 ? c.title : '', p }));
-  Save.data.seen['ch' + n] = 1; Save.write();
-  UI.cards(cards, done, 'Chapter ' + ROMAN[n] + ', ' + c.place, STORY_ART.intro[n]);
-};
+// ---- the story ------------------------------------------------------------------------------
+// The prologue, the chapters and the ending are short films in the game's own scenes: played by
+// UI.film (40b_cine.js), staged in 40c_films.js, written in 38_story.js.
+UI.prologue = function () { UI.film(filmShots('prologue'), () => { Save.data.seen.prologue = 1; Save.write(); UI.chapter = 1; UI.chapterIntro(1, () => UI.hub()); }); };
+UI.chapterIntro = function (n, done) { Save.data.seen['ch' + n] = 1; Save.write(); UI.film(filmShots('in' + n), done); };
+UI.chapterOutro = function (n, done) { if (cinePages(CHAPTER_BY_N[n].outro).length) UI.film(filmShots('out' + n), done); else done(); };
 
 // ---- hub shell -----------------------------------------------------------------------------
 // The frame around the five main screens: the rail of tabs, and a slim bar across the top with

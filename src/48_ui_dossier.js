@@ -15,7 +15,7 @@ UI.dossier = function () {
       const ids = waysFor(yes), got = ids.filter((id) => seen[id]), lit = cur === yes;
       const label = got.length || lit ? (yes ? k.yes : k.no) : '?';
       return `<div class="br ${yes ? 'yes' : 'no'} ${lit ? 'lit' : ''} ${got.length ? 'seen' : 'unseen'}"><b>${esc(label)}</b>
-        <span>${ids.map((id) => seen[id] ? '<i class="w got">' + esc(k.ways[id] || id) + '</i>' : '<i class="w">?</i>').join('')}</span></div>`;
+        <span>${ids.map((id) => seen[id] ? '<i class="w got">' + esc(k.ways[id] || id) + '</i>' : '<i class="w">?</i>').join('')}</span>${lit ? '<em>' + esc(k.later[yes ? 'yes' : 'no']) + '</em>' : ''}</div>`;
     };
     return `<div class="dec ${played ? '' : 'unplayed'}">
       <div class="dq"><canvas data-portrait="${k.who}" data-lazy></canvas><div><b>${esc(M.title)}</b><p>${played ? esc(k.q) : 'A decision you have not reached yet.'}</p></div></div>

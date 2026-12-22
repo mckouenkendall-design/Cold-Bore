@@ -345,3 +345,39 @@ body.portrait .brief > .split, body.portrait .results > .split { padding: 0; } b
 body.portrait .results .side { padding: calc(var(--sat) + 24px) 20px 0; } body.portrait .results .main { padding: 12px 20px calc(var(--sab) + 20px); }
 body.portrait .rangev .stepper { margin: 12px 0; } body.portrait .rgun { height: 220px; } body.portrait .chend { flex-direction: column; } body.portrait .co-bar { flex-direction: column; align-items: stretch; } body.portrait .co-btns { flex-wrap: wrap; } body.portrait .ch-t { flex: 1; }
 body.portrait .brief .split > .side > * { margin-bottom: 0; }
+
+/* ---- story films (40b_cine.js): a live scene, bars top and bottom, a few timed words ---- */
+.cn-pic { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cn-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(4, 6, 9, .35), rgba(4, 6, 9, 0) 22%, rgba(4, 6, 9, 0) 50%, rgba(4, 6, 9, .62) 78%, rgba(4, 6, 9, .86)); }
+.cn-lb { position: absolute; left: 0; right: 0; top: 0; height: 7%; background: #000; pointer-events: none; } .cn-lb.bot { top: auto; bottom: 0; }
+.story.cine.film .st-in { --fs: 21px; position: absolute; left: calc(var(--sal) + 28px); right: calc(var(--sar) + 28px); bottom: calc(7% + 14px + var(--sab) * .4); width: auto; max-width: 640px; max-height: 74%; margin: 0; padding: 0; border: 0; animation: none; overflow: hidden; align-items: flex-end; gap: 14px; }
+.story.cine.film .st-in.right { left: auto; }
+.film .st-face { width: 76px; height: 76px; border-radius: 10px; margin: 0; align-self: flex-end; }
+.film .st-txt { padding: 2px 0; }
+.story.cine.film .st-in h2 { font-size: 44px; line-height: 1; margin: 0 0 8px; letter-spacing: -.01em; }
+.film .st-k { margin: 0 0 4px; }
+.story.cine.film .st-in p.st-p { font-size: var(--fs); line-height: 1.38; margin: 5px 0 0; color: #f3eee2; text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 14px rgba(0, 0, 0, .75); }
+.story.cine.film .st-in p.st-k { font-size: 13px; font-family: var(--body); text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
+.film .cl { opacity: 0; transform: translateY(-5px); } .film .cl.on { opacity: 1; transform: none; transition: opacity .5s ease-out, transform .5s ease-out; }
+.film .st-in.in h2, .film .st-in.in .st-k, .film .st-in.in .st-face { animation: cnup .6s .25s ease-out both; }
+@keyframes cnup { from { opacity: 0; transform: translateY(-7px); } }
+.cn-bar { position: absolute; left: calc(var(--sal) + 28px); bottom: calc(3.5% - 1px + var(--sab) * .1); display: flex; gap: 5px; pointer-events: none; } .cn-bar i { width: 26px; height: 2px; background: rgba(255, 255, 255, .2); overflow: hidden; } .cn-bar b { display: block; height: 100%; background: rgba(255, 255, 255, .75); transform: scaleX(0); transform-origin: 0 50%; }
+.cn-tap { position: absolute; right: calc(var(--sar) + 28px); bottom: calc(1.4% + var(--sab) * .1); font: 500 12px/1.4 var(--body); color: rgba(236, 230, 216, .8); opacity: 0; pointer-events: none; } .waiting .cn-tap { opacity: 1; transition: opacity .4s; }
+.film .st-skip { top: calc(var(--sat) + 7% + 4px); right: calc(var(--sar) + 16px); background: rgba(6, 8, 11, .32); }
+body.portrait .story.cine.film .st-in { bottom: calc(7% + 40px + var(--sab)); }
+@media (max-height: 380px) { .story.cine.film .st-in { --fs: 18.5px; } .story.cine.film .st-in h2 { font-size: 38px; } .film .st-face { width: 66px; height: 66px; } }
+@media (prefers-reduced-motion: reduce) { .film .cl, .film .st-in.in h2, .film .st-in.in .st-k, .film .st-in.in .st-face { transition: none; animation: none; } }
+
+/* a decision, once it is made: the face, the choice, what it means */
+.story.cine.decided { flex-direction: row; align-items: center; justify-content: center; gap: 5%; padding: calc(var(--sat) + 16px) calc(var(--sar) + 32px) calc(var(--sab) + 16px) calc(var(--sal) + 32px); background: #07090c; }
+.dd-glow { position: absolute; inset: 0; background: radial-gradient(60% 90% at 22% 50%, rgba(255, 90, 72, .16), rgba(0, 0, 0, 0)); transition: opacity 1.2s; } .decided.done .dd-glow { opacity: 0; } .decided.lived::before, .decided.died::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s; background: radial-gradient(60% 90% at 22% 50%, rgba(255, 190, 110, .15), rgba(0, 0, 0, 0)); } .decided.died::before { background: radial-gradient(60% 90% at 22% 50%, rgba(110, 130, 160, .1), rgba(0, 0, 0, 0)); } .decided.done::before { opacity: 1; }
+.dd-face { position: relative; flex: none; width: min(56vh, 30vw, 260px); height: min(56vh, 30vw, 260px); animation: cnup .9s ease-out both; }
+.dd-t { position: relative; flex: 0 1 460px; min-width: 0; } .dd-q { font-size: 15px; line-height: 1.45; color: rgba(236, 230, 216, .72); animation: cnup .7s .5s ease-out both; }
+.decided h2 { margin: 12px 0 12px; font: 800 38px/1.04 var(--head); color: #f6f1e4; text-wrap: balance; } .dd-l { font: 400 19px/1.4 Georgia, "Iowan Old Style", "Times New Roman", serif; color: #ece6d8; text-wrap: pretty; } .dd-w { margin-top: 14px; font-size: 12.5px; color: rgba(236, 230, 216, .55); }
+.dd-s { opacity: 0; } .dd-s.on { opacity: 1; transition: opacity .7s ease-out; } h2.dd-s.on { animation: ddhit .45s cubic-bezier(.2, .9, .3, 1); } @keyframes ddhit { from { transform: scale(1.06); } }
+body.portrait .story.cine.decided { flex-direction: column; } @media (max-height: 380px) { .decided h2 { font-size: 32px; } .dd-l { font-size: 17.5px; } }
+@media (prefers-reduced-motion: reduce) { .dd-face, .dd-q, h2.dd-s.on { animation: none; } }
+/* an earlier choice, on the briefing it changed */
+.b-echo { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; } .b-echo canvas { width: 40px; height: 40px; flex: none; } .b-echo p { font-size: 13.5px; line-height: 1.4; font-weight: 600; color: var(--amber2); }
+.br em { display: block; margin-top: 3px; font-style: normal; font-size: 12px; line-height: 1.35; color: var(--dim); }
+.ce-decs { display: flex; flex-direction: column; gap: 10px; } @media (max-height: 400px) { .ce-decs { gap: 6px; } .ce-decs.many span { display: none; } .ce-decs.many canvas { width: 34px; height: 34px; } }

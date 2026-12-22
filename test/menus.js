@@ -66,8 +66,12 @@ const SCREENS = {
   rank: () => { CB.UI.closeOverlay(); CB.UI.tab = 'contracts'; CB.UI.hub(); CB.UI.rankInfo(); },
   chend: () => { CB.UI.closeOverlay(); CB.UI.chapterBoard(2, () => CB.UI.hub()); },
   story: () => { CB.UI.closeOverlay(); CB.UI.chapterIntro(4, () => CB.UI.hub()); },
+  prologue: () => { CB.UI.prologue(); },
+  outro: () => { CB.UI.chapterOutro(1, () => CB.UI.hub()); },
+  epilogue: () => { CB.UI.epilogue(() => CB.UI.hub()); },
+  decided: (R) => { const M = CB.MISSIONS.find((m) => m.id === 'c4m5'); CB.UI.results(M, Object.assign({}, R, { outcome: M.outcomes[1] }), { missionId: M.id, log: [], opts: { gun: 'halden' } }); },
 };
-const WAIT = { board: 2200, board1: 2200, board6: 1500, brief: 1600, brief2: 1600, showhow: 1200, chend: 3800, story: 4200, title: 1200, titlenew: 900, cacheready: 1300, cacheopen: 1600, unbox: 1800, rankup: 1300, results: 1500, resultsmess: 900, lose: 1200, bench: 900, collection: 900 };
+const WAIT = { board: 2200, board1: 2200, board6: 1500, brief: 1600, brief2: 1600, showhow: 1200, chend: 3800, story: 4200, prologue: 3000, outro: 4000, epilogue: 5000, decided: 7000, title: 1200, titlenew: 900, cacheready: 1300, cacheopen: 1600, unbox: 1800, rankup: 1300, results: 1500, resultsmess: 900, lose: 1200, bench: 900, collection: 900 };
 
 (async () => {
   const [prefix = 'm', sizes = '844,667,667f,932', names = ''] = process.argv.slice(2);
