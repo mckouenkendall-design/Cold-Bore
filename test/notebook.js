@@ -45,7 +45,9 @@ const path = require('path');
   await page.evaluate(() => CB.Game.pause(true)); await page.waitForTimeout(500);
   const box = page.locator('#overlay .sh-body').first();
   const info = await box.evaluate((e) => ({ sh: e.scrollHeight, ch: e.clientHeight }));
-  ok(info.sh > info.ch + 40, 'the notebook is taller than the screen (' + info.sh + ' > ' + info.ch + ')');
+  // (a short notebook now fits; make it long, so there is something to scroll)
+  if (info.sh <= info.ch + 40) await box.evaluate((e) => { const d = document.createElement('div'); d.style.height = '320px'; e.appendChild(d); });
+  ok(await box.evaluate((e) => e.scrollHeight > e.clientHeight + 40), 'the notebook can be scrolled');
   const bb = await box.boundingBox();
   const p = await page.locator('#overlay .sh-body p, #overlay .sh-body li').first().boundingBox();
   const sx = p ? p.x + 30 : bb.x + bb.width / 2, sy = Math.min(bb.y + bb.height - 30, (p ? p.y + 6 : bb.y + bb.height - 30));

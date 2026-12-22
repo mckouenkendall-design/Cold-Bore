@@ -741,7 +741,7 @@ Game.bindInput = function () {
     area.addEventListener('pointerdown', (e) => { const box = e.target.closest && e.target.closest('.radio,.hintbox'); tap = box ? { box, x: e.clientX, y: e.clientY, t: e.timeStamp } : null; });
     area.addEventListener('pointerup', (e) => {
       const T = tap; tap = null;
-      if (!T || !G.sim || Math.hypot(e.clientX - T.x, e.clientY - T.y) > 12 || e.timeStamp - T.t > 450) return;
+      if (!T || !G.sim || Math.hypot(e.clientX - T.x, e.clientY - T.y) > 12 || e.timeStamp - T.t > 900) return;
       if (T.box._until > G.sim.t) T.box._until = G.sim.t; // fades out over half a second, then goes
     });
   });
