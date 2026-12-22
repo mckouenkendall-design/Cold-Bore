@@ -289,21 +289,9 @@ UI.unbox = function (gunId, sub, onBench) {
     bench() { UI.closeOverlay(); UI.afterTakeover = null; UI.payStop(); UI.bench(gunId); },
   }, 'unbox');
 };
-// The end of a chapter (see UI.chapterBoard in 40_ui.js for the board itself).
-UI.chapterEnd = function (n, go) {
-  if (UI.chapterBoard) return UI.chapterBoard(n, go);
-  const c = CHAPTER_BY_N[n];
-  if (c.outro) UI.cards([{ h: c.title, p: c.outro }], go, 'End of chapter ' + ROMAN[n], [STORY_ART.outro[n]]); else go();
-};
-
-UI.epilogue = function (done) {
-  const e = epilogue(Save.data.flags);
-  const cards = e.lines.map((p, i) => ({ h: i === 0 ? e.title : '', p }));
-  const found = Object.keys(Save.data.endings || {}).length;
-  cards.push({ h: 'Cold Bore', p: 'Thank you for playing. You have found ' + found + ' of the 4 endings. Five choices decide which one you get, and any of them can be made again by playing that contract: the Dossier keeps track. The rubber ducks are still out there too.' });
-  // the person each page is about, in the order epilogue() writes them (Brandt and Reyes always have a page)
-  UI.cards(cards, done, 'Epilogue', STORY_ART.epilogue);
-};
+// The end of a chapter (see UI.chapterBoard in 47_ui_board.js for the board itself).
+UI.chapterEnd = function (n, go) { UI.chapterBoard(n, go); };
+UI.epilogue = function (done) { UI.film(filmShots('epilogue'), done, { wait: true }); };
 
 // ---- the notebook (pause) ----------------------------------------------------------------------
 // Opened from the top left of a mission. The three buttons share the top line with the title, so

@@ -91,7 +91,7 @@ UI.contracts = function () {
     </div>`), UI.shellHandlers({
     chap(ds) { UI.chapter = +ds.n; UI.contracts(); },
     story() { UI.chapterIntro(n, () => UI.contracts()); },
-    outro() { UI.cards([{ h: c.title, p: c.outro }], () => UI.contracts(), 'End of chapter ' + ROMAN[n], [STORY_ART.outro[n]]); },
+    outro() { UI.chapterOutro(n, () => UI.contracts()); },
     epi() { UI.epilogue(() => UI.contracts()); },
     mission(ds) { const M = MISSION_BY_ID[ds.id]; if (!Progress.missionOpen(M)) { UI.toast('Finish the contract before it first.'); return; } UI.brief(M); },
   }), 'is-contracts');
@@ -117,6 +117,6 @@ UI.chapterBoard = function (n, go) {
       ${decHtml ? '' + decHtml : ''}
       <div class="cta"><button class="btn pri big wide" data-a="next" data-snd="go">Continue</button></div>
     </div></div>`, {
-    next() { const f = () => go(); if (c.outro) UI.cards([{ h: c.title, p: c.outro }], f, 'End of chapter ' + ROMAN[n], [STORY_ART.outro[n]]); else f(); },
+    next() { UI.chapterOutro(n, () => go()); },
   }, 'is-chend');
 };
