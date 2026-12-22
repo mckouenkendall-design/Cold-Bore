@@ -9,7 +9,7 @@ View.prototype.drawWeather = function (sim, cam) {
   if (w === 'rain' || w === 'storm') V.drawRain(sim, cam, w === 'storm');
   else if (w === 'snow') V.drawSnow(sim, cam);
   if (w === 'fog') V.drawFogVeil(sim, cam);
-  if (w === 'clear') V.drawMotes(sim, cam);
+  if (w === 'clear' && !V.lite) V.drawMotes(sim, cam);
   // lightning: the whole picture lit for an instant, hardest on the side the bolt struck
   if (sim.flashT && sim.t - sim.flashT < 0.4) {
     const u = (sim.t - sim.flashT) / 0.4, fl = Math.sin(sim.t * 70) > -0.3 ? 1 : 0.3, k = (1 - u) * fl;
@@ -122,7 +122,7 @@ View.prototype.drawFogVeil = function (sim, cam) {
     const my = [-12, -4, 6, -20][i], wd = [420, 300, 520, 360][i] * ppm * 0.6, sp = (8 + i * 5) * (wind < 0 ? -1 : 1);
     const mx = ((((i * 260 + t * sp) % 1600) + 1600) % 1600) - 800, x = cam.cx + (mx - cam.ax) * ppm, y = cam.cy - (my - cam.ay) * ppm;
     if (x + wd < cam.cx - cam.hw || x - wd > cam.cx + cam.hw) continue;
-    ctx.globalAlpha = 0.22; ctx.drawImage(blob, x - wd, y - wd * 0.16, wd * 2, wd * 0.32);
+    ctx.globalAlpha = 0.22; kxSoft(ctx, 'b' + fog, blob, x - wd, y - wd * 0.16, wd * 2, wd * 0.32);
   }
   ctx.restore();
 };
@@ -199,7 +199,7 @@ View.prototype.keepFrame = function (sim) {
 View.prototype.drawShimmer = function (sim, cam) {
   const V = this, S = sim.S, L = S.look || {}, z = sim.sh.zoom;
   const heat = L.heat || (S._water && S.pal.dark < 0.3 && S.weather === 'clear' ? 0.5 : 0);
-  const k = heat * smooth((z - 7) / 9); if (k < 0.03 || V.mode === 'plain') return;
+  const k = heat * smooth((z - 7) / 9); if (k < 0.03 || V.mode === 'plain' || V.lite) return;
   const ctx = V.ctx, cv = ctx.canvas, dpr = V.dpr, Wd = cv.width, Hd = cv.height;
   if (!V._shim || V._shim.width !== Wd || V._shim.height !== Hd) { V._shim = kxCanvas(Wd, Hd); V._shimG = V._shim.getContext('2d'); }
   V._shimG.globalCompositeOperation = 'copy'; V._shimG.drawImage(cv, 0, 0);
@@ -209,7 +209,7 @@ View.prototype.drawShimmer = function (sim, cam) {
     const off = Math.abs(y + band / 2 - cyd) / hhd, amp = k * dpr * (0.35 + 1.6 * off * off);   // under half a pixel at the crosshair
     const dx = amp * (Math.sin(y * 0.11 - t * 6.5 + wind * 0.3) * 0.7 + Math.sin(y * 0.047 + t * 2.3) * 0.3) + clamp(wind * 0.05, -0.3, 0.3) * amp;
     if (Math.abs(dx) < 0.15) continue;
-    ctx.drawImage(V._shim, 0, y, Wd, band, dx, y, Wd, band);
+    kxSlide(ctx, V._shim, 0, y, Wd, band, dx, y, 1);
   }
   ctx.restore();
 };

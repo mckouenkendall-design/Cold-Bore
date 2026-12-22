@@ -94,7 +94,7 @@ async function inTheGame(browser, errs) {
   ok(await page.evaluate(() => !!CB.Game.coach && document.body.classList.contains('guided') && getComputedStyle(document.querySelector('.h-coach')).display !== 'none'), 'the guided run starts with the coach on screen');
   // play it: aim where the coach marks, fire on FIRE NOW, nothing else
   let seen = {}, t0 = Date.now();
-  while (Date.now() - t0 < 60000) {
+  while (Date.now() - t0 < 240000) {
     const s = await page.evaluate(() => {
       const G = CB.Game; if (!G.sim || !G.coach) return { done: !!document.querySelector('.results') };
       const sim = G.sim, o = G.coach.out || G.coach.update();

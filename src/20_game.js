@@ -298,7 +298,7 @@ Game.capHud = function (dt) {
   if (tip._h === undefined || !tip._wait) tip._h = tip.offsetHeight;
   const wait = hold || G.spotting || (obj && !!h.sub.firstElementChild) || (h.sub.offsetHeight + (obj ? h.obj.offsetHeight : 0) + tip._h + 12 > G.capRoom && !!h.sub.firstElementChild);
   if (tip._wait !== wait) { tip._wait = wait; h.msg.classList.toggle('wait', wait); }
-  if (wait) tip._until += dt;
+  if (wait && !tip._shut) tip._until += dt;
 };
 // The coach's card, and a glow on whichever button it is asking for.
 Game.coachHud = function (set) {
@@ -404,7 +404,7 @@ Game.start = function (missionId, opts) {
   setTimeout(() => { h.fade.className = 'h-fade'; }, 60);
   Sfx.missionStart(G.sim);
   G.slowN = 0; G.frames = 0; G.fastN = 0; G.missionT = 0;
-  if (G.resK < 1) { G.resK = Math.min(1, Math.max(0.8, G.resK * 1.25)); G.resize(); } // every contract starts sharp again
+  if (G.resK < 1) { G.resK = 1; G.resize(); } // every contract starts sharp again
   // keep the screen awake while a mission is running, where the browser allows it
   if (navigator.wakeLock && !G.wake) { try { navigator.wakeLock.request('screen').then((w) => { G.wake = w; w.addEventListener('release', () => { G.wake = null; }); }, () => {}); } catch (e) { /* fine */ } }
   G.ffHeld = false; G.ffOn = false;
@@ -483,9 +483,9 @@ Game.loop = function (ts) {
   G.missionT = (G.missionT || 0) + dt;
   const busy = G.missionT < 4 || G.cine || (Sfx.jobs && Sfx.jobs.length) || (Sfx.jobAt && performance.now() - Sfx.jobAt < 400);
   if (!busy && !Game.noAutoPause) {
-    G.slowN = (G.slowN || 0) * 0.98 + (dt > 0.03 ? 1 : 0); G.frames = (G.frames || 0) + 1;
+    G.slowN = (G.slowN || 0) * 0.98 + (dt > 0.03 && !G.cine ? 1 : 0); G.frames = (G.frames || 0) + 1;
     G.fastN = dt < 0.022 ? (G.fastN || 0) + 1 : 0;
-    if (G.slowN > 30 && G.frames > 120 && G.resK > 0.7) { G.resK = Math.max(0.64, G.resK * 0.8); G.slowN = 0; G.frames = 0; G.fastN = 0; G.resize(); }
+    if (G.slowN > 34 && G.frames > 180 && G.resK > 0.99) { G.resK = 0.82; /* one small step, never a blurry picture */ G.slowN = 0; G.frames = 0; G.fastN = 0; G.resize(); }
     else if (G.resK < 1 && G.fastN > 360) { G.resK = Math.min(1, G.resK * 1.25); G.fastN = 0; G.slowN = 0; G.frames = 0; G.resize(); }
   }
   const KC = CB.KillCam;
@@ -741,8 +741,8 @@ Game.bindInput = function () {
     area.addEventListener('pointerdown', (e) => { const box = e.target.closest && e.target.closest('.radio,.hintbox'); tap = box ? { box, x: e.clientX, y: e.clientY, t: e.timeStamp } : null; });
     area.addEventListener('pointerup', (e) => {
       const T = tap; tap = null;
-      if (!T || !G.sim || Math.hypot(e.clientX - T.x, e.clientY - T.y) > 12 || e.timeStamp - T.t > 450) return;
-      if (T.box._until > G.sim.t) T.box._until = G.sim.t; // fades out over half a second, then goes
+      if (!T || !G.sim || Math.hypot(e.clientX - T.x, e.clientY - T.y) > 12 || e.timeStamp - T.t > 900) return;
+      T.box._shut = true; if (T.box._until > G.sim.t) T.box._until = G.sim.t; // fades out over half a second, then goes
     });
   });
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);

@@ -263,7 +263,7 @@ KillCam.start = function (o) {
   const cs = o.sim.M && o.sim.M.cine, style = typeof cs === 'string' ? cs : cs && cs.style;
   K.take = style === 'take'; K.short = !K.take && (o.cut || KillCam.cut) === 'short';
   // the 3D film (src/21f_kc3d.js) wherever the phone can do it; the drawn one otherwise
-  K.g3 = !K.take && !KillCam.testRecipe && !KillCam.flat && kc3Ready(); K.O = null; K.pano0 = K.pano1 = false; K.rfKind = null; K.recoil = 0; K.tip0 = 0; K.tip3 = null; K.age3 = null; K.cut3 = null; K.hat3 = null; K.fall3 = null; K.dev3 = null; K.yawL = undefined; K.skull3 = null; K.glass3 = 0; K.back3 = 0; K.fit3 = null; K.live3 = false; K.flat3 = false; K.fadeIn3 = 1; K.fade0 = null; K.folV = null; K.preP = null; K.offP = null;
+  K.g3 = !K.take && !KillCam.testRecipe && !KillCam.flat && kc3Ready(); K.O = null; K.pano0 = K.pano1 = K.pano2 = false; K.pano = K.panoB = null; K.rfKind = null; K.recoil = 0; K.tip0 = 0; K.tip3 = null; K.age3 = null; K.cut3 = null; K.hat3 = null; K.fall3 = null; K.dev3 = null; K.yawL = undefined; K.skull3 = null; K.glass3 = 0; K.back3 = 0; K.fit3 = null; K.live3 = false; K.flat3 = false; K.fadeIn3 = 1; K.fade0 = null; K.folV = null; K.preP = null; K.offP = null; K.snap3 = false;
   K.tn = K.g3 ? (K.short ? kc3Short : h.part === 'head' ? kc3Tune : kc3Torso) : K.short ? kcShortTune : kcTune;
   // the round's direction and speed as it arrives
   let v = Math.hypot(h.vx || 0, h.vy || 0, h.vz || 0);
