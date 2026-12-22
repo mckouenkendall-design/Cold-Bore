@@ -106,11 +106,13 @@ View.prototype.drawLensWet = function (sim, cam) {
 };
 
 // Frost grown in over the dark rim of the glass in the cold: white feathers on black.
-View.prototype.drawFrost = function (sim, cam) {
-  const V = this, S = sim.S, ctx = V.ctx, snow = S.weather === 'snow', cold = snow || S.time === 'snow' || (S.look && S.look.dress === 'frost');
-  if (!cold || V.mode === 'plain') return;
-  const R = Math.min(V.RR || cam.hh, Math.hypot(cam.hw, cam.hh));
-  // frost: a feathery white fringe grown in from the rim (made once)
+View.prototype.frostK = function (sim) { // how thick it lies (0 for none)
+  const S = sim.S, snow = S.weather === 'snow', cold = snow || S.time === 'snow' || (S.look && S.look.dress === 'frost');
+  return !cold ? 0 : snow ? 0.7 : 0.45;
+};
+// A feathery white fringe grown in from the rim (made once, and laid into the picture of the rim).
+View.prototype.frostPicture = function () {
+  const V = this;
   if (!V.frostPic) {
     const N = 512, c = kxCanvas(N, N), g = c.getContext('2d'), D = makeRng(4242);
     g.strokeStyle = 'rgba(235,245,255,0.55)'; g.lineCap = 'round';
@@ -123,8 +125,7 @@ View.prototype.drawFrost = function (sim, cam) {
     }
     V.frostPic = c;
   }
-  const RR = (V.RR || R) * 0.985, k = snow ? 0.7 : 0.45;
-  ctx.save(); ctx.globalAlpha = k; ctx.drawImage(V.frostPic, cam.cx - RR, cam.cy - RR, RR * 2, RR * 2); ctx.restore();
+  return V.frostPic;
 };
 
 // The shooter's own hide, right in front of the objective and so far out of focus it is only a
@@ -138,8 +139,11 @@ View.prototype.drawHide = function (sim, cam) {
   ctx.save(); ctx.globalAlpha = 0.85 * k;
   if (kind === 'wall') {
     // the coping of the parapet: a dark soft band with a lit top edge, along the very bottom
-    const top = yb - H * 0.07; ctx.drawImage(kxBlob(ink), x0 - W * 0.2, top - H * 0.05, W * 1.4, H * 0.3);
-    ctx.globalAlpha = 0.3 * k; ctx.drawImage(kxBlob(dark > 0.5 ? '#3a4660' : '#d8c8b0'), x0 - W * 0.1, top - H * 0.035, W * 1.2, H * 0.05);
+    ctx.globalAlpha = k;
+    V.hideStrip(ink + dark, x0, yb - H * 0.13, W, H * 0.13, (g) => {
+      const top = yb - H * 0.07; g.globalAlpha = 0.85; g.drawImage(kxBlob(ink), x0 - W * 0.2, top - H * 0.05, W * 1.4, H * 0.3);
+      g.globalAlpha = 0.3; g.drawImage(kxBlob(dark > 0.5 ? '#3a4660' : '#d8c8b0'), x0 - W * 0.1, top - H * 0.035, W * 1.2, H * 0.05);
+    });
   } else if (kind === 'grass') {
     // a few blurred blades leaning up into the bottom of the picture
     const col = S.time === 'snow' ? '#c8d2dc' : dark > 0.5 ? '#04080a' : mix('#3a5a32', S.pal.amb, S.pal.ambT * 0.6), sway = Math.sin(V.rt * 0.9) * 6 + (sim.wind() || 0) * 2;
@@ -153,9 +157,15 @@ View.prototype.drawHide = function (sim, cam) {
       }
       ctx.fill();
     }
-    ctx.globalAlpha = 0.6 * k; ctx.drawImage(kxBlob(col), x0 - W * 0.2, yb - H * 0.06, W * 1.4, H * 0.18);
+    ctx.globalAlpha = 0.6 * k; V.hideStrip(col, x0, yb - H * 0.07, W, H * 0.07, (g) => g.drawImage(kxBlob(col), x0 - W * 0.2, yb - H * 0.06, W * 1.4, H * 0.18));
   }
   ctx.restore();
+};
+// The blurred band along the bottom never changes, so it is painted once at the screen's own size.
+View.prototype.hideStrip = function (key, x, y, w, h, paint) {
+  const V = this, ctx = V.ctx, d = V.dpr, wd = Math.ceil(w * d) + 1, hd = Math.ceil(h * d) + 1, k = key + wd + 'x' + hd; x = Math.round(x * d); y = Math.round(y * d);
+  if (V._hideKey !== k) { const c = V.sheet('_hideC', wd, hd), g = c.g; V._hideKey = k; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, wd, hd); g.setTransform(d, 0, 0, d, -x, -y); paint(g); }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(V._hideC, x, y); ctx.restore();
 };
 
 // How strongly the reticle lights up: off by day, coming on as the light goes, full at night.
@@ -211,25 +221,53 @@ function lensPaint(g, edge, solid) { // g: the glass has radius 1 / LENS_PAD, ce
     ring(1.004, 0.0042, lg); ring(1.016, 0.0024, 'rgba(120,140,165,0.1)');
   }
 }
+// The rim is painted once at exactly the size it has on this screen, with a little to spare round the
+// edge for the recoil, and laid down on whole pixels: a straight copy costs a tenth of a stretched one.
+// Only while a shot has it swelling or shrinking is it stretched. In the cold its frost is part of it.
 View.prototype.drawRim = function (sim, cam) {
-  const V = this, ctx = V.ctx, R = V.RR, edge = glassOf(sim.st).edge;
+  const V = this, ctx = V.ctx, R = V.RR, edge = glassOf(sim.st).edge, dpr = V.dpr;
   if (V.mode === 'plain') { ctx.save(); ctx.translate(cam.cx, cam.cy); ctx.scale(R * LENS_PAD, R * LENS_PAD); lensPaint(ctx, edge, false); ctx.restore(); return; }
-  const px = Math.min(1600, Math.round(R * 2 * LENS_PAD * Math.min(V.dpr, 1.6))), key = px + ':' + edge;
-  if (!V._rim || V._rimKey !== key) { V._rim = lensSprite(px, (g) => lensPaint(g, edge, true)); V._rimKey = key; }
-  V.lensBlit(V._rim, cam.cx, cam.cy, R * LENS_PAD * (V.rk || 1));
+  const fk = V.frostK(sim), rp = R * LENS_PAD, ew = Math.ceil(Math.min(rp, V.W / 2 + 14) * dpr), eh = Math.ceil(Math.min(rp, V.H / 2 + 42) * dpr), key = ew + ':' + eh + ':' + R + ':' + edge + ':' + fk;
+  if (!V._rim || V._rimKey !== key) {
+    const c = V._rim || kxCanvas(1, 1), k = rp * dpr; c.width = ew * 2; c.height = eh * 2; const g = c.getContext('2d');
+    g.setTransform(k, 0, 0, k, ew, eh); lensPaint(g, edge, true);
+    if (fk) { const q = R * 0.985 * dpr; g.setTransform(1, 0, 0, 1, ew, eh); g.globalAlpha = fk; g.drawImage(V.frostPicture(), -q, -q, q * 2, q * 2); }
+    V._rim = c; V._rimKey = key;
+  }
+  V.lensBlit(V._rim, cam.cx, cam.cy, ew / dpr, eh / dpr, V.rk || 1);
 };
-// Lay a round sprite over the picture, half-size r, and black out whatever it does not reach.
-View.prototype.lensBlit = function (pic, x, y, r, a) {
-  const V = this, ctx = V.ctx, W = V.W, H = V.H, x0 = x - r, y0 = y - r, x1 = x + r, y1 = y + r;
-  if (a !== undefined) ctx.globalAlpha = a;
-  ctx.drawImage(pic, x0, y0, r * 2, r * 2);
+// Lay a sprite over the picture, half-size rx by ry (made at the screen's own size) scaled by k, and
+// black out whatever it does not reach.
+View.prototype.lensBlit = function (pic, x, y, rx, ry, k) {
+  const V = this, ctx = V.ctx, W = V.W, H = V.H, dpr = V.dpr, still = Math.abs(k - 1) < 0.0008;
+  if (!still) { rx *= k; ry *= k; }
+  let x0 = x - rx, y0 = y - ry;
+  if (still) { x0 = Math.round(x0 * dpr) / dpr; y0 = Math.round(y0 * dpr) / dpr; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(pic, Math.round(x0 * dpr), Math.round(y0 * dpr)); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  else { ctx.imageSmoothingEnabled = false; ctx.drawImage(pic, x0, y0, rx * 2, ry * 2); ctx.imageSmoothingEnabled = true; } // (a few hundredths of a second in full recoil)
+  const x1 = x0 + rx * 2, y1 = y0 + ry * 2;
   if (x0 > 0 || y0 > 0 || x1 < W || y1 < H) {
     ctx.fillStyle = '#020305'; ctx.beginPath();
-    if (x0 > -1) ctx.rect(0, 0, x0 + 0.6, H); if (x1 < W + 1) ctx.rect(x1 - 0.6, 0, W - x1 + 1, H);
+    if (x0 > 0) ctx.rect(0, 0, x0 + 0.6, H); if (x1 < W) ctx.rect(x1 - 0.6, 0, W - x1 + 1, H);
     if (y0 > 0) ctx.rect(0, 0, W, y0 + 0.6); if (y1 < H) ctx.rect(0, y1 - 0.6, W, H - y1 + 1);
     ctx.fill();
   }
-  ctx.globalAlpha = 1;
+};
+// A see-through sheet at half the screen's sharpness, for shading so soft that nobody could tell. Everything
+// soft that lies together is laid on it first, then the sheet goes over the picture once.
+//   veil(n) hands out sheet n, wiped, in the same units as the screen; veilDown lays it over the picture.
+View.prototype.veil = function (n) {
+  const V = this, L = V._veils || (V._veils = []), w = Math.ceil(V.W * V.dpr / 2), h = Math.ceil(V.H * V.dpr / 2);
+  let c = L[n]; if (!c) { c = L[n] = kxCanvas(w, h); c.g = c.getContext('2d'); }
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.setTransform(V.dpr / 2, 0, 0, V.dpr / 2, 0, 0); return g;
+};
+View.prototype.veilDown = function (n, xl, xr) { // xl, xr: leave out the strip between these two (CSS px), it is empty
+  const V = this, ctx = V.ctx, c = V._veils[n], w = c.width, h = c.height;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
+  const a = xl === undefined ? w : clamp(Math.ceil(xl * V.dpr / 2), 0, w), b = xl === undefined ? w : clamp(Math.floor(xr * V.dpr / 2), a, w);
+  if (a > 0) ctx.drawImage(c, 0, 0, a, h, 0, 0, a * 2, h * 2);
+  if (b < w) ctx.drawImage(c, b, 0, w - b, h, b * 2, 0, (w - b) * 2, h * 2);
+  ctx.restore();
 };
 
 // Once a frame: how sharp the picture is, how far the breath-hold has closed in, the heartbeat.
@@ -249,13 +287,32 @@ View.prototype.lensTick = function (sim, dt) {
 // Out of focus: the finished picture is taken down to a fifth of its size and laid back over itself.
 // Only while the zoom ring turns and for a moment after a shot; a sharp picture costs nothing.
 View.prototype.drawSoft = function (cam) {
-  const V = this, a = V.soft || 0; if (a < 0.05 || V.mode === 'plain') return;
-  const ctx = V.ctx, cv = ctx.canvas, w = Math.max(8, Math.round(cv.width / 5)), h = Math.max(8, Math.round(cv.height / 5));
-  if (!V._softC || V._softC.width !== w || V._softC.height !== h) { V._softC = kxCanvas(w, h); V._softG = V._softC.getContext('2d'); V._softG.imageSmoothingQuality = 'medium'; }
-  V._softG.globalCompositeOperation = 'copy'; V._softG.drawImage(cv, 0, 0, w, h);
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(0.9, a * 1.1); ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(V._softC, 0, 0, cv.width, cv.height);
+  const V = this, a = V.soft || 0; if (a < 0.05 || V.mode === 'plain' || V.lite > 1) return;
+  const ctx = V.ctx, cv = ctx.canvas, w = Math.ceil(cv.width / 2), h = Math.ceil(cv.height / 2), w5 = Math.round(cv.width / 5), h5 = Math.round(cv.height / 5);
+  // down to a half (each pixel an even mix of four), then to a fifth, and up again
+  const mid = V.sheet('_softB', w, h), c = V.sheet('_softC', w5, h5);
+  mid.g.globalCompositeOperation = 'copy'; mid.g.drawImage(cv, 0, 0, w * 2, h * 2, 0, 0, w, h);
+  c.g.globalCompositeOperation = 'copy'; c.g.drawImage(mid, 0, 0, w5, h5);
+  mid.g.drawImage(c, 0, 0, w, h); // (half-way back up smoothly; the last doubling is of a blur, so it needs no smoothing)
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(0.9, a * 1.1); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(mid, 0, 0, w * 2, h * 2);
   ctx.restore();
+};
+// Smoke and the like, many big soft puffs over one another: they are laid on a sheet a quarter of the
+// screen's sharpness (puffs() hands it out wiped, in screen units), then go over the picture in one.
+View.prototype.puffs = function () {
+  const V = this, w = Math.ceil(V.W * V.dpr / 4), h = Math.ceil(V.H * V.dpr / 4), g = V.sheet('_puffC', w, h).g;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h); g.setTransform(V.dpr / 4, 0, 0, V.dpr / 4, 0, 0); return g;
+};
+View.prototype.puffsDown = function () {
+  const V = this, ctx = V.ctx, c = V._puffC, mid = V.sheet('_softB', Math.ceil(V.W * V.dpr / 2), Math.ceil(V.H * V.dpr / 2)); // (the same half-size sheet the focus uses, never at the same moment)
+  mid.g.globalCompositeOperation = 'copy'; mid.g.drawImage(c, 0, 0, c.width * 2, c.height * 2);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; ctx.drawImage(mid, 0, 0, mid.width * 2, mid.height * 2); ctx.restore();
+};
+// A working canvas kept under a name on the view, at least the size asked for.
+View.prototype.sheet = function (name, w, h) {
+  let c = this[name]; if (!c) { c = this[name] = kxCanvas(w, h); c.g = c.getContext('2d'); } else if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  return c;
 };
 
 // The eye-box: the black crescent that swings in when the rifle moves faster than your eye can
@@ -263,32 +320,39 @@ View.prototype.drawSoft = function (cam) {
 // beating softly with your pulse, warmer and closer as your air runs out.
 View.prototype.drawEyeBox = function (sim, cam) {
   const V = this, ctx = V.ctx, R = V.RR, cx = cam.cx, cy = cam.cy; if (V.mode === 'plain') return;
-  const c = V.calm || 0;
+  const c = V.calm || 0, g = V.veil(0);
   if (c > 0.02) {
     if (!V._calmPic) V._calmPic = lensSprite(256, (g) => { const q = g.createRadialGradient(0, 0, 0.2, 0, 0, 1); q.addColorStop(0, 'rgba(4,9,20,0)'); q.addColorStop(0.35, 'rgba(4,9,20,0.2)'); q.addColorStop(0.7, 'rgba(3,6,14,0.66)'); q.addColorStop(1, 'rgba(1,2,6,0.94)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
     if (!V._burnPic) V._burnPic = lensSprite(128, (g) => { const q = g.createRadialGradient(0, 0, 0.3, 0, 0, 1); q.addColorStop(0, 'rgba(120,16,10,0)'); q.addColorStop(0.6, 'rgba(120,16,10,0.22)'); q.addColorStop(1, 'rgba(90,8,6,0.7)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
     const beat = V.thump * (0.02 + 0.05 * V.low), r = R * (1.16 - 0.1 * c - 0.12 * V.low - beat);
-    ctx.globalAlpha = clamp(c * (0.82 + beat), 0, 1); ctx.drawImage(V._calmPic, cx - r, cy - r, r * 2, r * 2);
-    ctx.fillStyle = 'rgba(1,2,6,0.94)'; if (cx - r > 0) ctx.fillRect(0, 0, cx - r + 0.5, V.H); if (cx + r < V.W) ctx.fillRect(cx + r - 0.5, 0, V.W, V.H);
-    if (V.low > 0.02) { ctx.globalAlpha = clamp(c * V.low * (0.4 + 0.6 * V.thump), 0, 1); const rr = R * 1.05; ctx.drawImage(V._burnPic, cx - rr, cy - rr, rr * 2, rr * 2); }
-    ctx.globalAlpha = 1;
-    // how much air is left, as two hairlines either side of the crosshair closing toward the bottom
-    if (!V.noReticle && sim.sh.holding) {
-      const f = clamp(sim.sh.breath / sim.st.breath, 0, 1), ra = Math.min(R, V.hh) * 0.47, len = 0.62 * f;
-      ctx.lineCap = 'round';
-      for (let pass = 0; pass < 2; pass++) {
-        ctx.beginPath(); ctx.arc(cx, cy, ra, 0.62 - len * 2, 0.62); ctx.moveTo(cx + Math.cos(Math.PI - 0.62) * ra, cy + Math.sin(Math.PI - 0.62) * ra); ctx.arc(cx, cy, ra, Math.PI - 0.62, Math.PI - 0.62 + len * 2);
-        ctx.lineWidth = pass ? 1.4 : 3; ctx.strokeStyle = pass ? (V.low > 0.25 ? 'rgba(255,120,96,' : 'rgba(170,214,255,') + (0.75 * c).toFixed(3) + ')' : 'rgba(0,0,0,' + (0.3 * c).toFixed(3) + ')'; ctx.stroke();
-      }
-      ctx.lineCap = 'butt';
-    }
+    g.globalAlpha = clamp(c * (0.82 + beat), 0, 1); g.drawImage(V._calmPic, cx - r, cy - r, r * 2, r * 2);
+    g.fillStyle = 'rgba(1,2,6,0.94)'; if (cx - r > 0) g.fillRect(0, 0, cx - r + 0.5, V.H); if (cx + r < V.W) g.fillRect(cx + r - 0.5, 0, V.W, V.H);
+    if (V.low > 0.02) { g.globalAlpha = clamp(c * V.low * (0.4 + 0.6 * V.thump), 0, 1); const rr = R * 1.05; g.drawImage(V._burnPic, cx - rr, cy - rr, rr * 2, rr * 2); }
+    g.globalAlpha = 1;
   }
   // (always there: a breath of shadow on one side of the rim that drifts with the sway)
   if (!V._boxPic) V._boxPic = lensSprite(384, (g) => { const u = 1 / 1.7, q = g.createRadialGradient(0, 0, u * 0.74, 0, 0, u * 1.02); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(0.35, 'rgba(0,0,0,0.16)'); q.addColorStop(0.75, 'rgba(0,0,0,0.72)'); q.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
   // (its middle is empty, so while it is near the centre only the two sides are laid down)
-  const k = V.rk || 1, ox = -V.shadowX, oy = -V.shadowY + V.blackout * R * 0.2, q = R * 0.74 * k - Math.hypot(ox, oy), hh = V.H / 2 + Math.abs(cy - V.H / 2), side = q > hh ? Math.sqrt(q * q - hh * hh) : 0;
-  if (side > 20) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cx - side, V.H); ctx.rect(cx + side, 0, V.W - cx - side, V.H); ctx.clip(); }
-  V.lensBlit(V._boxPic, cx + ox, cy + oy, R * 1.7 * k, 1);
-  if (side > 20) ctx.restore();
+  const k = V.rk || 1, ox = -V.shadowX, oy = -V.shadowY + V.blackout * R * 0.2, q = R * 0.74 * k - Math.hypot(ox, oy), hh = V.H / 2 + Math.abs(cy - V.H / 2), side = q > hh ? Math.sqrt(q * q - hh * hh) : 0, split = side > 20;
+  const bx = cx + ox, by = cy + oy, br = R * 1.7 * k, bs = 384 / (br * 2);
+  if (split) { // the two outer thirds of the ring, each cut from the picture where it starts to show
+    const xl = cx - side, xr = cx + side, wl = xl - (bx - br), wr = bx + br - xr;
+    if (wl > 0) g.drawImage(V._boxPic, 0, 0, wl * bs, 384, bx - br, by - br, wl, br * 2);
+    if (wr > 0) g.drawImage(V._boxPic, (xr - (bx - br)) * bs, 0, wr * bs, 384, xr, by - br, wr, br * 2);
+  } else g.drawImage(V._boxPic, bx - br, by - br, br * 2, br * 2);
+  g.fillStyle = '#020305';
+  if (bx - br > 0) g.fillRect(0, 0, bx - br + 0.6, V.H); if (bx + br < V.W) g.fillRect(bx + br - 0.6, 0, V.W, V.H);
+  if (by - br > 0) g.fillRect(0, 0, V.W, by - br + 0.6); if (by + br < V.H) g.fillRect(0, by + br - 0.6, V.W, V.H);
+  if (split && c <= 0.02) V.veilDown(0, cx - side, cx + side); else V.veilDown(0);
+  // how much air is left, as two hairlines either side of the crosshair closing toward the bottom
+  if (c > 0.02 && !V.noReticle && sim.sh.holding) {
+    const f = clamp(sim.sh.breath / sim.st.breath, 0, 1), ra = Math.min(R, V.hh) * 0.47, len = 0.62 * f;
+    ctx.lineCap = 'round';
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.beginPath(); ctx.arc(cx, cy, ra, 0.62 - len * 2, 0.62); ctx.moveTo(cx + Math.cos(Math.PI - 0.62) * ra, cy + Math.sin(Math.PI - 0.62) * ra); ctx.arc(cx, cy, ra, Math.PI - 0.62, Math.PI - 0.62 + len * 2);
+      ctx.lineWidth = pass ? 1.4 : 3; ctx.strokeStyle = pass ? (V.low > 0.25 ? 'rgba(255,120,96,' : 'rgba(170,214,255,') + (0.75 * c).toFixed(3) + ')' : 'rgba(0,0,0,' + (0.3 * c).toFixed(3) + ')'; ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
   if (V.blackout > 0.03) { ctx.fillStyle = 'rgba(0,0,0,' + V.blackout * 0.35 + ')'; ctx.fillRect(cx - cam.hw * 1.3, cy - cam.hh * 1.3, cam.hw * 2.6, cam.hh * 2.6); }
 };

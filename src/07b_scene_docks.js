@@ -43,7 +43,7 @@ function dkGlow(ctx, x, y, r, rgb, a, ry) {
   if (!(a > 0.004)) return;
   const ga = ctx.globalAlpha, op = ctx.globalCompositeOperation; ry = ry || r;
   ctx.globalAlpha = ga * Math.min(1, a); ctx.globalCompositeOperation = 'lighter';
-  ctx.drawImage(dkGlowPic(rgb), x - r, y - ry, r * 2, ry * 2);
+  kxSoft(ctx, 'd' + rgb, dkGlowPic(rgb), x - r, y - ry, r * 2, ry * 2);
   ctx.globalAlpha = ga; ctx.globalCompositeOperation = op;
 }
 // A beacon that swells and fades instead of snapping on and off. It is lit
