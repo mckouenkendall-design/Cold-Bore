@@ -145,7 +145,7 @@ function owJob(seed, n, A, lv) {
     J.time = lerp(24, 13, h); J.head = 'Find him'; J.text = owCap(owSay(w)) + '.'; J.bad = 'He is gone';
   } else if (kind === 'drop') {
     const w = owWho(R, { bag: false }), b = owWho(R, { notCoat: w.coat, notHat: w.hat[1] }), dir = R.chance(0.5) ? 1 : -1, v = lerp(1.0, 1.4, h);
-    w.bag = 1; w.bagCol = R.pick(['red', 'yellow', 'green', 'blue']); // (always a duffel bag; its colour is the clue)
+    w.bag = 1; w.bagCol = R.pick(['red', 'yellow', 'green', 'blue'].filter((c) => c !== b.hat[1])); // (always a duffel bag; its colour is the clue)
     const bx = dir * R.r(2, half * 0.55), D = lerp(17, 14.5, h);
     put('b', b, bx, { part: 'b', anim: 'phone', face: -dir });
     put('t', w, bx - dir * D, { part: 't', anim: 'smoke', face: dir, go: { x: bx - dir * 0.8, v } });
@@ -393,7 +393,7 @@ function owLeft(sim) { const W = sim.ow, J = W && W.job; if (!J) return null; if
 // The mission.
 function owMission(o) {
   const arena = o.arena ? OW_ARENA_BY_ID[o.arena] : owArenaOf(o.seed);
-  const O = { seed: o.seed, daily: !!o.daily, arena, lives: o.lives };
+  const O = { seed: o.seed, daily: !!o.daily, day: o.day, arena, lives: o.lives };
   return {
     id: 'overwatch', practice: true, ow: O, ch: 0, title: o.daily ? 'Daily contract' : 'Overwatch', range: 0,
     objective: o.daily ? 'Six jobs, one after another. Three mistakes and it is over.' : 'Jobs come in one at a time. Three mistakes and you are out.', brief: '',

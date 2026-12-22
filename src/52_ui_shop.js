@@ -1,13 +1,14 @@
 // ---------------------------------------------------------------------------
-// What changes every day: the daily contract (marked on the case board, the briefing and the
-// title) and Pip's shelf (on the Caches page). Both turn over at midnight. See 39_progress.js.
+// What changes every day: the daily contract's line on the title (the contract itself is six
+// Overwatch jobs, 56_ui_overwatch.js) and Pip's shelf (on the Caches page). Both turn over at midnight.
 // ---------------------------------------------------------------------------
-UI.isDaily = function (M) { const dl = Progress.daily(); return !!(dl && M && dl.id === M.id && !dl.paid); };
-UI.dailyPay = function (M) { const dl = Progress.daily(); return UI.isDaily(M) ? ` <b class="dly">Today it is the daily contract: win it again for ${fmtCr(dl.cr)} credits and ${dl.xp} xp more.</b>` : ''; };
-// One line for the title card and the board.
+UI.isDaily = function () { return false; }; // (no story contract is ever the daily one any more; the briefing still asks)
+UI.dailyPay = function () { return ''; };
+// One line for the title card.
 UI.dailyLine = function () {
-  const dl = Progress.daily(); if (!dl) return '';
-  return dl.paid ? 'Daily done. A new one at midnight.' : 'Daily, double fee: ' + esc(dl.M.title);
+  if (!CB.Overwatch || !CB.Overwatch.open()) return '';
+  const T = CB.Overwatch.daily(); if (T.done) return 'Daily contract done. ' + (T.streak > 1 ? T.streak + ' days in a row.' : 'A new one at midnight.');
+  return 'Daily contract: ' + fmtCr(T.cr) + ' credits' + (T.cache ? ' and a cache' : '') + (T.streak ? '. Day ' + T.next + ' in a row.' : '.');
 };
 
 // Pip's shelf, at the top of the Caches page.
