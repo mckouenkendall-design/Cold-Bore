@@ -5,6 +5,22 @@
 // The key light itself (S.key: side, height, colours) is worked out in 04_scenekit.js.
 // ---------------------------------------------------------------------------
 
+// ---- vertical shading as a strip -------------------------------------------------------------------
+// A canvas gradient over a big area is dear on a phone; a picture one pixel wide stretched across the
+// same area is not. stops: [[0 bottom .. 1 top, 'rgba()'], ...]. It is drawn with kxVFill, in a view
+// whose y runs up, over any part (ya to yb) of the whole height (y0 to y1) the shading covers.
+const kxVGrads = {};
+function kxVGrad(name, stops) {
+  let c = kxVGrads[name]; if (c) return c;
+  c = kxVGrads[name] = kxCanvas(1, 256); const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  for (let i = 0; i < stops.length; i++) gr.addColorStop(stops[i][0], stops[i][1]);
+  g.fillStyle = gr; g.fillRect(0, 0, 1, 256); return c;
+}
+function kxVFill(ctx, pic, x, w, y0, y1, ya, yb) {
+  if (ya < y0) ya = y0; if (yb > y1) yb = y1; if (yb <= ya || w <= 0) return;
+  const k = 256 / (y1 - y0); ctx.drawImage(pic, 0, (ya - y0) * k, 1, Math.max(0.01, (yb - ya) * k), x, ya, w, yb - ya);
+}
+
 // ---- shadows along the ground ---------------------------------------------------------------
 // Anything that stands on a plane can say so with kxCast. All the shadows of one plane are one
 // shape and one fill, laid just before the first thing that throws one, so they never darken

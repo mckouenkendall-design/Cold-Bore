@@ -132,12 +132,13 @@ function makeScene(o) {
   //   3. the haze of distance. Everything well behind the people gets a little more of it and
   //      everything well in front a little less, so the planes separate like paper cut-outs
   S.key = pal.key = kxKeyLight(S);
-  const toneMemo = new Map();
+  const noPlane = {};
   S.tone = (hex, P, selfLit) => {
-    const hz = P ? kxDepthHaze(S, P) : 0, key = hex + (selfLit ? '*' : '|') + hz.toFixed(3);
-    let c = toneMemo.get(key); if (c) return c;
-    c = mix(selfLit ? mix(hex, pal.amb, pal.ambT * 0.2) : kxHourTone(S, mix(hex, pal.amb, pal.ambT)), pal.fog, hz);
-    if (toneMemo.size < 6000) toneMemo.set(key, c);
+    // (some draw functions ask for colours every frame, so each plane remembers its answers)
+    const Q = P || noPlane, tag = selfLit ? '_tnL' : '_tn', memo = Q[tag] || (Q[tag] = new Map());
+    let c = memo.get(hex); if (c) return c;
+    c = mix(selfLit ? mix(hex, pal.amb, pal.ambT * 0.2) : kxHourTone(S, mix(hex, pal.amb, pal.ambT)), pal.fog, P ? kxDepthHaze(S, P) : 0);
+    if (memo.size < 3000) memo.set(hex, c);
     return c;
   };
   S.obj = (ob) => {
@@ -222,6 +223,12 @@ function kxBlob(col) {
 // The falloff of lamp light with distance, as a fraction of 1.3 x reach. This is the
 // same curve S.lightAt uses: full out to 0.3 of the reach, gone at 1.3 of the reach.
 function kxFall(q) { return q >= 1 ? 0 : 1 - smooth(1.3 * q - 0.3); }
+// Where on this plane's card the ground of the next plane nearer to us begins: everything below that
+// line is painted over by it, so it need not be painted twice.
+function kxNextGround(S, P, e) {
+  if (P._next === undefined) { P._next = null; for (let i = 0; i < S.planes.length; i++) { const q = S.planes[i]; if (q.z < P.z - 0.5 && q._floor !== undefined && (!P._next || q.z > P._next.z)) P._next = q; } }
+  const q = P._next; return q && q.z - e.ez > 6 ? kxOnY(e, P, q._floor, q.z) : -1e9;
+}
 // The pool a lamp throws on the ground: a round patch with the lamp falloff.
 function kxPool(col) {
   const key = 'p' + col; let c = kxSprites[key]; if (c) return c;
@@ -694,7 +701,7 @@ const K = {};
 //   o.cover    metres of ground in front of this plane after which a nearer plane's own
 //              ground hides it; nothing is painted beyond that (it would never be seen)
 K.ground = function (S, P, o) {
-  o = o || {};
+  o = o || {}; if (o.x0 === undefined && o.x1 === undefined && !o.layer) P._floor = o.y || 0;
   const y = o.y || 0, col = S.tone(o.col || S.pal.ground, P), x0 = o.x0 === undefined ? -4000 : o.x0, x1 = o.x1 === undefined ? 4000 : o.x1;
   const edge = o.edge ? S.tone(o.edge, P) : mix(col, '#ffffff', 0.12);
   P.groundY = y; P.groundMat = o.mat || S.groundMat;
@@ -732,6 +739,7 @@ K.ground = function (S, P, o) {
     // how far down the card anything needs painting: to the bottom of the view, or to where a nearer ground takes over
     let lo = env.y0 === undefined ? y - 400 : Math.max(y - 400, env.y0 - 1);
     if (o.cover && floor && e.ok && o.cover < d - 2) lo = Math.max(lo, y - hOf(o.cover + 1.5));
+    if (e.ok) lo = Math.max(lo, kxNextGround(S, P, e) - 0.4);
     P._kxLo = lo;   // lamps standing on this plane crop their pools here too
     // the base colour only down to where the road beyond a kerb, or the near pavement, takes over
     let baseLo = lo;
@@ -866,7 +874,7 @@ K.ground = function (S, P, o) {
     // detail layers lying on this ground (K.deco with ground: true): under the water and the light
     if (P.groundDeco) for (let i = 0; i < P.groundDeco.length; i++) P.groundDeco[i].draw(ctx, env);
     // the grain of the surface, and cloud shadow sliding over open ground
-    if (floor) {
+    if (floor && e.ok) {
       const sq = clamp(tilt * 2.2, 0.16, 0.7), gk = o.grain || (kind === 'road' ? 'asphalt' : kind === 'pavement' ? 'stucco' : S.time === 'snow' || S.groundMat === 'snow' || o.mat === 'snow' ? 'snow' : kxGreen(o.col || S.pal.ground) ? 'grass' : 'earth');
       if (o.grain !== false) {
         const hk = kind === 'pavement' && o.kerb ? hOf(o.kerb) : 0;

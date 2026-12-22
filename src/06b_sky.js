@@ -274,6 +274,19 @@ View.prototype.skyMoon = function (ctx, cam, sky, sx, sy, veiled) {
   const ppm = cam.ppm, r = 4.6 * ppm, hw = cam.hw, hh = cam.hh;
   if (sx < cam.cx - hw - r * 14 || sx > cam.cx + hw + r * 14 || sy < cam.cy - hh - r * 14 || sy > cam.cy + hh + r * 14) return;
   const full = 1 - Math.abs(sky.moon - 0.5) * 2, bright = 0.35 + 0.65 * full;
+  // at an ordinary zoom both glows are kept as one picture the size they are shown at: laying that
+  // down costs a third of stretching two small ones every frame
+  const gd = this.dpr || 1, gN = Math.round(r * 24 * gd);
+  if (!veiled && gN <= 1500) {
+    if (!sky._mg || sky._mg.N !== gN) {
+      const c = kxCanvas(gN, gN), g = c.getContext('2d'); g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 0.2 * bright; g.drawImage(kxBlob('#8ea2d8'), 0, 0, gN, gN); g.globalAlpha = 0.26 * bright; const k = gN * 5 / 12; g.drawImage(kxBlob('#dfe6ff'), gN / 2 - k / 2, gN / 2 - k / 2, k, k);
+      sky._mg = { N: gN, c };
+    }
+    const N = r * 2 > 180 ? 512 : r * 2 > 70 ? 256 : 128; ctx.drawImage(skyMoonPic(sky.moon, N), sx - r, sy - r, r * 2, r * 2);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(sky._mg.c, Math.round(sx * gd - gN / 2), Math.round(sy * gd - gN / 2)); ctx.restore();
+    return;
+  }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   // a wide faint halo first, behind the disc
   ctx.globalAlpha = (veiled ? 0.3 : 0.16) * bright; ctx.drawImage(kxBlob('#8ea2d8'), sx - r * 16, sy - r * 16, r * 32, r * 32);

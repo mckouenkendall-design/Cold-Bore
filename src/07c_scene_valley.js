@@ -352,8 +352,8 @@ K.alpPeaks = function (S, z, o) {
     if (nc) ctx.fill();
     // the foot of the range fades into the air of the valley
     if (env.y0 < base + Hh * hzTop) {
-      const g = ctx.createLinearGradient(0, base + Hh * (hzTop - 0.3), 0, base + Hh * hzTop); g.addColorStop(0, rgba(fogC, 0.5)); g.addColorStop(1, rgba(fogC, 0));
-      ctx.fillStyle = g; ctx.fillRect(xa, base - 80, xb - xa, Hh * hzTop + 80);
+      const f0 = base + Hh * (hzTop - 0.3); ctx.fillStyle = rgba(fogC, 0.5); if (f0 > env.y0) ctx.fillRect(xa, env.y0 - 1, xb - xa, f0 - env.y0 + 1);
+      kxVFill(ctx, kxVGrad('foot' + fogC, [[0, rgba(fogC, 0.5)], [1, rgba(fogC, 0)]]), xa, xb - xa, f0, base + Hh * hzTop, env.y0 - 1, env.y1 + 1);
     }
     ctx.restore();
     // ribbons of mist lying against the lower slopes
@@ -511,7 +511,7 @@ K.forestHill = function (S, z, o) {
     }
     // ---- the trees, row by row from the skyline down ----
     // detail by size on screen; deep in the haze only the shapes are worth drawing, and in flat snow light there is no sunny side
-    const pxh = env.s * th, tier = Math.min(pxh < 6 ? 0 : pxh < 26 ? 1 : pxh < 160 ? 2 : 3, hazy ? 1 : 3), nT = tier === 3 ? 6 : tier === 2 ? 4 : 3, fb = tier >= 2 ? 0.07 : 0, sunny = tier >= 2 && !snowy;
+    const pxh = env.s * th, tier = Math.min(pxh < 6 ? 0 : pxh < 26 ? 1 : pxh < 160 ? 2 : 3, hazy ? 1 : 3), nT = tier === 3 ? 6 : tier === 2 ? 4 : 3, fb = tier >= 2 ? 0.07 : 0, sunny = tier >= 2 && !snowy && (o.meadow || P.haze < 0.34);
     const swing = o.sway && tier >= 1, lean = dir * a * 0.05, osc = 0.006 + 0.024 * a, wt = env.t * (1.1 + a * 2.4), xe = env.x1 + th;
     for (let r = 0; r < TR.length; r++) {
       const arr = TR[r], ia = vlyFrom(arr, env.x0 - th); if (ia >= arr.length || arr[ia][0] >= xe) continue;
@@ -539,9 +539,7 @@ K.forestHill = function (S, z, o) {
       // a flat wash below the band (cheap), and the fade itself only across the band
       const xa = env.x0 - 5, w = env.x1 - env.x0 + 10;
       ctx.fillStyle = rgba(mistCol, mist[2]); ctx.fillRect(xa, mist[0] - mistDeep, w, mistDeep);
-      const g = ctx.createLinearGradient(0, mist[0], 0, mist[1]);
-      g.addColorStop(0, rgba(mistCol, mist[2])); g.addColorStop(1, rgba(mistCol, 0));
-      ctx.fillStyle = g; ctx.fillRect(xa, mist[0], w, mist[1] - mist[0]);
+      kxVFill(ctx, kxVGrad('mist' + mistCol + mist[2], [[0, rgba(mistCol, mist[2])], [1, rgba(mistCol, 0)]]), xa, w, mist[0], mist[1], env.y0 - 1, env.y1 + 1);
       // loose wisps drifting along the top of the mist
       const dr = alpDrift(env) * 1.6, sp = x1 - x0; let n = 0;
       ctx.fillStyle = rgba(mistCol, mist[2] * 0.55); ctx.beginPath();
@@ -798,7 +796,7 @@ K.chalet = function (S, P, o) {
     ctx.fillRect(x, eave - 0.16 - 0.55, w, 0.55);
     if (o.deck && s > 3) {
       const a = Math.max(x, o.deck[0], v0), b = Math.min(x + w, o.deck[1], v1);
-      if (b > a) { const g = ctx.createLinearGradient(0, fh - 0.18, 0, fh - 2.1); g.addColorStop(0, 'rgba(24,16,10,' + (0.34 * dim).toFixed(3) + ')'); g.addColorStop(1, 'rgba(24,16,10,0)'); ctx.fillStyle = g; ctx.fillRect(a, fh - 2.1, b - a, 1.92); }
+      if (b > a) { kxVFill(ctx, kxVGrad('eave' + dim, [[0, 'rgba(24,16,10,0)'], [1, 'rgba(24,16,10,' + (0.34 * dim).toFixed(3) + ')']]), a, b - a, fh - 2.1, fh - 0.18, env.y0, env.y1); }
     }
     // window surrounds: a timber lintel and a dark sill in the stone, a heavier frame in the logs
     ctx.fillStyle = beam; ctx.beginPath();
