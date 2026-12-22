@@ -131,3 +131,31 @@ UI.film = function (shots, done, o) {
   });
 };
 CB.cineTimes = cineTimes;
+
+// ---- the decisions -------------------------------------------------------------------------------
+// After a contract that turned on a choice, before the results: whose life it was, large, and the
+// choice in plain words. Their face changes with it. Then what it will mean. Nothing else on screen.
+UI.decided = function (M, res, done) {
+  const D = DECISION_BY_M[M.id], yes = !!Save.data.flags[D.flag], ways = Object.keys(D.ways).length, seen = Object.keys((Save.data.outcomes || {})[M.id] || {}).length, still = UI.calm();
+  let t = 0, over = false, n = 0;
+  const at = still ? [0, 0, 0] : [1.5, 3.4, 5.2], end = 14;
+  UI.render(`<div class="scr story cine decided ${yes ? 'lived' : 'died'}" data-a="next" data-quiet="1">
+    <div class="dd-glow"></div><canvas class="dd-face" data-portrait="${D.who}" data-mood="${still ? (yes ? 'calm' : 'gone') : 'alarm'}"></canvas>
+    <div class="dd-t"><p class="dd-q">${esc(D.q)}</p><h2 class="dd-s">${esc(D.ways[res.outcome.id] || (yes ? D.yes : D.no))}.</h2><p class="dd-s dd-l">${esc(D.later[yes ? 'yes' : 'no'])}</p><p class="dd-s dd-w">You have seen ${seen || 1} of the ${ways} ways this can go.</p></div>
+    <span class="cn-tap">Tap to continue</span></div>`, {
+    next() { if (over) return; if (n < 3) { t = at[2]; show(); return; } over = true; done(); },
+  }, 'is-story');
+  const root = UI.root.querySelector('.decided'), face = root.querySelector('.dd-face'), S = root.querySelectorAll('.dd-s');
+  const show = () => { while (n < 3 && t >= at[n]) { S[n].classList.add('on'); if (n === 0) { face.dataset.mood = yes ? (D.flag === 'arrestedAurel' ? 'grim' : 'calm') : 'gone'; root.classList.add('done'); if (!still) Sfx.ui('page'); } n++; if (n === 3) root.classList.add('waiting'); } };
+  UI.anim((dt) => { if (over || !root.isConnected) return false; t += Math.min(dt, 0.05); show(); if (t > end) { over = true; done(); return false; } return true; });
+};
+// While a choice is being made in the scope the edges of the picture close in. Called every frame by
+// the display (Game.updateHud); looks only a few times a second.
+CB.choiceEdge = function (G) {
+  const sim = G.sim, D = sim && DECISION_BY_M[sim.M.id]; let e = G._choice;
+  if (!D) { if (e) e.classList.remove('on'); return; }
+  if (!e || !e.isConnected) { e = G._choice = document.createElement('div'); e.className = 'h-choice'; const h = document.getElementById('hud'); h.insertBefore(e, h.firstChild); }
+  if (sim._chT !== undefined && Math.abs(sim.t - sim._chT) < 0.2) return; sim._chT = sim.t;
+  let on = false; try { on = !sim.winAt && !sim.failInfo && !G.cine && !!D.when(sim); } catch (x) { on = false; }
+  e.classList.toggle('on', on);
+};

@@ -143,6 +143,7 @@ UI.brief = function (M, keep) {
   const tcard = `<p class="tc-obj">${esc(objective)}</p>
     <div class="tcard"><canvas class="tc-fig"></canvas><div class="tc-b">${T.targets.map((t) => `<div class="tc-who">${t.name ? '<b>' + esc(t.name) + '</b>' : '<b>Look for</b>'}<ul>${t.pts.map((p) => '<li>' + esc(p) + '</li>').join('')}</ul></div>`).join('')}
     ${choice ? '<p class="choice">You have a decision to make here. It changes what comes later.</p>' : ''}</div></div>`;
+  const echo = CB.storyEcho && CB.storyEcho(M), echoHtml = echo ? `<div class="b-echo"><canvas data-portrait="${echo.who}"></canvas><p>${esc(echo.text)}</p></div>` : '';
   const say = `<div class="say brief-say">${pkey ? `<canvas class="sp-face" data-portrait="${pkey}"></canvas>` : ''}<div class="sp-t"><b>${esc(who)}</b>${lines.slice(0, 2).map((l) => '<p>' + esc(l.trim()) + '</p>').join('')}${lines.length > 2 ? `<details><summary>The rest of the message</summary>${lines.slice(2).map((l) => '<p>' + esc(l.trim()) + '</p>').join('')}</details>` : ''}</div></div>`;
   UI.render(`<div class="scr brief">
     <div class="split">
@@ -155,6 +156,7 @@ UI.brief = function (M, keep) {
       </div>
       <div class="main scroll">
         ${tcard}
+        ${echoHtml}
         ${say}
         ${!why && !st.quiet ? '<p class="note loud"><b>Your rifle is loud.</b> Everyone in earshot hears it unless something louder covers the shot.</p>' : ''}
         ${V.length > 1 ? `<div class="vant"><h4>Where to set up</h4><div class="vgrid">${V.map((v, i) => `<button class="vcard ${i === P.v ? 'on' : ''}" data-a="vant" data-i="${i}"><b>${esc(v.name)}</b>${v.tag ? '<em>' + esc(v.tag) + '</em>' : ''}<span>${esc(v.desc || '')}</span></button>`).join('')}</div></div>` : `<div class="vant one"><h4>Your position</h4><p>${esc(V[0].name)}. ${esc(V[0].desc || '')}</p></div>`}

@@ -32,10 +32,13 @@ const FAIL_TIP = {
 UI.results = function (M, res, last) {
   if (M.practice) { if (UI.drillResult && UI.drillResult(M, res, last)) return; UI.tab = 'range'; UI.hub(); return; }
   last = last || { missionId: M.id, opts: {} }; last.opts = last.opts || {};
-  const still = UI.grabStill(last); // before anything else can draw over the picture
-  const d = Save.data, recBefore = Object.assign({ stars: 0, ch: false }, d.missions[M.id] || {});
+  const held = res._held || null; // (coming back from the decision below: what was worked out before it)
+  const still = held ? held.still : UI.grabStill(last); // before anything else can draw over the picture
+  const d = Save.data, recBefore = held ? held.recBefore : Object.assign({ stars: 0, ch: false }, d.missions[M.id] || {});
   const guided = !!last.opts.guided;
-  const pay = Progress.apply(M, res, { gun: last.opts.gun, guided });
+  const pay = held ? held.pay : Progress.apply(M, res, { gun: last.opts.gun, guided });
+  // a contract that turned on a decision stops on it first (40b_cine.js); everything is already saved
+  if (!held && res.win && res.outcome && res.outcome.set && DECISION_BY_M[M.id]) { res._held = { still, recBefore, pay }; UI.decided(M, res, () => UI.results(M, res, last)); return; }
   const medals = pay.medals || [], mastery = pay.mastery;
   UI.shots = {}; UI.shotKeys = []; // a choice may have changed what later scenes look like
   const i = MISSIONS.indexOf(M), next = MISSIONS[i + 1];
@@ -67,7 +70,7 @@ UI.results = function (M, res, last) {
   const scoreCard = score ? `<div class="rew scorecard rv" data-k="extra"><h4>Score</h4>${(score.parts || []).map((p) => `<div class="rl"><span>${esc(p.label)}</span><b>${p.pts > 0 ? '+' : ''}${fmtCr(p.pts)}</b></div>`).join('')}<div class="rl tot"><span>Total</span><b>${fmtCr(score.total)}</b></div></div>` : '';
   const medalRow = medals.length ? `<div class="rs-medals rv" data-k="medals"><div class="mdrow">${medals.map((m) => `<div class="md t${m.tier} ${m.tiers === 1 ? 'once' : ''}"><canvas data-medal="${m.id}" data-tier="${m.tier}"></canvas><div><b>${esc(m.name)}</b><i class="mdt">${m.tiers > 1 ? MEDAL_TIER_NAME[m.tier] : 'Earned once'}</i><span>${esc(m.payText)}</span></div></div>`).join('')}</div></div>` : '';
   const mastRow = mastery && mastery.ups.length ? `<div class="rs-mast rv" data-k="medals"><h4>${esc(GUN_BY_ID[last.opts.gun] ? GUN_BY_ID[last.opts.gun].name : '')}: mastery ${CB.Mastery.level(last.opts.gun)} of 12</h4>${mastery.ups.map((u) => `<div class="rl"><span>${esc(u.text.replace(/^[^:]*: /, ''))}</span><b>${esc(u.pay || '')}</b></div>`).join('')}${mastery.skins.length ? `<div class="mskins">${mastery.skins.map((id) => `<span class="mskin own"><span class="ms-pic bed"><canvas data-gun="${last.opts.gun}" ${uiCfgAttr(Object.assign({}, gunCfg(last.opts.gun), { skin: id }))}></canvas></span><b>${esc(SKIN_BY_ID[id].name)}</b><i>New skin, this rifle only</i></span>`).join('')}</div>` : ''}</div>` : '';
-  const choiceNote = win && res.outcome && res.outcome.set ? `<div class="decision rv" data-k="extra"><span class="dstamp">Decision recorded</span><span>${pay.outcomeNew ? 'A new way this has gone. ' : ''}This choice changes later contracts. The dossier keeps every way it has gone; play it again to choose differently.</span></div>` : '';
+  const choiceNote = win && res.outcome && res.outcome.set ? `<div class="decision rv" data-k="extra"><span class="dstamp">${esc(DECISION_BY_M[M.id] && DECISION_BY_M[M.id].ways[res.outcome.id] || 'Decision recorded')}</span><span>${esc(DECISION_BY_M[M.id] ? DECISION_BY_M[M.id].later[d.flags[DECISION_BY_M[M.id].flag] ? 'yes' : 'no'] : 'This choice changes later contracts.')} You can play this again and choose differently.</span></div>` : '';
   const nextLabel = pay.storyEnd ? 'The ending' : next ? (pay.chapterDone ? 'Continue' : 'Next contract') : 'Contracts';
   // the shot itself: the longest of this run, and where it landed
   const far = win ? Math.round(stats.longest || 0) : 0, how = (res.kills || []).filter((k) => k.how === 'shot'), nHead = stats.heads || 0;

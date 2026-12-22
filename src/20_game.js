@@ -202,6 +202,7 @@ Game.placeHud = function () {
 Game.updateHud = function (dt) {
   const G = Game, h = G.hud, sim = G.sim, sh = sim.sh, st = sim.st, V = G.view, A = Save.data.settings.assist;
   const set = (e, s) => { if (e._s !== s) { e._s = s; e.innerHTML = s; } };
+  CB.choiceEdge(G);
   const r = V.rangeInfo, canRange = A !== 'veteran' || st.scope.lrf, mark = V.markFor(sim);
   set(h.sRange.firstChild, mark ? 'MARKED' : 'RANGE'); h.sRange.classList.toggle('marked', !!mark);
   set(h.sRange.lastChild, canRange ? (r && r.d ? Math.round(r.d) + '<em> m</em>' : 'sky') : 'by eye');
@@ -347,7 +348,7 @@ Game.speaker = function (box, who) {
       const S = 44, dpr = Math.min(3, window.devicePixelRatio || 1), cv = document.createElement('canvas');
       cv.width = cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px';
       const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
-      CB.portrait(ctx, who, 0, 0, S, 'radio');
+      CB.portraitLive(cv, who, S, 'talk');
       box.appendChild(cv); box.classList.add('pic'); return;
     } catch (e) { box.innerHTML = ''; }
   }

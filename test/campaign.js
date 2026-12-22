@@ -40,6 +40,7 @@ const path = require('path');
       if (mode === 'thrifty') { r.res.stars = 1; r.res.clean = false; r.res.challenge = false; r.res.stats.duck = false; }
       UI.brief(M);
       UI.results(M, r.res, { missionId: M.id, opts: { gun: pick.gid } });
+      drain(); // (a contract that turned on a decision stops on it before the results)
       const head = (document.querySelector('.results h1') || {}).innerText;
       if (!/complete/i.test(head || '')) { log.push('RESULTS SCREEN WRONG for ' + M.id + ': ' + head); break; }
       if (document.querySelector('.cachebox')) { click('caches'); drain(); }

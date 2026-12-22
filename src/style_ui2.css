@@ -367,3 +367,17 @@ body.portrait .brief .split > .side > * { margin-bottom: 0; }
 body.portrait .story.cine.film .st-in { bottom: calc(7% + 40px + var(--sab)); }
 @media (max-height: 380px) { .story.cine.film .st-in { --fs: 18.5px; } .story.cine.film .st-in h2 { font-size: 38px; } .film .st-face { width: 66px; height: 66px; } }
 @media (prefers-reduced-motion: reduce) { .film .cl, .film .st-in.in h2, .film .st-in.in .st-k, .film .st-in.in .st-face { transition: none; animation: none; } }
+
+/* a decision, once it is made: the face, the choice, what it means */
+.story.cine.decided { flex-direction: row; align-items: center; justify-content: center; gap: 5%; padding: calc(var(--sat) + 16px) calc(var(--sar) + 32px) calc(var(--sab) + 16px) calc(var(--sal) + 32px); background: #07090c; }
+.dd-glow { position: absolute; inset: 0; background: radial-gradient(60% 90% at 22% 50%, rgba(255, 90, 72, .16), rgba(0, 0, 0, 0)); transition: opacity 1.2s; } .decided.done .dd-glow { opacity: 0; } .decided.lived::before, .decided.died::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s; background: radial-gradient(60% 90% at 22% 50%, rgba(255, 190, 110, .15), rgba(0, 0, 0, 0)); } .decided.died::before { background: radial-gradient(60% 90% at 22% 50%, rgba(110, 130, 160, .1), rgba(0, 0, 0, 0)); } .decided.done::before { opacity: 1; }
+.dd-face { position: relative; flex: none; width: min(56vh, 30vw, 260px); height: min(56vh, 30vw, 260px); animation: cnup .9s ease-out both; }
+.dd-t { position: relative; flex: 0 1 460px; min-width: 0; } .dd-q { font-size: 15px; line-height: 1.45; color: rgba(236, 230, 216, .72); animation: cnup .7s .5s ease-out both; }
+.decided h2 { margin: 12px 0 12px; font: 800 38px/1.04 var(--head); color: #f6f1e4; text-wrap: balance; } .dd-l { font: 400 19px/1.4 Georgia, "Iowan Old Style", "Times New Roman", serif; color: #ece6d8; text-wrap: pretty; } .dd-w { margin-top: 14px; font-size: 12.5px; color: rgba(236, 230, 216, .55); }
+.dd-s { opacity: 0; } .dd-s.on { opacity: 1; transition: opacity .7s ease-out; } h2.dd-s.on { animation: ddhit .45s cubic-bezier(.2, .9, .3, 1); } @keyframes ddhit { from { transform: scale(1.06); } }
+body.portrait .story.cine.decided { flex-direction: column; } @media (max-height: 380px) { .decided h2 { font-size: 32px; } .dd-l { font-size: 17.5px; } }
+@media (prefers-reduced-motion: reduce) { .dd-face, .dd-q, h2.dd-s.on { animation: none; } }
+/* an earlier choice, on the briefing it changed */
+.b-echo { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; } .b-echo canvas { width: 40px; height: 40px; flex: none; } .b-echo p { font-size: 13.5px; line-height: 1.4; font-weight: 600; color: var(--amber2); }
+.br em { display: block; margin-top: 3px; font-style: normal; font-size: 12px; line-height: 1.35; color: var(--dim); }
+.ce-decs { display: flex; flex-direction: column; gap: 10px; } @media (max-height: 400px) { .ce-decs { gap: 6px; } .ce-decs.many span { display: none; } .ce-decs.many canvas { width: 34px; height: 34px; } }
