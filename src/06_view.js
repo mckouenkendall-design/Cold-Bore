@@ -101,7 +101,10 @@ View.prototype.draw = function (sim, dt, simDt) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, V.W, V.H);
   ctx.save();
-  ctx.beginPath(); if (V.round) ctx.arc(cam.cx, cam.cy, V.R, 0, TAU); else ctx.rect(0, 0, V.W, V.H); ctx.clip();
+  ctx.beginPath();
+  // (held sideways, the tube of the scope is solid black to the left and right of the glass: nothing is painted under it)
+  cam.sw = V.mode === 'wide' ? Math.min(cam.hw, Math.ceil(V.RR * Math.max(1, V.rk || 1) * 1.004 + 3)) : cam.hw;
+  if (V.round) ctx.arc(cam.cx, cam.cy, V.R, 0, TAU); else { const a = cam.sw < cam.hw ? Math.max(0, Math.round((cam.cx - cam.sw) * dpr) / dpr) : 0, b = cam.sw < cam.hw ? Math.min(V.W, Math.round((cam.cx + cam.sw) * dpr) / dpr) : V.W; ctx.rect(a, 0, b - a, V.H); } ctx.clip();
   V._scopeDraw = true; V.drawWorld(sim, cam, dt, simDt); V._scopeDraw = false;
   V.drawGlassFx(sim, cam, dt);
   V.drawSoft(cam);
@@ -128,7 +131,7 @@ View.prototype.drawWorld = function (sim, cam, dt, simDt, o) {
   o = o || {};
   const V = this, ctx = V.ctx, dpr = V.dpr, S = sim.S, st = sim.st, pal = S.pal;
   V.cam = cam;
-  const cx = cam.cx, cy = cam.cy, hw = cam.hw, hh = cam.hh, ppm = cam.ppm;
+  const cx = cam.cx, cy = cam.cy, hw = cam.hw, hh = cam.hh, ppm = cam.ppm, sw = cam.sw || hw;
   const aim = { x: cam.ax, y: cam.ay }, eye = { x: cam.ex, y: cam.ey, z: cam.ez };
   const farStop = sim.farStop || 1e9;
   // ---- sky (06b_sky.js) ----
@@ -178,7 +181,7 @@ View.prototype.drawWorld = function (sim, cam, dt, simDt, o) {
     const s = (ppm * 1000) / d, tx = cx - s * eye.x - ppm * aim.x, ty = cy + s * eye.y + ppm * aim.y;
     curS = s; curTx = tx; curTy = ty;
     ctx.setTransform(dpr * s, 0, 0, -dpr * s, dpr * tx, dpr * ty);
-    env.s = s; env.px = 1 / s; env.x0 = (cx - hw - tx) / s; env.x1 = (cx + hw - tx) / s;
+    env.s = s; env.px = 1 / s; env.x0 = (cx - sw - tx) / s; env.x1 = (cx + sw - tx) / s;
     env.y0 = (ty - (cy + hh)) / s; env.y1 = (ty - (cy - hh)) / s;
     const items = P.items;
     for (let i = 0; i < items.length; i++) { const it = items[i]; if (it.layer !== 0 || it.x1 < env.x0 || it.x0 > env.x1) continue; it.draw(ctx, env); }
@@ -379,9 +382,8 @@ View.prototype.drawLens = function (sim, cam) {
   if (V.flash > 0.02) { ctx.fillStyle = 'rgba(255,244,214,' + V.flash * 0.5 + ')'; ctx.fillRect(cx - hw, cy - hh, hw * 2, hh * 2); }
   // the scope's own coating, flare, rain and frost on the lens, the hide (06d_glass.js)
   V.drawGlass(sim, cam);
-  // the tube and the rim of the glass, frost, the reticle, then the eye-box shadow over all of it
+  // the tube and the rim of the glass with its frost, the reticle, then the eye-box shadow over all of it
   V.drawRim(sim, cam);
-  V.drawFrost(sim, cam);
   if (V.mode !== 'plain' && !V.noReticle) { V.drawMark(sim, cam); V.drawReticleLit(sim, cam); }
   V.drawEyeBox(sim, cam);
 };

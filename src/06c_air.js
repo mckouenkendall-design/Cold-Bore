@@ -122,7 +122,7 @@ View.prototype.drawFogVeil = function (sim, cam) {
     const my = [-12, -4, 6, -20][i], wd = [420, 300, 520, 360][i] * ppm * 0.6, sp = (8 + i * 5) * (wind < 0 ? -1 : 1);
     const mx = ((((i * 260 + t * sp) % 1600) + 1600) % 1600) - 800, x = cam.cx + (mx - cam.ax) * ppm, y = cam.cy - (my - cam.ay) * ppm;
     if (x + wd < cam.cx - cam.hw || x - wd > cam.cx + cam.hw) continue;
-    ctx.globalAlpha = 0.22; ctx.drawImage(blob, x - wd, y - wd * 0.16, wd * 2, wd * 0.32);
+    ctx.globalAlpha = 0.22; kxSoft(ctx, 'b' + fog, blob, x - wd, y - wd * 0.16, wd * 2, wd * 0.32);
   }
   ctx.restore();
 };
@@ -209,7 +209,7 @@ View.prototype.drawShimmer = function (sim, cam) {
     const off = Math.abs(y + band / 2 - cyd) / hhd, amp = k * dpr * (0.35 + 1.6 * off * off);   // under half a pixel at the crosshair
     const dx = amp * (Math.sin(y * 0.11 - t * 6.5 + wind * 0.3) * 0.7 + Math.sin(y * 0.047 + t * 2.3) * 0.3) + clamp(wind * 0.05, -0.3, 0.3) * amp;
     if (Math.abs(dx) < 0.15) continue;
-    ctx.drawImage(V._shim, 0, y, Wd, band, dx, y, Wd, band);
+    kxSlide(ctx, V._shim, 0, y, Wd, band, dx, y, 1);
   }
   ctx.restore();
 };

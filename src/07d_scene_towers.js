@@ -38,7 +38,7 @@ function twGlowE(ctx, x, y, rx, ry, hex, a) {
   if (a < 0.012) return;
   const op = ctx.globalCompositeOperation, al = ctx.globalAlpha;
   ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (a > 1 ? 1 : a);
-  ctx.drawImage(twSprite(hex), x - rx, y - ry, rx * 2, ry * 2);
+  kxSoft(ctx, 't' + hex, twSprite(hex), x - rx, y - ry, rx * 2, ry * 2);
   ctx.globalAlpha = al; ctx.globalCompositeOperation = op;
 }
 function twGlow(ctx, x, y, r, hex, a) { twGlowE(ctx, x, y, r, r, hex, a); }
@@ -46,7 +46,7 @@ function twGlow(ctx, x, y, r, hex, a) { twGlowE(ctx, x, y, r, r, hex, a); }
 function twPuff(ctx, x, y, rx, ry, hex, a) {
   if (a < 0.012) return;
   const al = ctx.globalAlpha; ctx.globalAlpha = al * a;
-  ctx.drawImage(twSprite(hex), x - rx, y - ry, rx * 2, ry * 2);
+  kxSoft(ctx, 't' + hex, twSprite(hex), x - rx, y - ry, rx * 2, ry * 2);
   ctx.globalAlpha = al;
 }
 // A small red aircraft warning light. It swells and fades rather than switching.

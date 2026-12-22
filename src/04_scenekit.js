@@ -90,7 +90,7 @@ function kxVeil(S, P) {
       pic = kxStrip(mix(S.pal.fog, S.pal.dark > 0.5 ? S.key.col : S.pal.skyBot, S.pal.dark > 0.5 ? 0.16 : 0.45));
     }
     if (!on || y > env.y1 || y + h < env.y0) return;
-    const ga = ctx.globalAlpha; ctx.globalAlpha = a; ctx.save(); ctx.translate(0, y); ctx.scale(1, -1); ctx.drawImage(pic, env.x0 - 1, -h, env.x1 - env.x0 + 2, h); ctx.restore(); ctx.globalAlpha = ga;
+    const ga = ctx.globalAlpha; ctx.globalAlpha = a; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(0, y); ctx.scale(1, -1); ctx.drawImage(pic, env.x0 - 1, -h, env.x1 - env.x0 + 2, h); ctx.restore(); ctx.globalAlpha = ga;
   } };
 }
 // A strip one pixel wide that fades from full colour at the bottom to nothing at the top.
@@ -220,6 +220,20 @@ function kxBlob(col) {
   for (let i = 0; i <= 8; i++) { const u = i / 8; gr.addColorStop(u, 'rgba(' + q[0] + ',' + q[1] + ',' + q[2] + ',' + Math.pow(1 - u * u, 2).toFixed(3) + ')'); }
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c;
 }
+// A round glow laid down large and faint. Stretching a small picture smoothly over half the screen is ten
+// times the work of a plain copy, so big faint glows come from a larger picture, unsmoothed: from one dot of
+// it to the next the colour moves by about one step, which nobody can see. name keeps one per colour; small
+// is the picture it is grown from. Strength is whatever ctx.globalAlpha is.
+function kxSoft(ctx, name, small, x, y, w, h) {
+  if (ctx.globalAlpha <= 0.4) {
+    const m = ctx.getTransform();
+    if (Math.abs(m.a * m.d) * w * Math.abs(h) > 60000 && !m.b && !m.c) {
+      let c = kxSprites['L' + name]; if (!c) { c = kxSprites['L' + name] = kxCanvas(256, 256); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, 256, 256); }
+      const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(c, x, y, w, h); ctx.imageSmoothingEnabled = sm; return;
+    }
+  }
+  ctx.drawImage(small, x, y, w, h);
+}
 // The falloff of lamp light with distance, as a fraction of 1.3 x reach. This is the
 // same curve S.lightAt uses: full out to 0.3 of the reach, gone at 1.3 of the reach.
 function kxFall(q) { return q >= 1 ? 0 : 1 - smooth(1.3 * q - 0.3); }
@@ -317,7 +331,7 @@ function kxRing(sp, wPx, hPx) {
   let old = null; if (kxRings.size >= 6) { const k0 = kxRings.keys().next().value; old = kxRings.get(k0); kxRings.delete(k0); }
   const ex = Math.round(W * 0.3), ey = Math.round(H * 0.3);
   c = old || kxCanvas(2, 2); c.width = W + 2 * ex; c.height = H + 2 * ey; c.ex = ex; c.ey = ey;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, c.width, c.height);
+  const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
   g.drawImage(sp, 0, 0, 9, 48, 0, 0, ex, c.height); g.drawImage(sp, 39, 0, 9, 48, ex + W, 0, ex, c.height);
   g.drawImage(sp, 9, 0, 30, 9, ex, 0, W, ey); g.drawImage(sp, 9, 39, 30, 9, ex, ey + H, W, ey);
   kxRings.set(key, c); return c;
@@ -338,19 +352,21 @@ function kxLight(ctx, key, x, y, w, h, paint) {
   if (!st) { st = { W: 0, H: 0, c: null, ok: false, n: 0 }; kxStamps.set(key, st); }
   if (st.W !== W || st.H !== H) { st.W = W; st.H = H; st.ok = false; st.n = 0; }
   if (!st.ok) {
-    const px = W * H, have = st.c ? st.c.width * st.c.height : 0;
-    if (++st.n < 3 || px > 1e6 || W < 4 || H < 4) { paint(ctx); return; }
+    // (a really big one is kept at half its size and doubled as it goes down: it is all soft light)
+    const hf = W * H > 4e5 ? 2 : 1, Wk = Math.ceil(W / hf), Hk = Math.ceil(H / hf), px = Wk * Hk, have = st.c ? st.c.width * st.c.height : 0;
+    if (++st.n < 3 || px > 2e6 || W < 4 || H < 4) { paint(ctx); return; }
     if (kxStampPx - have + px > 4e6) { // over budget: let all the others go (they are cheap to make again when wanted)
       kxStamps.forEach((q) => { if (q !== st && q.c) { q.c.width = q.c.height = 0; q.c = null; q.ok = false; } });
       kxStamps.clear(); kxStamps.set(key, st); kxStampPx = have;
     }
-    if (!st.c) st.c = kxCanvas(W, H); else { st.c.width = W; st.c.height = H; }
+    if (!st.c) st.c = kxCanvas(Wk, Hk); else { st.c.width = Wk; st.c.height = Hk; }
     kxStampPx += px - have;
-    // (kept as a plain bitmap in memory: copying it is what it is for, and a picture held on the
-    // graphics card would have to be fetched back for every copy on some browsers)
-    const g = st.c.getContext('2d', { willReadFrequently: true }); g.setTransform(W / w, 0, 0, -H / h, (-x * W) / w, H + (y * H) / h); paint(g); st.ok = true;
+    // (no willReadFrequently here: that keeps the picture off the graphics card, and a phone would have to send it over again for every frame)
+    const g = st.c.getContext('2d'); g.setTransform(W / w / hf, 0, 0, -H / h / hf, (-x * W) / w / hf, (H + (y * H) / h) / hf); paint(g); st.ok = true; st.hf = hf;
   }
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(st.c, Math.round(m.a * x + m.e), Math.round(m.d * (y + h) + m.f)); ctx.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); const X = Math.round(m.a * x + m.e), Y = Math.round(m.d * (y + h) + m.f);
+  if (st.hf === 1) ctx.drawImage(st.c, X, Y); else { const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(st.c, X, Y, st.c.width * 2, st.c.height * 2); ctx.imageSmoothingEnabled = sm; }
+  ctx.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
 }
 // ---- shading in flat bands ---------------------------------------------------
 // In the browsers this game runs in, a gradient or a stretched picture costs twenty to forty
@@ -402,12 +418,12 @@ function kxGlow(ctx, col, x, y, r, alpha) {
   if (alpha <= 0.004) return;
   const op = ctx.globalCompositeOperation, a = ctx.globalAlpha;
   ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, alpha);
-  ctx.drawImage(kxBlob(col), x - r, y - r, r * 2, r * 2);
+  kxSoft(ctx, 'b' + col, kxBlob(col), x - r, y - r, r * 2, r * 2);
   ctx.globalAlpha = a; ctx.globalCompositeOperation = op;
 }
 // A soft-edged puff (smoke, steam, mist) in normal paint.
 function kxPuff(ctx, col, x, y, rx, ry, alpha) {
-  const a = ctx.globalAlpha; ctx.globalAlpha = a * alpha; ctx.drawImage(kxBlob(col), x - rx, y - ry, rx * 2, ry * 2); ctx.globalAlpha = a;
+  const a = ctx.globalAlpha; ctx.globalAlpha = a * alpha; kxSoft(ctx, 'b' + col, kxBlob(col), x - rx, y - ry, rx * 2, ry * 2); ctx.globalAlpha = a;
 }
 
 // Is the air wet enough to catch light (rain, a storm, fog)?
@@ -449,6 +465,16 @@ function kxFleeAt(f, x, y, dir, seed, out) {
   return out;
 }
 
+// Lay a strip of a picture down at strength a, slid sideways by a part of a pixel. The browser would
+// stretch it to do that, at ten times the price of a straight copy; two straight copies a pixel apart,
+// each at its share, come to exactly the same picture. (dy is a whole pixel.)
+function kxSlide(ctx, pic, sx, sy, w, h, dx, dy, a) {
+  const n = Math.floor(dx), f = dx - n;
+  if (f < 0.04 || f > 0.96) { ctx.globalAlpha = a; ctx.drawImage(pic, sx, sy, w, h, Math.round(dx), dy, w, h); return; }
+  ctx.globalAlpha = a * (1 - f) / (1 - a * f); ctx.drawImage(pic, sx, sy, w, h, n, dy, w, h);
+  ctx.globalAlpha = a * f; ctx.drawImage(pic, sx, sy, w, h, n + 1, dy, w, h);
+}
+
 // ---- reflections in water --------------------------------------------------------------
 // Whatever has already been drawn above a waterline (the far bank, a ship, the quay and its
 // lamps, the bridge, the sky) is copied once, turned over and laid under the line in thin
@@ -470,16 +496,15 @@ function kxReflect(ctx, env, yW, yN, xa, xb, a, rough, seed, hMax) {
   // things far behind reflect in the water out near them, not here
   const depth = Math.floor(Math.min(Yn - Yw, Yw, Hc * 0.55, 460, (hMax || 1e9) * Math.abs(m.d))); if (depth < 6) return;
   if (!kxRefl.c || kxRefl.w < w || kxRefl.h < depth) { kxRefl.w = Math.max(kxRefl.w, w); kxRefl.h = Math.max(kxRefl.h, depth); if (!kxRefl.c) kxRefl.c = kxCanvas(kxRefl.w, kxRefl.h); else { kxRefl.c.width = kxRefl.w; kxRefl.c.height = kxRefl.h; } kxRefl.g = kxRefl.c.getContext('2d'); }
-  const g = kxRefl.g; g.clearRect(0, 0, w, depth); g.drawImage(kxReflSource(ctx), X0, Yw - depth, w, depth, 0, 0, w, depth);
+  const g = kxRefl.g, Yr = Math.round(Yw); g.clearRect(0, 0, w, depth); g.drawImage(kxReflSource(ctx), X0, Yr - depth, w, depth, 0, 0, w, depth);
   kxRefl.y0 = Math.min(kxRefl.y0, Yw - depth); kxRefl.y1 = Math.max(kxRefl.y1, Yw);   // the rows to keep for next frame
   const t = env.t, k = Math.abs(m.d) / Math.max(1e-6, env.s), sd = seed || 0;   // k: device pixels per CSS pixel
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-  let d = Math.max(0, Math.floor(-Yw));
+  let d = Math.max(0, -Yr);
   while (d < depth) {
     const hb = Math.max(3, Math.round((3 + d * 0.07) * k * 0.5)), sy = depth - d - hb; if (sy < 0) break;
     const u = d / depth, wob = Math.sin(t * (1.3 + (d % 7) * 0.09) + d * 0.23 + sd) * (0.3 + d * 0.035) * rough * k;
-    ctx.globalAlpha = a * Math.pow(1 - u, 0.8);
-    ctx.drawImage(kxRefl.c, 0, sy, w, hb, X0 + wob, Yw + d, w, hb);
+    kxSlide(ctx, kxRefl.c, 0, sy, w, hb, X0 + wob, Yr + d, a * Math.pow(1 - u, 0.8));
     d += hb;
   }
   ctx.restore();

@@ -18,7 +18,8 @@ function kxVGrad(name, stops) {
 }
 function kxVFill(ctx, pic, x, w, y0, y1, ya, yb) {
   if (ya < y0) ya = y0; if (yb > y1) yb = y1; if (yb <= ya || w <= 0) return;
-  const k = 256 / (y1 - y0); ctx.drawImage(pic, 0, (ya - y0) * k, 1, Math.max(0.01, (yb - ya) * k), x, ya, w, yb - ya);
+  // (row by row it changes by less than one step of colour, so smoothing it would only cost time)
+  const k = 256 / (y1 - y0), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(pic, 0, (ya - y0) * k, 1, Math.max(0.01, (yb - ya) * k), x, ya, w, yb - ya); ctx.imageSmoothingEnabled = sm;
 }
 
 // ---- shadows along the ground ---------------------------------------------------------------

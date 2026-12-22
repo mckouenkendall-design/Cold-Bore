@@ -96,7 +96,7 @@ View.prototype.drawGlassFx = function (sim, cam, dt) {
   const col = dark > 0.5 ? '#6f7680' : '#d5d8dc', u = t / life;
   const fade = smooth(t / 0.08) * (1 - u) * (1 - u);
   if (fade < 0.01) return;
-  const blob = kxBlob(col);
+  const blob = kxBlob(col), sg = V.puffs(); // (on a soft sheet of its own, laid down once: src/06d_glass.js)
   // a cloud rolling up from below the line of sight (the muzzle sits under the scope) and off with the wind
   const drift = clamp(S.wind * 0.09, -0.6, 0.6), blast = 1 + 0.8 * (1 - smooth(t / 0.35)); // thick at first, thinning as it spreads
   for (let i = 0; i < 8; i++) {
@@ -105,9 +105,9 @@ View.prototype.drawGlassFx = function (sim, cam, dt) {
     const r = R * (0.24 + 0.55 * gr) * (0.7 + 0.5 * S.k) * (0.85 + 0.25 * Math.cos(ph * 1.7));
     const a = 0.3 * S.k * fade * blast * (0.75 + 0.25 * Math.sin(ph * 3.1));
     if (a < 0.01 || r < 2) continue;
-    ctx.globalAlpha = Math.min(1, a * 1.25); ctx.drawImage(blob, x - r * 1.15, y - r * 1.15, r * 2.3, r * 2.3);
+    sg.globalAlpha = Math.min(1, a * 1.25); sg.drawImage(blob, x - r * 1.15, y - r * 1.15, r * 2.3, r * 2.3);
   }
-  ctx.globalAlpha = 1;
+  V.puffsDown(); ctx.globalAlpha = 1;
 };
 
 // The hit-stop: true while the scope picture should stay as it is (the frame of the hit).
