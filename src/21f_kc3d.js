@@ -18,7 +18,7 @@
 // steady as one of ten metres. How out of focus a spot is travels in the picture's alpha channel.
 // ---------------------------------------------------------------------------
 const KC3 = { state: 0, gl: null, M: {}, P: {}, W: 0, H: 0, res: 1, slow: 0 };
-const KC3_MAT = { bone: 0, brain: 1, heart: 2, lung: 3, liver: 4, stomach: 5, kidney: 6, gut: 7, vessels: 8, ink: 9, glass: 10, cloth: 11, copper: 12, steel: 13, gun: 14, trench: 15, skull: 16, skullGlass: 17, plain: 18, lead: 19 };
+const KC3_MAT = { bone: 0, brain: 1, heart: 2, lung: 3, liver: 4, stomach: 5, kidney: 6, gut: 7, vessels: 8, ink: 9, glass: 10, cloth: 11, copper: 12, steel: 13, gun: 14, trench: 15, skull: 16, skullGlass: 17, plain: 18, lead: 19, pane: 20, glove: 21 };
 const kc3Tune = Object.assign({}, kcTune, { pre: 0.8, beat: 1.0, swing: 1.0, approach: 0.95, touch: 0.3, crawl: 0.27, linger: 0.8, rest: 0.8, insideMax: 5, hold: 1.1, holdMax: 1.9, out: 0.34 });
 const kc3Torso = Object.assign({}, kc3Tune, { crawl: 0.36, linger: 0.7 });
 const kc3Short = Object.assign({}, kc3Tune, { pre: 0, beat: 0.8, flightMin: 0.6, flightMax: 0.8, swing: 0.85, approach: 0.5, touch: 0.16, crawl: 0.5, linger: 0.5, rest: 0.45, insideMax: 2.6, out: 0.24 });
@@ -46,11 +46,11 @@ const KC3_VS = KC3_COMMON + `
 in vec3 aP; in vec2 aN; in vec2 aA;
 uniform vec3 uLo, uHi; uniform mat4 uM, uVP; uniform float uTub, uInf, uSoft, uMush, uPetal, uTime; uniform int uMat;
 uniform vec4 uBr1, uBr2; // skull pieces let go: the middle (film space, from the camera) and radius, and seconds since
-uniform vec3 uBrV; uniform sampler2D uTexB; uniform vec4 uGun;
+uniform vec3 uBrV; uniform sampler2D uTexB; uniform vec4 uGun; uniform float uTap;
 out vec3 vP, vN, vL; out vec2 vA; out float vC; flat out float fC;
 vec3 octD(vec2 e) { vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); if (n.z < 0.) n.xy = (1. - abs(n.yx)) * vec2(n.x < 0. ? -1. : 1., n.y < 0. ? -1. : 1.); return normalize(n); }
 void main() {
-  vec3 l = mix(uLo, uHi, aP), n = octD(aN); vC = 0.; fC = 0.; vA = aA;
+  vec3 l = mix(uLo, uHi, aP), n = octD(aN); vC = 0.; fC = 0.; vA = aA; if (uMat == 21) l.xz *= 1. + uTap * l.y;
   if (uMat == 12 || uMat == 13) { // the round: its nose spreads, or opens into petals
     float u = l.z, fr = clamp((u - .5) / .5, 0., 1.), an = atan(l.y, l.x), r0 = length(l.xy);
     float add = uMush * (.95 * sin(3.14159 * pow(fr, 1.5)) + .55 * pow(fr, 5.)) * (1. + .16 * sin(an * 5. + 1.) + .1 * sin(an * 9.)); l.z -= uMush * .24 * fr * fr;
@@ -82,7 +82,7 @@ void main() {
 const KC3_FS = KC3_COMMON + `
 in vec3 vP, vN, vL; in vec2 vA; in float vC; flat in float fC; out vec4 o;
 uniform int uMat; uniform vec3 uCol, uSkyT, uSkyB, uKey, uKeyD, uRim, uFlP, uFlC; uniform vec4 uFoc; uniform float uAl, uXr, uTime, uHeat, uSweep, uSweepW, uCut, uDim, uBone2; uniform vec3 uSwC;
-uniform sampler2D uTexA, uTexB; uniform vec4 uGun; uniform vec3 uTr; uniform vec4 uHole1, uHole2; uniform vec4 uCr, uSpl; uniform mat4 uM;
+uniform sampler2D uTexA, uTexB; uniform vec4 uGun; uniform vec3 uTr; uniform vec4 uHole1, uHole2; uniform vec4 uCr, uSpl; uniform mat4 uM; uniform int uCov; uniform float uFade; float gFr = 1.;
 float box2(vec3 d, vec3 c, vec3 u, vec2 s, float b) { float k = dot(d, c); if (k <= 0.) return 0.; vec3 r = cross(c, u); vec2 q = abs(vec2(dot(d, r), dot(d, u)) / k) - s; return smoothstep(b, -b, max(q.x, q.y)); }
 vec3 env(vec3 d, float ro) { // the world as a shiny thing sees it: the sky, the ground, and two long soft lights
   float h = d.y; vec3 c = mix(uSkyB, uSkyT, smoothstep(-.02, .75, h)); c = mix(c, uSkyB * .16, smoothstep(.03 + ro * .4, -.06 - ro * .4, h));
@@ -90,7 +90,7 @@ vec3 env(vec3 d, float ro) { // the world as a shiny thing sees it: the sky, the
   c += uRim * 1.5 * box2(d, normalize(vec3(-uKeyD.x, .25, -uKeyD.z)), vec3(0., 1., 0.), vec2(.12, .7), b) * (1. - ro * .62); return c; }
 vec3 lit(vec3 N, vec3 V, vec3 alb, float met, float ro, float ao, float sss) {
   float nv = max(dot(N, V), 0.); vec3 L = normalize(uKeyD); float nl = dot(N, L), wrap = mix(max(nl, 0.), max(0., (nl + .55) / 1.55), sss); vec3 f0 = mix(vec3(.04), alb, met);
-  vec3 H = normalize(L + V); float a = ro * ro, nh = max(dot(N, H), 0.), dd = nh * nh * (a * a - 1.) + 1., D = a * a / (3.14159 * dd * dd), F = pow(1. - nv, 5.);
+  vec3 H = normalize(L + V); float a = ro * ro, nh = max(dot(N, H), 0.), dd = nh * nh * (a * a - 1.) + 1., D = a * a / (3.14159 * dd * dd), F = pow(1. - nv, 5.) * gFr;
   vec3 amb = mix(uSkyB * .32, uSkyT * .85, N.y * .5 + .5) * ao, dif = alb * (1. - met) * (amb + uKey * wrap * mix(1., ao, .5));
   if (sss > 0.) { dif += alb * vec3(1., .22, .16) * sss * uKey * (.22 * smoothstep(-.6, .3, nl) * (1. - max(nl, 0.))); }
   vec3 fr = f0 + (max(vec3(1. - ro), f0) - f0) * F; vec3 sp = env(reflect(-V, N), ro) * fr * mix(ao, 1., .25) + uKey * fr * min(D, 60.) * max(nl, 0.) * .22;
@@ -101,13 +101,25 @@ vec3 bump(vec3 N, vec3 g, float k) { return normalize(N - k * (g - N * dot(g, N)
 #define GR(F, p, e) vec3(F((p) + vec3(e, 0, 0)) - F((p) - vec3(e, 0, 0)), F((p) + vec3(0, e, 0)) - F((p) - vec3(0, e, 0)), F((p) + vec3(0, 0, e)) - F((p) - vec3(0, 0, e)))
 float veins(vec3 p) { vec3 w = p + .35 * vec3(n3(p * .9), n3(p * .9 + 5.), n3(p * .9 + 9.)); float a = abs(n3(w * 1.3) - .5), b = abs(n3(w * 3.1 + 4.) - .5); return max(smoothstep(.035, .0, a), .6 * smoothstep(.03, 0., b)); }
 vec2 cells(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 g = vec3(x, y, z), q = g + vec3(h13(i + g), h13(i + g + 17.), h13(i + g + 31.)) - f; float d = dot(q, q); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return vec2(sqrt(a), sqrt(b) - sqrt(a)); }
+// a piece of what the round came through, or of the wall behind: uTr = what it is of (0 glass, 1 wood, 2 metal, 3 masonry), seconds since the round
+// went through (below 0: not yet), how clear it is. It thins out away from the round's line, so it never boxes the picture in.
+void kcPane(vec3 V, float coc) {
+  int k = int(uTr.x + .5); vec2 e = vP.xy - uHole1.xy; float d = length(e), an = atan(e.y, e.x), hit = step(0., uTr.y), g = 1. - exp(-max(uTr.y, 0.) * 9.); vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N; vec2 w = vP.xy - uSpl.xy;
+  float jag = .75 + .5 * n3(vec3(an * 2.2, 3., float(k))); if (hit > .5 && d < uHole1.w * jag) discard; float far = smoothstep(uSpl.z, uSpl.z * .35, d), a; vec3 c;
+  if (k == 0) { float j = n3(vec3(d * 16., 2., 7.)) - .5, u = (an + j * .5) / 6.28318 * 13., rl = abs(fract(u) - .5) * 6.28318 / 13. * d, len = (.10 + .34 * h13(vec3(floor(u), 5., 1.))) * g, cr = smoothstep(.0035, .0008, abs(rl)) * step(d, len); float rg = smoothstep(.004, .001, abs(d - (.055 + .03 * j) * g)) + smoothstep(.004, .001, abs(d - (.13 + .05 * j) * g)) * step(.3, h13(vec3(floor(u), 9., 2.)));
+    cr = max(cr, rg * step(d, .2)) * hit; float f = pow(1. - abs(dot(N, V)), 2.); vec3 r = env(reflect(-V, N), .15); a = clamp(.03 + .10 * f + .75 * cr + hit * .5 * smoothstep(.03, .0, d - uHole1.w), 0., 1.) * far; c = r * (.10 + .30 * f) + vec3(.75, .92, 1.) * (cr * .9 + .02); }
+  else { float ln = k == 1 ? smoothstep(.006, .001, abs(fract(w.x / .14) - .5) * .14) : k == 2 ? smoothstep(.006, .001, abs(w.y - .18)) : max(smoothstep(.007, .002, abs(fract(w.y / .11) - .5) * .11), smoothstep(.007, .002, abs(fract(w.x / .24 + .5 * step(.5, fract(w.y / .22))) - .5) * .24));
+    vec3 alb = k == 1 ? vec3(.20, .11, .05) * (.7 + .6 * n3(vec3(w.x * 40., w.y * 5., 1.))) : k == 2 ? vec3(.16, .18, .21) : vec3(.19, .17, .16) * (.75 + .5 * n3(vec3(w * 30., 4.))); alb *= 1. - .6 * ln; alb = mix(alb, k == 2 ? vec3(.7) : alb * 2.2, hit * smoothstep(.045, .0, d - uHole1.w * jag)); c = lit(N, V, alb, k == 2 ? .7 : 0., .6, .8, 0.); a = far * .82; }
+  a *= uTr.z; o = vec4(min(c, vec3(20.)) * a, a); }
 vec3 flesh(int m, vec2 A) {
   if (m == 1) return vec3(.80, .44, .42); if (m == 2) return vec3(.50, .05, .045); if (m == 3) return vec3(.74, .33, .34); if (m == 4) return vec3(.36, .07, .05);
   if (m == 5) return vec3(.76, .40, .30); if (m == 6) return vec3(.42, .09, .075); return vec3(.78, .42, .34); }
 void main() {
   if (abs(vC - fC) > .01) discard;
   vec3 V = normalize(-vP), N = dot(vN, vN) > 1e-8 ? normalize(vN) : -normalize(vP), P = vP; float ao = vA.x, dist = length(vP), al = uAl; vec3 c = vec3(0.);
-  float coc = clamp(uFoc.y * (dist - uFoc.x) / dist, -1., 1.) * uFoc.z;
+  float coc = clamp(uFoc.y * (dist - uFoc.x) / dist, -1., 1.) * uFoc.z; float cv = uFade;
+  if (uCov == 2) { o = vec4(0., 0., 0., coc); return; } // (second half of a soft-edged thing: only how out of focus it is)
+  if (uMat == 20) { kcPane(V, coc); return; }
   vec3 q = P - uWH; float t = dot(q, uWD); vec3 rv = q - uWD * t; float r = length(rv);
   if (uSweepW != 0.) { // the body turning to glass (or back), spreading out from where the round goes in
     float d = distance(P, uSwC) + .05 * (n3(P * 26. + uSwC * 9.) - .5), e = d - uSweep; if (e * uSweepW < 0.) discard; c += vec3(.35, .85, 1.) * 2.2 * smoothstep(.028, 0., abs(e)); }
@@ -156,14 +168,16 @@ void main() {
     if (!st) alb = mix(alb, vec3(.45, .30, .62), .22 * smoothstep(.05, .2, u) * smoothstep(.34, .2, u)); alb = mix(alb, vec3(.30, .32, .36), uTr.y * smoothstep(.62, .9, u) * .8);
     c += (st ? vec3(.25, .65, 1.) : vec3(1., .28, .05)) * uHeat * .4 * (.1 + .75 * smoothstep(.5, .0, u)); float wet = uTr.z * smoothstep(.45, .62, fbm(vec3(cos(an) * 2., sin(an) * 2., u * 4.) + 3.)); alb = mix(alb, vec3(.35, .01, .015), wet); met *= 1. - wet; ro = mix(ro, .12, wet); ao = 1.;
   } else if (uMat == 14) { // the rifle in the player's own finish
-    vec2 uv = vec2(vL.x / uGun.x, -vL.y / uGun.y); vec4 tx = texture(uTexA, uv); if (uGun.w == 0. ? tx.a < .05 : (tx.a < .5 || vL.x > uTr.x)) discard; vec2 e = vec2(1.6) / vec2(textureSize(uTexB, 0)); float hx = texture(uTexB, uv + vec2(e.x, 0.)).r - texture(uTexB, uv - vec2(e.x, 0.)).r, hy = texture(uTexB, uv + vec2(0., e.y)).r - texture(uTexB, uv - vec2(0., e.y)).r;
+    vec2 uv = vec2(vL.x / uGun.x, -vL.y / uGun.y); vec4 tx = texture(uTexA, uv); if (uGun.w != 0.) cv = clamp((tx.a - .5) / max(fwidth(tx.a), .002) + .5, 0., 1.); if (uGun.w == 0. ? tx.a < .05 : (cv < .02 || vL.x > uTr.x)) discard; vec2 e = vec2(1.6) / vec2(textureSize(uTexB, 0)); float hx = texture(uTexB, uv + vec2(e.x, 0.)).r - texture(uTexB, uv - vec2(e.x, 0.)).r, hy = texture(uTexB, uv + vec2(0., e.y)).r - texture(uTexB, uv - vec2(0., e.y)).r;
     vec3 n = normalize(vec3(-hx * uGun.z / (2. * e.x * uGun.x), hy * uGun.z / (2. * e.y * uGun.y), 1.)); n.z *= uGun.w; if (uGun.w != 0.) N = normalize(normalize(uM[0].xyz) * n.x + normalize(uM[1].xyz) * n.y + normalize(uM[2].xyz) * n.z); vec3 lin = pow(tx.rgb / max(tx.a, .01), vec3(2.2)); float lu = dot(lin, vec3(.3, .6, .1)), sat = max(lin.r, max(lin.g, lin.b)) - min(lin.r, min(lin.g, lin.b));
-    alb = mix(vec3(lu), lin, .80) * .9; met = mix(.85, .0, smoothstep(.02, .12, sat)); ro = mix(.30, .46, smoothstep(.02, .12, sat)); alb = mix(alb, alb * 1.3 + vec3(.060, .062, .070), met); { vec2 e2 = vec2(1.2) / vec2(textureSize(uTexA, 0)); vec3 w3 = vec3(.33); float gx = dot(texture(uTexA, uv + vec2(e2.x, 0.)).rgb - texture(uTexA, uv - vec2(e2.x, 0.)).rgb, w3), gy = dot(texture(uTexA, uv + vec2(0., e2.y)).rgb - texture(uTexA, uv - vec2(0., e2.y)).rgb, w3); N = normalize(N - 1.1 * met * (normalize(uM[0].xyz) * gx - normalize(uM[1].xyz) * gy)); } N = bump(N, vec3(n3(vec3(uv * 900., 1.)) - .5, n3(vec3(uv * 900., 4.)) - .5, 0.), .10); ao = uGun.w == 0. ? 1. : .55 + .45 * smoothstep(0., .5, texture(uTexB, uv).r);
+    alb = mix(vec3(lu), lin, .80) * .9; met = mix(.85, .0, smoothstep(.02, .12, sat)); ro = mix(.30, .46, smoothstep(.02, .12, sat)); alb = mix(alb, alb * 1.3 + vec3(.060, .062, .070), met); { vec2 e2 = vec2(1.2) / vec2(textureSize(uTexA, 0)); vec3 w3 = vec3(.33); float gx = dot(texture(uTexA, uv + vec2(e2.x, 0.)).rgb - texture(uTexA, uv - vec2(e2.x, 0.)).rgb, w3), gy = dot(texture(uTexA, uv + vec2(0., e2.y)).rgb - texture(uTexA, uv - vec2(0., e2.y)).rgb, w3); N = normalize(N - 1.1 * met * (normalize(uM[0].xyz) * gx - normalize(uM[1].xyz) * gy)); } N = bump(N, vec3(n3(vec3(uv * 900., 1.)) - .5, n3(vec3(uv * 900., 4.)) - .5, 0.), .10); ao = uGun.w == 0. ? 1. : .16 + .84 * smoothstep(.12, .62, texture(uTexB, uv).r); gFr = ao;
+  } else if (uMat == 21) { // the glove: matt, so a finger pointing away does not shine like glass
+    gFr = .10; ro = .5; float f = pow(1. - max(dot(N, V), 0.), 3.); c += uRim * f * .07; ao = .55 + .45 * smoothstep(-.9, .5, N.y);
   } else { ro = .35; met = uMat == 19 ? .9 : 0.; }
   if (uMat < 9 && uMat != 0) { alb = mix(alb, vec3(.24, .008, .012), edge * .9); ro = mix(ro, .13, edge); float br = uWs.w * smoothstep(.10, .02, r) * step(t, uWs.x) * step(uWs.y, t) * clamp(ageAt(t) * 1.2, 0., 1.); alb = mix(alb, vec3(.26, .01, .03), br * .55 * smoothstep(.3, .7, fbm(vL * 55.))); }
   c += lit(N, V, alb, met, clamp(ro, .06, 1.), ao, sss) * uDim; 
   if (uXr > 0. && uMat < 9) c += vec3(.20, .55, .75) * pow(1. - max(dot(N, V), 0.), 3.5) * .5 * uXr;
-  c = min(max(c, 0.), 60.); if (!(c.r < 100. && c.g < 100. && c.b < 100.)) c = vec3(0.); o = vec4(c, coc);
+  c = min(max(c, 0.), 60.); if (!(c.r < 100. && c.g < 100. && c.b < 100.)) c = vec3(0.); o = vec4(c, uCov == 1 ? clamp(cv + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .24 * step(uFade, .999), 0., 1.) : coc);
 }`;
 const KC3_BGF = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D uT; uniform int uMode; uniform vec4 uC, uRc; uniform vec3 uR, uU, uF; uniform vec4 uPn, uBl; uniform float uX, uCoc; uniform vec3 uTint;
@@ -330,7 +344,7 @@ function kc3Gun(K) {
   const Wt = 2048, Ht = Math.round(Wt * h / w), cv = document.createElement('canvas'); cv.width = Wt; cv.height = Ht; const g = cv.getContext('2d'); drawGun(g, o.gunId, o.cfg, Wt / 2, Ht / 2, Wt, Ht, { time: 1.2, shadow: false }); kc3Upload(KC3.tGun, cv, true);
   const nx = 1024, ny = Math.max(8, Math.round(nx * h / w)), c2 = document.createElement('canvas'); c2.width = nx; c2.height = ny; const g2 = c2.getContext('2d', { willReadFrequently: true }); g2.imageSmoothingQuality = 'high'; g2.drawImage(cv, 0, 0, nx, ny); const d = g2.getImageData(0, 0, nx, ny).data, u = new Float32Array(nx * ny), m = new Uint8Array(nx * ny); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 110 ? 1 : 0;
   // from the muzzle back, for as long as the rifle is one plain bar, it is a true round tube
-  { const run = (x) => { let a = -1, b = -1, n = 0; for (let y = 0; y < ny; y++) { const i = y * nx + x, v = d[i * 4 + 3] / 255; if (v > 0.5) { if (a < 0) { a = y - (y ? d[(i - nx) * 4 + 3] / 255 : 0); n++; } b = y + 1 + (y < ny - 1 && d[(i + nx) * 4 + 3] < 128 ? d[(i + nx) * 4 + 3] / 255 : 0); } else if (a >= 0 && b < y - 1 && v > 0.5) n++; } let gaps = 0, inn = false; for (let y = 0; y < ny; y++) { const o2 = m[y * nx + x]; if (o2 && !inn) { gaps++; inn = true; } else if (!o2) inn = false; } return a < 0 ? null : [a, b, gaps]; }; const L = []; let x = nx - 1; while (x > 0 && !run(x)) x--; const px = w / nx; for (; x > nx * 0.3; x -= 2) { const q = run(x); if (!q || q[2] !== 1 || (q[1] - q[0]) * px > 6.2) break; L.push([x + 0.5, (q[0] + q[1]) / 2, (q[1] - q[0]) / 2]); }
+  { const run = (x) => { let a = -1, b = -1, n = 0; for (let y = 0; y < ny; y++) { const i = y * nx + x, v = d[i * 4 + 3] / 255; if (v > 0.5) { if (a < 0) { a = y - (y ? d[(i - nx) * 4 + 3] / 255 : 0); n++; } b = y + 1 + (y < ny - 1 && d[(i + nx) * 4 + 3] < 128 ? d[(i + nx) * 4 + 3] / 255 : 0); } else if (a >= 0 && b < y - 1 && v > 0.5) n++; } let gaps = 0, inn = false; for (let y = 0; y < ny; y++) { const o2 = m[y * nx + x]; if (o2 && !inn) { gaps++; inn = true; } else if (!o2) inn = false; } return a < 0 ? null : [a, b, gaps]; }; const L = []; let x = nx - 1; while (x > 0 && !run(x)) x--; const px = w / nx; for (; x > nx * 0.3; x -= 2) { const q = run(x); if (!q || q[2] !== 1 || (q[1] - q[0]) * px > 6.2) break; if (L.length > 12 && x < nx * 0.86) { let lo = 1e9; for (let j = Math.max(0, L.length - 9); j < L.length; j++) lo = Math.min(lo, L[j][2]); if ((q[1] - q[0]) / 2 > lo * 1.3) break; } /* (the fore-end is not part of the barrel) */ L.push([x + 0.5, (q[0] + q[1]) / 2, (q[1] - q[0]) / 2]); }
     if (L.length > 12) { L.pop(); L.pop(); const N0 = L.length, sm = L.map((q, i) => { let c = 0, r2 = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(N0 - 1, i + 2); j++) if (Math.abs(L[j][2] - q[2]) < 1.2) { c += L[j][1]; r2 += L[j][2]; n++; } return [q[0], c / n, r2 / n]; }), P = [], N = [], I = [], sg = 28; sm.unshift([sm[0][0] + 0.2, sm[0][1], 0.02]); sm.forEach((q, i) => { const a = sm[Math.max(0, i - 1)], b = sm[Math.min(sm.length - 1, i + 1)], sl = -(b[2] - a[2]) / Math.max(1, Math.abs(b[0] - a[0])); for (let j = 0; j <= sg; j++) { const t = (j / sg) * TAU; P.push(q[0] * px, -(q[1] - Math.cos(t) * q[2] * 0.995) * px, Math.sin(t) * q[2] * px); const nl = Math.hypot(1, sl); if (i === 0) N.push(1, 0, 0); else N.push(-sl * -1 / nl * 0 + (i < 2 ? 0.3 : clamp(sl, -1, 1) * -0.6), Math.cos(t), Math.sin(t)); } }); for (let i = 0; i < sm.length - 1; i++) for (let j = 0; j < sg; j++) { const a = i * (sg + 1) + j, b = a + sg + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } kc3Mesh(KC3.gl, 'barrel', P, N, null, I); R.tube = KC3.gunTube = sm[sm.length - 1][0] * px; } else R.tube = KC3.gunTube = 0; }
   // (the height is the root of a bubble blown inside the outline: for a bar that is exactly half a circle)
   const st = w / nx, b2 = 2 * st * st; for (let it = 0; it < 110; it++) { const om = it < 6 ? 1.3 : it < 90 ? 1.91 : 1.5; for (let q = 0; q < 2; q++) for (let y = 1; y < ny - 1; y++) for (let x = 1 + ((y + q) & 1); x < nx - 1; x += 2) { const i = y * nx + x; if (m[i]) u[i] += om * ((u[i - 1] + u[i + 1] + u[i - nx] + u[i + nx] + b2) * 0.25 - u[i]); } }
@@ -342,10 +356,15 @@ function kc3Gun(K) {
 
 // ---- the camera ---------------------------------------------------------------------------------
 // (kcDirect, src/21c_kcdirect.js, still moves the camera from the arc on; these two are what it asks)
+// How much of the body to show on a body shot: from above the head down past the hit, worked out once from the pose it is hit in.
+function kc3Fit(K) {
+  if (K.fit3 && K.fit3.pl === K.plan) return K.fit3; const F = K.fig, H = K.plan.H, top = (F && F.P.head ? F.P.head[1] + F.hr + 0.05 : H[1] + 0.6) - H[1], low = -0.42;
+  const size = clamp((top - low) / 2 / 0.79, 0.53, 0.72); return (K.fit3 = { pl: K.plan, size, up: clamp(top - size * 0.79, -0.05, 0.34) });
+}
 function kc3Orbit(K, V, o) { // the one view of the hit: from the side, drifting in, then easing back for the fall
   const pl = K.plan, d = K.dir, H = pl.H, head = pl.part === 'head', t = Math.max(0, K.T - K.Tc), hold = K.holdT0 !== null ? K.T - K.holdT0 : 0, W = V.W, Hh = V.H, sd = 0.5 * Math.min(W, Hh), ex = K.dmg.skin1 !== undefined || K.dmg.skin0 !== undefined && !K.exit ? smooth((K.T - (K.exitT || K.stopT || K.T)) / 1.1) : 0;
-  const pull = 0.10 * smooth(hold / 1.6), size = (head ? 0.39 : 0.53) * (1 - 0.13 * smooth(t / 3.6)) * (1 + (head ? 1.5 : 0.9) * pull), s = lerp(lerp(-0.13, 0, smooth(t / 1.3)), 0.07, ex);
-  o.fx = H[0] + d[0] * s; o.fy = H[1] + d[1] * s + (head ? 0.012 : 0.115); o.fz = H[2] + d[2] * s;
+  const pull = 0.10 * smooth(hold / 1.6), fit = head ? null : kc3Fit(K), size = (head ? 0.39 : fit.size) * (1 - (head ? 0.13 : 0.08) * smooth(t / 3.6)) * (1 + (head ? 1.5 : 0.9) * pull), s = lerp(lerp(-0.13, 0, smooth(t / 1.3)), 0.07, ex);
+  o.fx = H[0] + d[0] * s; o.fy = H[1] + d[1] * s + (head ? 0.012 : fit.up); o.fz = H[2] + d[2] * s;
   if (K.follow && K.follow0) { const k = 1; o.fx += (K.follow[0] - K.follow0[0]) * k; o.fy += (K.follow[1] - K.follow0[1]) * k; o.fz += (K.follow[2] - K.follow0[2]) * k; }
   o.phi = K.side * (72 + 9 * smooth(t / 4.5)) * kcDeg; o.el = (5 + 2.5 * smooth(t / 4) + 5 * pull) * kcDeg; o.f = 1.2 * Math.max(W, Hh); o.R = (o.f * size) / sd; o.ax = 0.5; o.ay = 0.5; return o;
 }
@@ -428,7 +447,7 @@ function kc3Draw(K, V, ctx, dt) {
   // ---- everything solid
   const S = KC3.P.mesh, U = S.u; gl.useProgram(S.p); gl.uniformMatrix4fv(U.uVP, false, kc3VP); gl.uniform3fv(U.uSkyT, skT); gl.uniform3fv(U.uSkyB, skB); gl.uniform3fv(U.uKey, key); gl.uniform3fv(U.uKeyD, kd); gl.uniform3fv(U.uRim, rim); gl.uniform4f(U.uFoc, foc, ap, coc > 0.5 ? 1 : Math.max(coc, 0.12), coc); gl.uniform1f(U.uTime, T); gl.uniform1f(U.uDim, 1); gl.uniform1f(U.uXr, xr); gl.uniform1i(U.uTexA, 1); gl.uniform1i(U.uTexB, 2); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, KC3.tGun); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, KC3.tGunH); gl.activeTexture(gl.TEXTURE0);
   const fl = K.stage === 0 && Tr > 0 ? Math.exp(-Tr * 6.5) * (kcDeviceLoud(K) ? 1 : 0.12) * (0.4 + K.gk) : 0; { const m = G ? kc3GunAt(K, G, G.x1 + 6, -3.4, 2, [0, 0, 0]) : [0, 0, 0]; gl.uniform3f(U.uFlP, m[0] - c.x, m[1] - c.y, m[2] - c.z); const q = fl * 0.10; gl.uniform3f(U.uFlC, (K.steel ? 0.4 : 1) * q, (K.steel ? 0.75 : 0.6) * q, (K.steel ? 1.2 : 0.25) * q); }
-  ['uInf', 'uSoft', 'uMush', 'uPetal', 'uHeat', 'uSweepW', 'uCut', 'uBone2'].forEach((n) => gl.uniform1f(U[n], 0)); gl.uniform1f(U.uAl, 1); gl.uniform3f(U.uBrV, -1, -1, 1); gl.uniform4f(U.uHole1, 0, 0, 0, 0); gl.uniform4f(U.uHole2, 0, 0, 0, 0); gl.uniform4f(U.uWs, 0, 0, 0.3, 0); gl.uniform3f(U.uTr, 0, 0, 0);
+  ['uInf', 'uSoft', 'uMush', 'uPetal', 'uHeat', 'uSweepW', 'uCut', 'uBone2'].forEach((n) => gl.uniform1f(U[n], 0)); gl.uniform1f(U.uAl, 1); gl.uniform1i(U.uCov, 0); gl.uniform1f(U.uFade, 1); gl.uniform1f(U.uTap, 0); gl.uniform3f(U.uBrV, -1, -1, 1); gl.uniform4f(U.uHole1, 0, 0, 0, 0); gl.uniform4f(U.uHole2, 0, 0, 0, 0); gl.uniform4f(U.uWs, 0, 0, 0.3, 0); gl.uniform3f(U.uTr, 0, 0, 0);
   const E = KC3.E || (KC3.E = {}); E.gl = gl; E.U = U; E.c = c; E.K = K; const par = []; let ring = null;
   if (K.stage === 0) kc3Rifle(E, K, G, Tr, par, fl); else if (K.stage === 1) { if (near3) kc3Figure(E, K, kcBuildFig(K), 0, o.actor.x - O[0], o.actor.y - O[1]); } else ring = kc3Body(E, K, V, dt);
   kc3Round(E, K, G, par);
@@ -454,13 +473,17 @@ const kc3S = (v, k) => [v[0] * k, v[1] * k, v[2] * k], kc3Col = (E, c) => E.gl.u
 function kc3Ball(E, mat, p, r) { kc3Put(E, 'ball', mat, [r, 0, 0], [0, r, 0], [0, 0, r], p[0], p[1], p[2]); }
 function kc3Bar(E, name, mat, a, b, r, hint) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[1], d[2]) || 1e-4, u = [d[0] / l, d[1] / l, d[2] / l]; let h = hint || (Math.abs(u[2]) < 0.8 ? [0, 0, 1] : [1, 0, 0]); const k = h[0] * u[0] + h[1] * u[1] + h[2] * u[2]; let z = [h[0] - u[0] * k, h[1] - u[1] * k, h[2] - u[2] * k]; const zl = Math.hypot(z[0], z[1], z[2]) || 1; z = kc3S(z, 1 / zl); const x = [u[1] * z[2] - u[2] * z[1], u[2] * z[0] - u[0] * z[2], u[0] * z[1] - u[1] * z[0]]; kc3Put(E, name, mat, kc3S(x, r), d, kc3S(z, r), a[0], a[1], a[2]); }
 
+// Something with soft or see-through edges, drawn twice: the colour, with its edge shared out over each dot's
+// four samples (so an outline cut out of a picture is as clean as a solid one), then how out of focus it is.
+function kc3Soft(E, draw) { const gl = E.gl, U = E.U; gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.uniform1i(U.uCov, 1); gl.colorMask(true, true, true, false); draw(); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.uniform1i(U.uCov, 2); gl.colorMask(false, false, false, true); gl.depthFunc(gl.EQUAL); draw(); gl.depthFunc(gl.LEQUAL); gl.colorMask(true, true, true, true); gl.uniform1i(U.uCov, 0); }
+
 // ---- the rifle, the hand on it, the fire at the muzzle --------------------------------------------
 function kc3Rifle(E, K, G, T, par, fl) {
   const gl = E.gl, U = E.U, k = KC3_GU, at = (u, v, w) => kc3GunAt(K, G, u, v, w, [0, 0, 0]), a = at(G.x0, G.y0, 0), b = at(G.x0 + 1, G.y0, 0), up = at(G.x0, G.y0 - 1, 0), X = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], Y = [up[0] - a[0], up[1] - a[1], up[2] - a[2]], Zz = [k, 0, 0];
   gl.uniform3f(U.uTr, G.tube || 999, 0, 0); if (G.tube) { gl.uniform4f(U.uGun, G.w, G.h, G.hz, 0); kc3Put(E, 'barrel', KC3_MAT.gun, X, Y, Zz, a[0], a[1], a[2]); }
-  for (let s = -1; s <= 1; s += 2) { gl.uniform4f(U.uGun, G.w, G.h, G.hz * 1.02, s); kc3Put(E, 'sheet', KC3_MAT.gun, X, Y, Zz, a[0], a[1], a[2]); }
+  kc3Soft(E, () => { for (let s = -1; s <= 1; s += 2) { gl.uniform4f(U.uGun, G.w, G.h, G.hz * 1.02, s); kc3Put(E, 'sheet', KC3_MAT.gun, X, Y, Zz, a[0], a[1], a[2]); } });
   // the hand: ink, like everyone in this game, but solid. The first finger is on the trigger and draws it back.
-  const g = kcGrip[K.rfKind], sq = K.tn.pre ? smooth((K.T / K.tn.pre - 0.25) / 0.75) : 1, r = 1.15, ink = [0.016, 0.018, 0.024]; kc3Col(E, ink); const M = KC3_MAT.ink, tr = g.tr, gm = [lerp(g.gt[0], g.gb[0], 0.34), lerp(g.gt[1], g.gb[1], 0.34)], pt = (q) => at(q[0], q[1], q[2]), chain = (P, rr) => { for (let i = 0; i < P.length; i++) { const p = pt(P[i]); kc3Ball(E, M, p, rr[i] * k); if (i) kc3Bar(E, 'rod', M, pt(P[i - 1]), p, lerp(rr[i - 1], rr[i], 0.5) * k); } };
+  const g = kcGrip[K.rfKind], sq = K.tn.pre ? smooth((K.T / K.tn.pre - 0.25) / 0.75) : 1, r = 1.15, ink = [0.016, 0.018, 0.024]; kc3Col(E, ink); const M = KC3_MAT.glove, tr = g.tr, gm = [lerp(g.gt[0], g.gb[0], 0.34), lerp(g.gt[1], g.gb[1], 0.34)], pt = (q) => at(q[0], q[1], q[2]), chain = (P, rr) => { for (let i = 0; i < P.length; i++) { const p = pt(P[i]); kc3Ball(E, M, p, rr[i] * k); if (i) { gl.uniform1f(U.uTap, rr[i] / rr[i - 1] - 1); kc3Bar(E, 'rod', M, pt(P[i - 1]), p, rr[i - 1] * k); gl.uniform1f(U.uTap, 0); } } };
   const tx = tr[0] + 0.75 - 1.15 * sq, ty = tr[1] - 0.7; // the trigger's own travel is about a centimetre here
   chain([[gm[0] - 0.4, gm[1] + 0.6, 3.6], [gm[0] - 7, gm[1] + 7.4, 5.4], [gm[0] - 22, gm[1] + 21, 9]], [2.5, 2.2, 2.5]); // wrist and forearm
   kc3Col(E, ink); { const p = at(gm[0] + 0.4, gm[1] + 0.5, 2.5); kc3Put(E, 'ball', M, [2.2 * k, 0, 0], [0, 3.3 * k, 0], [0, 0, 3.0 * k], p[0], p[1], p[2]); }
