@@ -94,7 +94,7 @@ function kcCaption(ctx, K, c, V) {
     if (x + dirX * reach > W - 8 || x + dirX * reach < 8) dirX = -dirX;
     cp.dir = dirX;
   }
-  const x1 = x + dirX * Math.abs(up) * 0.55, y1 = clamp(y + up, kcBars(W, H) + fs + 10, H);
+  const x1 = x + dirX * Math.abs(up) * 0.55, y1 = clamp(y + up, kcBars(W, H) + fs + (K.g3 && dirX > 0 ? 96 : 10), H - kcBars(W, H) - 14); // (below the stamp, on that side)
   // kept on the screen: the elbow of the line gives way first
   const x2 = clamp(x1 + dirX * run, dirX > 0 ? 14 : tw + 14, dirX > 0 ? W - tw - 14 : W - 14);
   ctx.globalAlpha = a; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x1, y1); ctx.lineTo(x2, y1); ctx.stroke();
@@ -136,7 +136,7 @@ function kcStampDraw(ctx, K, V) {
   }
   const age = K.T - K.stampT0;
   const W = V.W, H = V.H, G = CB.Game || {}, sf = G.safe || {}, lb = kcBars(W, H);
-  const fs = W < 500 ? 30 : W < 700 ? 34 : 40, k = 1 + 0.5 * Math.pow(1 - smooth(age / 0.14), 2), a = smooth(age / 0.08);
+  const fs = K.g3 ? (W < 700 ? 22 : 28) : W < 500 ? 30 : W < 700 ? 34 : 40, k = 1 + 0.5 * Math.pow(1 - smooth(age / 0.14), 2), a = smooth(age / 0.08);
   const cx = W - 26 - (sf.r || 0), cy = lb + 22 + fs;
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.045); ctx.scale(k, k);
   ctx.font = '800 ' + fs + 'px ' + kcFont; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';

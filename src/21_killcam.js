@@ -263,7 +263,7 @@ KillCam.start = function (o) {
   const cs = o.sim.M && o.sim.M.cine, style = typeof cs === 'string' ? cs : cs && cs.style;
   K.take = style === 'take'; K.short = !K.take && (o.cut || KillCam.cut) === 'short';
   // the 3D film (src/21f_kc3d.js) wherever the phone can do it; the drawn one otherwise
-  K.g3 = !K.take && !KillCam.testRecipe && !KillCam.flat && kc3Ready(); K.O = null; K.pano0 = K.pano1 = K.pano2 = false; K.pano = K.panoB = null; K.rfKind = null; K.recoil = 0; K.tip0 = 0; K.tip3 = null; K.age3 = null; K.cut3 = null; K.hat3 = null; K.fall3 = null; K.dev3 = null; K.yawL = undefined; K.skull3 = null; K.glass3 = 0; K.back3 = 0;
+  K.g3 = !K.take && !KillCam.testRecipe && !KillCam.flat && kc3Ready(); K.O = null; K.pano0 = K.pano1 = K.pano2 = false; K.pano = K.panoB = null; K.rfKind = null; K.recoil = 0; K.tip0 = 0; K.tip3 = null; K.age3 = null; K.cut3 = null; K.hat3 = null; K.fall3 = null; K.dev3 = null; K.yawL = undefined; K.skull3 = null; K.glass3 = 0; K.back3 = 0; K.fit3 = null; K.live3 = false; K.flat3 = false; K.fadeIn3 = 1; K.fade0 = null; K.folV = null; K.preP = null; K.offP = null; K.snap3 = false;
   K.tn = K.g3 ? (K.short ? kc3Short : h.part === 'head' ? kc3Tune : kc3Torso) : K.short ? kcShortTune : kcTune;
   // the round's direction and speed as it arrives
   let v = Math.hypot(h.vx || 0, h.vy || 0, h.vz || 0);
@@ -388,8 +388,13 @@ function kcAdvance(K, o, dt) {
     if (K.stage < 1) { K.stage = 1; kcNoise({ type: 'bandpass', f: 150, f1: 640, sweep: K.Tf * 0.6, q: 0.9, dur: K.Tf * 0.9, att: K.Tf * 0.5, gain: 0.06, brown: true }); }
     const u = (T - K.Ta) / K.Tf, D = Math.max(0.5, K.zS - K.zA), t0 = K.bp[3];
     const k0 = clamp((7 * K.Tf) / D, 0, 0.8), k1 = clamp((kcSwingV0(K) * K.Tf) / D, 0, 0.8);
-    const g = (u * u * u - 2 * u * u + u) * k0 + (-2 * u * u * u + 3 * u * u) + (u * u * u - u * u) * k1;
-    const gv = (3 * u * u - 4 * u + 1) * k0 + (-6 * u * u + 6 * u) + (3 * u * u - 2 * u) * k1;
+    let g = (u * u * u - 2 * u * u + u) * k0 + (-2 * u * u * u + 3 * u * u) + (u * u * u - u * u) * k1;
+    let gv = (3 * u * u - 4 * u + 1) * k0 + (-6 * u * u + 6 * u) + (3 * u * u - 2 * u) * k1;
+    if (K.g3) { // (the 3D film: it also starts and ends without a jolt, so the arrival never stops dead)
+      const u2 = u * u, u3 = u2 * u, u4 = u3 * u, u5 = u4 * u;
+      g = (u - 6 * u3 + 8 * u4 - 3 * u5) * k0 + 10 * u3 - 15 * u4 + 6 * u5 + (-4 * u3 + 7 * u4 - 3 * u5) * k1;
+      gv = (1 - 18 * u2 + 32 * u3 - 15 * u4) * k0 + 30 * u2 - 60 * u3 + 30 * u4 + (-12 * u2 + 28 * u3 - 15 * u4) * k1;
+    }
     kcPathAtZ(K, lerp(K.zA, K.zS, clamp(g, 0, 1)), K.bp);
     K.speedK = clamp(gv / 1.5, 0, 1); K.fu = u;
     if (dt > 0) wr = Math.max(0, K.bp[3] - t0) / dt; // the round's own flight time covered this frame
@@ -1175,6 +1180,13 @@ function kcBuildFig(K) {
       shL: [sh[0], sh[1], fs * ws], shR: [sh[0], sh[1], -fs * ws], tsL: [sh[0], sh[1], fs * wt], tsR: [sh[0], sh[1], -fs * wt], elL: [J.elL[0], J.elL[1], fs * za], haL: [J.haL[0], J.haL[1], fs * za], elR: [J.elR[0], J.elR[1], -fs * za], haR: [J.haR[0], J.haR[1], -fs * za],
       hpL: [J.hip[0], J.hip[1], fs * wh], hpR: [J.hip[0], J.hip[1], -fs * wh], knL: [J.knL[0], J.knL[1], fs * wh * 0.95], ftL: [J.ftL[0], J.ftL[1], fs * wh * 0.9], knR: [J.knR[0], J.knR[1], -fs * wh * 0.95], ftR: [J.ftR[0], J.ftR[1], -fs * wh * 0.9],
     };
+  }
+  // The 3D film: somebody sitting, riding or leaning goes from the pose they were hit in to the start of their fall in one step
+  // of the game. In the scope nobody sees it; in a film this slow it is a jump. So the step is spread over about a second.
+  if (K.g3 && K.stage >= 2) {
+    if (K.hitT === null || !a || !a.dead) K.preP = K.offP ? K.preP : P;
+    else if (K.preP && !K.offP) { K.offP = {}; K.offT = K.T; for (const k in P) if (K.preP[k]) K.offP[k] = [K.preP[k][0] - P[k][0], K.preP[k][1] - P[k][1], K.preP[k][2] - P[k][2]]; }
+    if (K.offP) { const e = 1 - smooth((K.T - K.offT) / (K.short ? 0.7 : 1.2)); if (e > 0) { const N = {}; for (const k in P) { const q = P[k], f = K.offP[k]; N[k] = f ? [q[0] + f[0] * e, q[1] + f[1] * e, q[2] + f[2] * e] : q; } P = N; } }
   }
   // The steady film: the hit can spin the body round on the spot, which reads as the camera jumping
   // about. Take that turn out (the body still jerks, folds and falls; it just keeps facing one way).
