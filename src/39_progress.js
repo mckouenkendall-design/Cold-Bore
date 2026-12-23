@@ -4,8 +4,8 @@
 // ---------------------------------------------------------------------------
 // Skins that never come out of a cache. Each one is a trophy.
 [
-  { id: 'duckie', name: 'Bath Time', r: 4, ex: 'Find every hidden rubber duck', furn: '#f7d038', metal: '#f08a24', acc: '#1b1b1b', shimmer: '#fffbd0' },
-  { id: 'ghost', name: 'Brickworks Ghost', r: 4, ex: 'Earn three stars on every mission', furn: { grad: ['#cfd8e2', '#8fa0b4', '#e8eef5'] }, metal: { grad: ['#5d6a7a', '#aab8c8', '#4a5462'] }, acc: '#3a424e', line: 'rgba(255,255,255,0.35)', shimmer: '#ffffff' },
+  { id: 'duckie', name: 'Bath Time', r: 4, ex: 'Find every hidden rubber duck', furn: { pat: 'ducks', a: '#4fb3e0' }, metal: { grad: ['#f7d038', '#ffe26a', '#f2bd1c'], over: { pat: 'ducks', a: 'none', bubbles: 1, seed: 'b', drift: [0, 5], s: 0.8 } }, acc: '#f08a24', line: 'rgba(30,50,80,0.6)', shimmer: '#fffbd0' },
+  { id: 'ghost', name: 'Brickworks Ghost', r: 4, ex: 'Earn three stars on every mission', furn: { pat: 'ghostly', seed: 'g', over: { pat: 'ghostly', mist: 1, seed: 'm1', drift: [5, 0.6], over: { pat: 'ghostly', mist: 1, seed: 'm2', drift: [-8, 0.4], alpha: 0.6 } } }, metal: { grad: ['#5d6a7a', '#aab8c8', '#4a5462'], over: { pat: 'ghostly', mist: 1, seed: 'm2', drift: [6, 0], alpha: 0.5 } }, acc: '#3a424e', line: 'rgba(255,255,255,0.35)', glow: '#a8c8e8', shimmer: '#ffffff', lens: ['#ffffff', '#8fb0d0', '#e8f4ff'] },
   { id: 'brass', name: 'Marksman\'s Brass', r: 4, ex: 'Complete every mission challenge', furn: { pat: 'wood', a: '#2a1a10', b: '#120a05' }, metal: { grad: ['#f3d47a', '#b88a2a', '#7a5a14', '#e6c25a'] }, acc: { grad: ['#b88a2a', '#f3d47a'] }, line: '#4a3408', shimmer: '#fff3c4' },
   { id: 'harrow', name: 'Harrow Ridge', r: 4, ex: 'Finish the story', furn: { pat: 'camo', cols: ['#f4f7fa', '#d9e2ea', '#b7c4d0', '#ffffff'] }, metal: '#c8372d', acc: '#2a2e36', shimmer: '#ffffff' },
   { id: 'kestrelr', name: 'Kestrel', r: 4, ex: 'Reach rank 60', furn: { grad: ['#2a1a10', '#6a3a1a', '#c9773a'] }, metal: { grad: ['#3a3f47', '#c9ced6', '#2a2e36'] }, acc: '#ffaa3c', line: 'rgba(255,190,110,0.5)', shimmer: '#ffd9a0' },
@@ -293,16 +293,17 @@ Progress.openCache = function () {
 
 // ---- skin sets: own every skin in a set and it pays out once ----
 const SKIN_SETS = [
-  { id: 'workshop', name: 'Pip\'s Workshop', skins: ['matte', 'earth', 'wolf', 'stainless', 'benchworn', 'mint'], cr: 1000, cache: 'field' },
-  { id: 'woods', name: 'Woodworker', skins: ['walnut', 'birch', 'maple', 'ebony', 'burl', 'autumn', 'midlam'], cr: 1500, cache: 'sealed' },
-  { id: 'camo', name: 'Field Camouflage', skins: ['woodland', 'desert', 'snowcam', 'urban', 'digital', 'splinter', 'fleck', 'terrain'], cr: 2000, cache: 'sealed' },
-  { id: 'wild', name: 'Wild Things', skins: ['tiger', 'zebra', 'leopard', 'giraffe', 'koi', 'frog', 'diamond'], cr: 2500, cache: 'sealed' },
+  { id: 'workshop', name: 'Pip\'s Workshop', skins: ['matte', 'earth', 'wolf', 'stainless', 'benchworn', 'mint', 'oxblood'], cr: 1000, cache: 'field' },
+  { id: 'woods', name: 'Woodworker', skins: ['walnut', 'birch', 'maple', 'ebony', 'burl', 'autumn', 'midlam', 'cedar'], cr: 1500, cache: 'sealed' },
+  { id: 'camo', name: 'Field Camouflage', skins: ['woodland', 'desert', 'snowcam', 'urban', 'digital', 'splinter', 'fleck', 'terrain', 'litter', 'shelf'], cr: 2000, cache: 'sealed' },
+  { id: 'wild', name: 'Wild Things', skins: ['tiger', 'zebra', 'leopard', 'giraffe', 'koi', 'frog', 'diamond', 'fang', 'dragonhide'], cr: 2500, cache: 'sealed' },
   { id: 'city', name: 'Port Calder', skins: ['brick', 'navy', 'graffiti', 'hazard', 'sunset', 'rust'], cr: 3000, cache: 'sealed' },
-  { id: 'cloth', name: 'The Tailor', skins: ['bandana', 'plaid', 'hound', 'scalemail', 'cards'], cr: 3000, cache: 'sealed' },
-  { id: 'smith', name: 'The Smith\'s Bench', skins: ['damascus', 'casehard', 'pearl', 'verdigris', 'ivory'], cr: 4000, cache: 'vault' },
+  { id: 'cloth', name: 'The Tailor', skins: ['bandana', 'plaid', 'hound', 'scalemail', 'cards', 'tweed'], cr: 3000, cache: 'sealed' },
+  { id: 'smith', name: 'The Smith\'s Bench', skins: ['damascus', 'casehard', 'pearl', 'verdigris', 'ivory', 'meteor', 'mokume'], cr: 4000, cache: 'vault' },
   { id: 'night', name: 'Night Shift', skins: ['galaxy', 'frost', 'neon', 'oilslick', 'circuit'], cr: 4000, cache: 'vault' },
   { id: 'legends', name: 'Hall of Legends', skins: ['midas', 'kintsugi', 'aurora', 'obsidian', 'blueprint'], cr: 8000, cache: 'vault' },
   { id: 'elements', name: 'The Elements', skins: ['eruption', 'lagoon', 'thunder', 'deepfield', 'livewire'], cr: 8000, cache: 'vault' },
+  { id: 'masters', name: 'The Master\'s Hand', skins: ['bloom', 'living', 'crucible', 'inkfloat', 'clockwork', 'opal'], cr: 10000, cache: 'vault' },
 ].map((s) => Object.assign(s, { skins: s.skins.filter((id) => SKIN_BY_ID[id]) }));
 CB.SKIN_SETS = SKIN_SETS;
 Progress.setOf = function (skinId) { return SKIN_SETS.filter((s) => s.skins.indexOf(skinId) >= 0); };

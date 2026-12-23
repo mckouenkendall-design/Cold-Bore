@@ -325,13 +325,13 @@ UI.inspectSkin = function (skinId, gunId, back) {
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   UI.anim((dt) => {
     if (!root.isConnected) return false;
-    Z.t += dt; Z.z += (Z.to - Z.z) * Math.min(1, dt * 7);
+    Z.t += dt; Z.z += (Z.to - Z.z) * Math.min(1, dt * 7); const zooming = Math.abs(Z.to - Z.z) > 0.006; if (!zooming) Z.z = Z.to;
     if (!Z.down && !Z.auto) { Z.idle += dt; if (Z.idle > 3) Z.auto = true; }
     if (!Z.went && Z.t > 1.4) { Z.went = true; if (Z.auto) Z.to = 2.6; } // after a look at the whole rifle, it goes close by itself once
     if (Z.auto) Z.u += (0.5 + 0.48 * Math.sin(Z.t * 0.32) - Z.u) * Math.min(1, dt * 1.5);
     const c = UI.fitCanvas(cv); if (!c) return true;
     const L = c.w * 0.84 * Z.z, cx = c.w / 2 + (0.5 - Z.u) * span(c.w);
-    drawGun(c.x, gid, cfg, cx, c.h * 0.5, L, c.h * 0.62 * Z.z, { time: UI.t });
+    drawGun(c.x, gid, cfg, cx, c.h * 0.5, L, c.h * 0.62 * Z.z, { time: UI.t, zooming });
     return true;
   });
 };

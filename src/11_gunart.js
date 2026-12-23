@@ -49,6 +49,7 @@ const SKINS = [
   { id: 'trail', name: 'Trailhead', r: 0, furn: '#5e4129', metal: '#5c6846', acc: '#b99a68' },
   { id: 'benchworn', name: 'Bench Worn', r: 0, furn: { pat: 'worn', a: '#34383d', b: '#aab0b6' }, metal: { pat: 'worn', a: '#25282c', b: '#b9bec4' }, acc: '#17191c' },
   { id: 'mint', name: 'Mint Condition', r: 0, furn: '#9fdcc0', metal: '#e9edeb', acc: '#33443d' },
+  { id: 'oxblood', name: 'Oxblood', r: 0, furn: '#5c1f22', metal: { grad: ['#33373d', '#4b5057', '#2b2f35'] }, acc: '#1b1d21' },
   // uncommon: woods and simple camouflage
   { id: 'walnut', name: 'Oiled Walnut', r: 1, furn: { pat: 'wood', a: '#6b4026', b: '#4a2a17' }, metal: '#1d2024', acc: '#131518' },
   { id: 'birch', name: 'Birch Laminate', r: 1, furn: { pat: 'laminate', a: '#c9a36b', b: '#8a6238' }, metal: '#2b2e33', acc: '#17191c' },
@@ -71,6 +72,8 @@ const SKINS = [
   { id: 'frog', name: 'Pond Skipper', r: 1, furn: { pat: 'spots', cols: ['#8ba57c', '#35552f', '#6b4a2a', '#e6dca8'] }, metal: '#262b24', acc: '#35552f' },
   { id: 'rattle', name: 'Rattle Can', r: 1, furn: { pat: 'rattle', a: '#5f6a44', cols: ['#cbb88a', '#3a2e20', '#8c7c54'] }, metal: { pat: 'rattle', a: '#5f6a44', cols: ['#cbb88a', '#3a2e20', '#8c7c54'] }, acc: '#2a2f20' },
   { id: 'blaze', name: 'Hunter\'s Blaze', r: 1, furn: { pat: 'camo', cols: ['#f07a1c', '#c4500c', '#2a1a10', '#ffa64a'] }, metal: '#1f1c1a', acc: '#141210' },
+  { id: 'cedar', name: 'Charred Cedar', r: 1, furn: { pat: 'char' }, metal: { pat: 'brushed', a: '#5d646c', b: '#33383e', c: '#9aa3ac' }, acc: '#1b1c1f' },
+  { id: 'tweed', name: 'Gamekeeper\'s Tweed', r: 1, furn: { pat: 'tweed', cols: ['#7d7a55', '#3c3f2c', '#a8532c', '#c9b98a', '#4f6a78'] }, metal: '#2c2b28', acc: '#4a3323' },
   // rare: patterns
   { id: 'digital', name: 'Pixel Storm', r: 2, furn: { pat: 'digital', cols: ['#3b4a5c', '#232c38', '#6d7f93', '#141a22'] }, metal: { pat: 'digital', cols: ['#3b4a5c', '#232c38', '#6d7f93', '#141a22'] }, acc: '#0f1217' },
   { id: 'tiger', name: 'Tiger Stripe', r: 2, furn: { pat: 'tiger', a: '#b98a3a', b: '#1f1a12' }, metal: { pat: 'tiger', a: '#6b5a2e', b: '#15120c' }, acc: '#15120c' },
@@ -95,12 +98,15 @@ const SKINS = [
   { id: 'graffiti', name: 'Back Alley', r: 2, furn: { pat: 'graffiti', a: '#8f9499', s: 0.55, off: [-4, -24] }, metal: { col: '#232427', over: { pat: 'graffiti', only: 'tags', a: 'none', s: 0.8 } }, acc: '#f2d21a' },
   { id: 'dazzle', name: 'Razzle Dazzle', r: 2, furn: { pat: 'dazzle', cols: ['#e6eaed', '#15171a', '#6f8799', '#2f4a66'] }, metal: { pat: 'dazzle', cols: ['#e6eaed', '#15171a', '#6f8799', '#2f4a66'] }, acc: '#15171a' },
   { id: 'koi', name: 'Koi Pond', r: 2, furn: { pat: 'koi', a: '#1d4c86', b: '#bfe0f5', c: '#f2702a', d: '#fff6ea' }, metal: '#16283c', acc: '#f2702a' },
+  { id: 'litter', name: 'Leaf Litter', r: 2, furn: { pat: 'leaves', seed: 'l1' }, metal: { pat: 'leaves', seed: 'l2', s: 0.8 }, acc: { pat: 'leaves', seed: 'l2', s: 0.7 }, line: 'rgba(12,8,4,0.7)' },
+  { id: 'fang', name: 'Cobalt Fang', r: 2, furn: { pat: 'fang', seed: 'g1' }, metal: { pat: 'fang', seed: 'g2', s: 0.75 }, acc: '#0c1220', line: 'rgba(2,6,20,0.75)' },
+  { id: 'shelf', name: 'Ice Shelf', r: 2, furn: { pat: 'shards', seed: 'i1' }, metal: { pat: 'shards', seed: 'i2', s: 0.7 }, acc: '#1b2f45', line: 'rgba(10,24,44,0.65)' },
   // epic
   { id: 'damascus', name: 'Damascus', r: 3, furn: { pat: 'wood', a: '#3a2418', b: '#1f120b' }, metal: { pat: 'damascus', a: '#8d98a3', b: '#3d454e' }, acc: { pat: 'damascus', a: '#8d98a3', b: '#3d454e' } },
-  { id: 'circuit', name: 'Motherboard', r: 3, furn: { pat: 'circuit', a: '#0f3d2a', b: '#52e0a0' }, metal: '#151a18', acc: '#52e0a0' },
+  { id: 'circuit', name: 'Motherboard', r: 3, furn: { pat: 'circuit', a: '#0f3d2a', b: '#52e0a0' }, metal: { grad: ['#1d2622', '#2c3a34', '#18201c'] }, acc: { grad: ['#f0d592', '#b88f33', '#f6e3a1', '#a07c28'] } },
   { id: 'galaxy', name: 'Dark Sky', r: 3, furn: { pat: 'galaxy' }, metal: { pat: 'galaxy' }, acc: '#1a1430' },
-  { id: 'sunset', name: 'Port Calder Sunset', r: 3, furn: { grad: ['#2a2a5c', '#b0447a', '#f2925a'] }, metal: { grad: ['#1a1a3c', '#70305a', '#b2603a'] }, acc: '#15152c' },
-  { id: 'ivory', name: 'Ivory and Brass', r: 3, furn: '#efe6cf', metal: { grad: ['#d9b65a', '#a8822f', '#e8cc7a'] }, acc: '#a8822f', line: '#7a5c1c' },
+  { id: 'sunset', name: 'Port Calder Sunset', r: 3, furn: { grad: ['#2a2a5c', '#b0447a', '#f2925a'], over: { pat: 'dusk', a: 'none', seed: 's1' } }, metal: { grad: ['#1a1a3c', '#70305a', '#b2603a'], over: { pat: 'dusk', a: 'none', seed: 's2', s: 0.7 } }, acc: '#15152c' },
+  { id: 'ivory', name: 'Ivory and Brass', r: 3, furn: { pat: 'ivoryg', a: '#efe6cf', b: '#b79a68' }, metal: { grad: ['#d9b65a', '#a8822f', '#e8cc7a'], over: { pat: 'scroll', a: 'none', b: '#5f430e', s: 0.65 } }, acc: { grad: ['#a8822f', '#d9b65a', '#8f6c22'] }, line: '#7a5c1c' },
   { id: 'frost', name: 'Black Ice', r: 3, furn: { pat: 'frost', a: '#0e1a26', b: '#9fd8ff' }, metal: { pat: 'frost', a: '#0b141d', b: '#6fb6ff' }, acc: '#08111a' },
   // epic, second batch: every zone gets its own treatment
   { id: 'casehard', name: 'Case Hardened', r: 3, furn: { pat: 'wood', a: '#5a3319', b: '#2c160a' }, metal: { pat: 'casehard' }, acc: { pat: 'casehard', s: 0.8 }, line: 'rgba(10,10,30,0.6)' },
@@ -114,15 +120,19 @@ const SKINS = [
   { id: 'sakura', name: 'Cherry Blossom', r: 3, furn: { pat: 'sakura', a: '#1b2150' }, metal: { grad: ['#14121c', '#33203c', '#14121c'], over: { pat: 'sakura', a: 'none', sparse: 1 } }, acc: '#f2a7c3', line: 'rgba(8,8,24,0.65)' },
   { id: 'deco', name: 'Jazz Age', r: 3, furn: { pat: 'deco', a: '#4a0f1e', b: '#e2b84a' }, metal: { grad: ['#f0d88a', '#b88f33', '#f6e3a1', '#9a7526'], over: { pat: 'deco', a: 'none', b: '#6a4a10', s: 0.6 } }, acc: { pat: 'deco', a: '#16080d', b: '#c9a03c', s: 0.6 }, line: '#2a1606' },
   { id: 'stained', name: 'Cathedral Glass', r: 3, furn: { pat: 'stained', cols: ['#d1342f', '#2f62c9', '#e8b72e', '#2f9a5a', '#7a3fb5', '#e8742e', '#2fb0c4'] }, metal: { pat: 'parker', a: '#34373c', b: '#1f2125', c: '#4d5157' }, acc: { grad: ['#f0d88a', '#b88f33', '#f6e3a1'] }, line: '#0c0c0e', lineW: 0.36 },
+  // epic, third batch
+  { id: 'meteor', name: 'Meteorite', r: 3, furn: { pat: 'stipple', a: '#1d1f24', b: '#0f1013' }, metal: { pat: 'meteor', seed: 'w1' }, acc: { pat: 'meteor', seed: 'w1', s: 0.8, off: [40, 20] }, line: 'rgba(8,9,12,0.7)' },
+  { id: 'mokume', name: 'Mokume', r: 3, furn: { pat: 'wood', a: '#2b1c16', b: '#140c09' }, metal: { pat: 'mokume', seed: 'k1', s: 1.35 }, acc: { pat: 'mokume', seed: 'k1', s: 1.2, off: [30, 40] }, line: 'rgba(24,10,6,0.7)' },
+  { id: 'dragonhide', name: 'Dragonhide', r: 3, furn: { pat: 'hide', seed: 'd1' }, metal: { col: '#17110f', over: { pat: 'scroll', a: 'none', b: '#c08a34', s: 0.7 } }, acc: { grad: ['#d9a648', '#8a5a1c', '#e8c070', '#a87428'] }, line: '#1c0806', lens: ['#ffd27a', '#8a1a10', '#ff5a2a'] },
   // legendary
-  { id: 'midas', name: 'Midas', r: 4, furn: { pat: 'filigree', a: '#d9aa2e', b: '#fff0b0' }, metal: { grad: ['#fff2b8', '#d9aa2e', '#8a6412', '#f4d568'] }, acc: { grad: ['#fff2b8', '#d9aa2e', '#8a6412'] }, line: '#5a3f08', shimmer: '#fff8d8' },
+  { id: 'midas', name: 'Midas', r: 4, furn: { pat: 'relief', a: '#d9a92e', b: '#fff0b0', seed: 'm1' }, metal: { grad: ['#fff2b8', '#d9aa2e', '#8a6412', '#f4d568', '#b98a22', '#fff2b8'], over: { pat: 'brushed', a: 'none', b: '#6a4a08', c: '#fffbe0', alpha: 0.4 } }, acc: { pat: 'relief', a: '#c2942a', b: '#ffeeb0', seed: 'm2', s: 0.75 }, line: '#5a3f08', shimmer: '#fff8d8' },
   { id: 'kintsugi', name: 'Kintsugi', r: 4, furn: { pat: 'kintsugi', a: '#121316', b: '#f0c14a', seed: 'f1', over: { pat: 'kintsugi', gleam: 1, a: '#121316', b: '#f0c14a', seed: 'f1', blend: 'lighter', pulse: [0.2, 1, 0.21] } },
     metal: { pat: 'kintsugi', a: '#0c0d10', b: '#e9b843', seed: 'm1', s: 0.8, over: { pat: 'kintsugi', gleam: 1, a: '#0c0d10', b: '#e9b843', seed: 'm1', s: 0.8, blend: 'lighter', pulse: [0.2, 1, 0.21, 0.5] } },
     acc: { pat: 'kintsugi', a: '#0e0f12', b: '#f0c14a', seed: 'a1', s: 0.65, over: { pat: 'kintsugi', gleam: 1, a: '#0e0f12', b: '#f0c14a', seed: 'a1', s: 0.65, blend: 'lighter', pulse: [0.2, 1, 0.21, 0.25] } }, line: 'rgba(40,28,6,0.7)', shimmer: '#ffe9a8' },
-  { id: 'aurora', name: 'Aurora', r: 4, furn: { anim: 'aurora' }, metal: { anim: 'aurora' }, acc: '#0b1420', shimmer: '#d8fff0' },
+  { id: 'aurora', name: 'Aurora', r: 4, furn: { anim: 'aurora' }, metal: { anim: 'aurora' }, acc: '#0b1420', line: 'rgba(120,255,210,0.3)', shimmer: '#d8fff0', lens: ['#a8ffe0', '#1a6a7a', '#a05cff'] },
   { id: 'obsidian', name: 'Magma', r: 4, furn: { pat: 'magma', a: '#161012', seed: 'mf', over: { pat: 'magma', glowOnly: 1, group: 0, a: 'none', seed: 'mf', blend: 'lighter', pulse: [0, 0.8, 0.33, 0], over: { pat: 'magma', glowOnly: 1, group: 1, a: 'none', seed: 'mf', blend: 'lighter', pulse: [0, 0.8, 0.33, 0.33], over: { pat: 'magma', glowOnly: 1, group: 2, a: 'none', seed: 'mf', blend: 'lighter', pulse: [0, 0.8, 0.33, 0.66] } } } },
     metal: { pat: 'magma', a: '#161012', seed: 'mm', cool: 1, s: 0.8, over: { pat: 'magma', glowOnly: 1, group: 0, a: 'none', seed: 'mm', cool: 1, s: 0.8, blend: 'lighter', pulse: [0, 0.8, 0.33, 0], over: { pat: 'magma', glowOnly: 1, group: 1, a: 'none', seed: 'mm', cool: 1, s: 0.8, blend: 'lighter', pulse: [0, 0.8, 0.33, 0.33], over: { pat: 'magma', glowOnly: 1, group: 2, a: 'none', seed: 'mm', cool: 1, s: 0.8, blend: 'lighter', pulse: [0, 0.8, 0.33, 0.66] } } } }, acc: '#1a0f0c', line: 'rgba(30,6,0,0.7)', glow: '#ff5a1f', shimmer: '#ffd0a0', lens: ['#fff0a8', '#ff7a1a', '#7a1404'] },
-  { id: 'blueprint', name: 'Blueprint', r: 4, furn: { pat: 'grid', a: '#1c4fa0', b: '#cfe3ff' }, metal: { pat: 'grid', a: '#173f82', b: '#cfe3ff' }, acc: '#123368', line: '#eaf2ff', shimmer: '#ffffff' },
+  { id: 'blueprint', name: 'Blueprint', r: 4, furn: { pat: 'draft', a: '#1c4fa0', b: '#dbe9ff', seed: 'b1' }, metal: { pat: 'draft', a: '#173f82', b: '#dbe9ff', seed: 'b2', s: 0.8 }, acc: { pat: 'draft', a: '#123368', b: '#dbe9ff', seed: 'b3', plain: 1, s: 0.8 }, line: '#eaf2ff', shimmer: '#ffffff' },
   // legendary, second batch: every one of these moves
   { id: 'eruption', name: 'Eruption', r: 4, furn: { anim: 'lava' }, metal: { anim: 'lava', cool: 1 }, acc: '#1a0d0a', line: 'rgba(20,4,0,0.7)', glow: '#ff6a1f', shimmer: '#ffe2a8', lens: ['#fff0a8', '#ff7a1a', '#7a1404'] },
   { id: 'prism', name: 'Prism Foil', r: 4, furn: { anim: 'holo', over: { pat: 'prism', a: 'none' } }, metal: { anim: 'holo', lit: 80, sat: 70, cycles: 5, over: { pat: 'prism', a: 'none', s: 0.5 } }, acc: '#f1f3f8', line: 'rgba(40,30,80,0.55)', rubber: '#2a2c36', shimmer: '#ffffff' },
@@ -134,27 +144,33 @@ const SKINS = [
   { id: 'thunder', name: 'Thunderhead', r: 4, furn: { anim: 'storm' }, metal: { anim: 'storm', dark: 1 }, acc: '#0d0f18', line: 'rgba(170,160,255,0.35)', glow: '#8f7dff', shimmer: '#f2ecff' },
   { id: 'lagoon', name: 'Lagoon', r: 4, furn: { anim: 'caustic' }, metal: { anim: 'caustic', deep: 1 }, acc: '#efe2b8', line: 'rgba(0,40,60,0.6)', shimmer: '#eaffff' },
   { id: 'bloom', name: 'Damascus Bloom', r: 4, furn: { pat: 'bloom', seed: 'f', over: { pat: 'bloom', lines: 1, a: 'none', seed: 'f', blend: 'lighter', pulse: [0.15, 0.85, 0.3] } }, metal: { pat: 'bloom', seed: 'm', over: { pat: 'bloom', lines: 1, a: 'none', seed: 'm', blend: 'lighter', pulse: [0.15, 0.85, 0.3] } }, acc: { pat: 'bloom', seed: 'a', over: { pat: 'bloom', lines: 1, a: 'none', seed: 'a', blend: 'lighter', pulse: [0.15, 0.85, 0.3] } }, line: 'rgba(10,4,30,0.75)', rubber: '#120a24', shimmer: '#bfe8ff', lens: ['#ffb08a', '#3a1a9a', '#25c4d8'] },
+  // legendary, third batch: their pictures change as you watch
+  { id: 'living', name: 'Living Damascus', r: 4, furn: { anim: 'living' }, metal: { anim: 'living', off: [50, 30] }, acc: { anim: 'living', off: [20, 60], s: 0.85 }, line: 'rgba(4,8,16,0.7)', rubber: '#12161d', lens: ['#a8fff0', '#1a3a7a', '#c86bff'] },
+  { id: 'crucible', name: 'Crucible', r: 4, furn: { anim: 'crucible' }, metal: { anim: 'crucible', off: [0, 40] }, acc: { anim: 'crucible', off: [0, 64], s: 0.9 }, line: 'rgba(16,6,2,0.75)', rubber: '#17110f', lens: ['#fff0a8', '#ff7a1a', '#5a1004'] },
+  { id: 'inkfloat', name: 'Floating Ink', r: 4, furn: { anim: 'ink' }, metal: { anim: 'ink', off: [60, 40], s: 0.8 }, acc: { col: '#14151a', over: { pat: 'scroll', a: 'none', b: '#c2402c', s: 0.6 } }, line: 'rgba(16,16,24,0.75)', rubber: '#17181d', lens: ['#ffe9dc', '#c2402c', '#1b1b28'] },
+  { id: 'clockwork', name: 'Clockwork', r: 4, furn: { anim: 'clockwork' }, metal: { grad: ['#e6c375', '#a87a2c', '#f0d592', '#8f6420'], over: { pat: 'brushed', a: 'none', b: '#4a300a', c: '#fff4d0', alpha: 0.35, over: { pat: 'scroll', a: 'none', b: '#4a300a', s: 0.7 } } }, acc: { anim: 'clockwork', off: [64, 20], s: 0.85 }, line: 'rgba(24,14,4,0.75)', rubber: '#1a1512', lens: ['#ffe9b0', '#3a5a9a', '#c23a5a'] },
+  { id: 'opal', name: 'Black Opal', r: 4, furn: { anim: 'opal' }, metal: { anim: 'opal', off: [70, 48], s: 0.8 }, acc: { grad: ['#d7dce3', '#8c95a1', '#eef1f5', '#a1aab6'] }, line: 'rgba(4,6,14,0.75)', rubber: '#0e1016', lens: ['#9dfbff', '#3a2a9a', '#ff7ac0'] },
 ];
 const SKIN_BY_ID = {}; SKINS.forEach((s) => { SKIN_BY_ID[s.id] = s; });
 
 // Factory colours per rifle and the basic layout of each one.
 const GUN_ART = {
-  fenwick: { type: 'classic', barrel: 54, furn: { pat: 'wood', a: '#7a4a2a', b: '#55301a' }, metal: '#1e2125', acc: '#131518' },
-  ratter: { type: 'classic', barrel: 40, small: true, semi: true, mod: 12, furn: { pat: 'wood', a: '#9a6a3c', b: '#6f4724' }, metal: '#24272b', acc: '#15171a' },
-  kessler: { type: 'classic', barrel: 60, military: true, furn: { pat: 'wood', a: '#5c3a22', b: '#3c2414' }, metal: '#2b2d30', acc: '#1d1e21' },
-  lark: { type: 'ar', barrel: 44, hg: 30, mag: 'curved', furn: '#2a2d32', metal: '#1c1e22', acc: '#121417' },
-  whisper: { type: 'classic', barrel: 20, can: 34, synth: true, furn: '#3b4047', metal: '#16181b', acc: '#0f1012' },
-  orlov: { type: 'svd', barrel: 60, furn: { pat: 'laminate', a: '#8a5a30', b: '#5a361a' }, metal: '#1f2124', acc: '#151618' },
-  halden: { type: 'chassis', barrel: 56, hg: 32, heavy: 1.3, furn: '#4b5158', metal: '#1d2024', acc: '#131518' },
-  hush: { type: 'svd', barrel: 8, can: 36, short: true, furn: { pat: 'laminate', a: '#6b4526', b: '#472b15' }, metal: '#1a1c1f', acc: '#111214' },
-  marrow: { type: 'classic', barrel: 56, synth: true, slim: true, furn: '#6a7352', metal: '#2a2d31', acc: '#17191c' },
-  corvid: { type: 'ar', barrel: 50, hg: 38, mag: 'straight', big: true, furn: '#3a3f37', metal: '#1c1e21', acc: '#111315' },
-  ibex: { type: 'chassis', barrel: 58, hg: 22, take: true, furn: '#8a6f4a', metal: '#26292d', acc: '#15171a' },
-  vantage: { type: 'chassis', barrel: 64, hg: 36, heavy: 1.2, furn: '#2e3a4a', metal: '#1b1d21', acc: '#111316' },
-  northwind: { type: 'chassis', barrel: 70, hg: 40, heavy: 1.35, big: true, furn: '#5d6b74', metal: '#202327', acc: '#131518' },
-  anvil: { type: 'chassis', barrel: 78, hg: 30, heavy: 1.75, big: true, amr: true, furn: '#4a4f3c', metal: '#222427', acc: '#141517' },
-  aria: { type: 'chassis', barrel: 80, hg: 44, heavy: 1.4, big: true, elr: true, furn: '#22262c', metal: '#34383e', acc: '#17191c' },
-  stormglass: { type: 'rail', barrel: 62, furn: '#dfe5ea', metal: '#262a30', acc: '#14171b' },
+  fenwick: { type: 'classic', barrel: 54, furn: { pat: 'wood', a: '#7a4a2a', b: '#55301a' }, metal: '#2a2e33', acc: '#1d2024' },
+  ratter: { type: 'classic', barrel: 40, small: true, semi: true, mod: 12, furn: { pat: 'wood', a: '#9a6a3c', b: '#6f4724' }, metal: '#303439', acc: '#1f2226' },
+  kessler: { type: 'classic', barrel: 60, military: true, furn: { pat: 'wood', a: '#5c3a22', b: '#3c2414' }, metal: '#373a3e', acc: '#27292d' },
+  lark: { type: 'ar', barrel: 44, hg: 30, mag: 'curved', furn: '#2a2d32', metal: '#282b30', acc: '#1c1f23' },
+  whisper: { type: 'classic', barrel: 20, can: 34, synth: true, furn: '#3b4047', metal: '#222529', acc: '#191b1e' },
+  orlov: { type: 'svd', barrel: 60, furn: { pat: 'laminate', a: '#8a5a30', b: '#5a361a' }, metal: '#2b2e32', acc: '#1f2124' },
+  halden: { type: 'chassis', barrel: 56, hg: 32, heavy: 1.3, furn: '#4b5158', metal: '#292d32', acc: '#1d2024' },
+  hush: { type: 'svd', barrel: 8, can: 36, short: true, furn: { pat: 'laminate', a: '#6b4526', b: '#472b15' }, metal: '#26292d', acc: '#1b1d20' },
+  marrow: { type: 'classic', barrel: 56, synth: true, slim: true, furn: '#6a7352', metal: '#363a3f', acc: '#212428' },
+  corvid: { type: 'ar', barrel: 50, hg: 38, mag: 'straight', big: true, furn: '#3a3f37', metal: '#282b2f', acc: '#1b1e21' },
+  ibex: { type: 'chassis', barrel: 58, hg: 22, take: true, furn: '#8a6f4a', metal: '#32363b', acc: '#1f2226' },
+  vantage: { type: 'chassis', barrel: 64, hg: 36, heavy: 1.2, furn: '#2e3a4a', metal: '#272a2f', acc: '#1b1e22' },
+  northwind: { type: 'chassis', barrel: 70, hg: 40, heavy: 1.35, big: true, furn: '#5d6b74', metal: '#2c3035', acc: '#1d2024' },
+  anvil: { type: 'chassis', barrel: 78, hg: 30, heavy: 1.75, big: true, amr: true, furn: '#4a4f3c', metal: '#2e3135', acc: '#1e2023' },
+  aria: { type: 'chassis', barrel: 80, hg: 44, heavy: 1.4, big: true, elr: true, furn: '#22262c', metal: '#40454c', acc: '#212428' },
+  stormglass: { type: 'rail', barrel: 62, furn: '#dfe5ea', metal: '#32373e', acc: '#1e2227' },
 };
 
 // ---------------------------------------------------------------------------
@@ -163,7 +179,7 @@ const GUN_ART = {
 // pixel: details smaller than two or three tile pixels turn to mush, and
 // shapes wider than about sixty do not fit on a stock.
 // ---------------------------------------------------------------------------
-const _patCache = {};
+const _patCache = {}; let _patPx = 0;
 // res: pixels per texture pixel. The fine textures (11b_skintex.js) are drawn at three times the
 // usual detail so they stay sharp on a phone when the rifle is shown close; paintFill scales them back.
 function patTile(key, w, h, fn, seed, res) {
@@ -172,7 +188,9 @@ function patTile(key, w, h, fn, seed, res) {
   const c = document.createElement('canvas'); c.width = Math.round(w * res); c.height = Math.round(h * res);
   const x = c.getContext('2d'); if (res !== 1) x.scale(res, res);
   fn(x, w, h, makeRng(hashStr(seed === undefined ? key : seed)), res);
-  c._res = res; _patCache[key] = c; return c;
+  c._res = res; _patCache[key] = c; _patPx += c.width * c.height;
+  if (_patPx > 22e6) for (const k in _patCache) { if (k === key || _patPx < 18e6) break; _patPx -= _patCache[k].width * _patCache[k].height; delete _patCache[k]; } // oldest first (they are quick to draw again)
+  return c;
 }
 
 // ---- helpers for drawing tiles ----
@@ -204,15 +222,15 @@ const txMix3 = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t,
 function cellTile(x, w, h, R, nx, ny, jit, shade) {
   const pts = [], cw = w / nx, ch = h / ny;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) pts.push([(i + 0.5 + R.r(-jit, jit)) * cw, (j + 0.5 + R.r(-jit, jit)) * ch, R.f()]);
-  const img = x.createImageData(w, h), d = img.data;
-  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
-    const gi = Math.floor(px / cw), gj = Math.floor(py / ch); let d1 = 1e9, d2 = 1e9, id = 0;
+  const res = x.getTransform().a || 1, W = Math.round(w * res), H = Math.round(h * res), img = x.createImageData(W, H), d = img.data;
+  for (let qy = 0; qy < H; qy++) for (let qx = 0; qx < W; qx++) {
+    const px = (qx + 0.5) / res, py = (qy + 0.5) / res, gi = Math.floor(px / cw), gj = Math.floor(py / ch); let d1 = 1e18, d2 = 1e18, id = 0;
     for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) {
       const ii = (gi + a + nx * 2) % nx, jj = (gj + b + ny * 2) % ny, q = pts[jj * nx + ii];
-      const dx = px + 0.5 - (q[0] + (gi + a - ii) * cw), dy = py + 0.5 - (q[1] + (gj + b - jj) * ch), dd = Math.sqrt(dx * dx + dy * dy);
+      const dx = px - (q[0] + (gi + a - ii) * cw), dy = py - (q[1] + (gj + b - jj) * ch), dd = dx * dx + dy * dy;
       if (dd < d1) { d2 = d1; d1 = dd; id = jj * nx + ii; } else if (dd < d2) d2 = dd;
     }
-    const c = shade(d1, (d2 - d1) / 2, pts[id][2], id), o = (py * w + px) * 4;
+    d1 = Math.sqrt(d1); const c = shade(d1, (Math.sqrt(d2) - d1) / 2, pts[id][2], id), o = (qy * W + qx) * 4;
     d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = c[3] === undefined ? 255 : c[3];
   }
   x.putImageData(img, 0, 0);
@@ -236,7 +254,7 @@ const txDrop = (L, W, k) => { // outline of a paisley drop: round at the bottom,
 // Every kind of texture: [tile width, tile height, how to draw it, options].
 // The draw function gets (context, width, height, random numbers, the paint, res).
 // options.res draws the tile at that many pixels per texture pixel (the context is already scaled,
-// so vector drawing needs no change; code that writes pixels directly must use width * res).
+// so vector drawing needs no change; code that writes pixels directly must use width * res). Default 3.
 const PAT_KINDS = {
   // ---- the original set (kept exactly as it was) ----
   wood: [160, 48, (x, w, h, R, p) => { x.fillStyle = p.a; x.fillRect(0, 0, w, h); x.strokeStyle = p.b; for (let i = 0; i < 16; i++) { x.globalAlpha = R.r(0.25, 0.8); x.lineWidth = R.r(0.6, 2.2); const y = R.r(0, h); x.beginPath(); x.moveTo(-5, y); x.bezierCurveTo(w * 0.3, y + R.r(-5, 5), w * 0.6, y + R.r(-5, 5), w + 5, y); x.stroke(); } x.globalAlpha = 0.5; x.fillStyle = p.b; for (let i = 0; i < 3; i++) { x.beginPath(); x.ellipse(R.r(0, w), R.r(0, h), R.r(5, 12), R.r(1.5, 3), 0, 0, TAU); x.fill(); } }],
@@ -262,8 +280,8 @@ const PAT_KINDS = {
   // Brushed metal: fine lines along the grain. a is the base, b the dark lines, c the light ones.
   brushed: [128, 32, (x, w, h, R, p) => {
     txBg(x, w, h, p.a);
-    for (let y = 0; y < h; y++) { x.globalAlpha = R.r(0.05, 0.55); x.fillStyle = R.chance(0.5) ? p.b : (p.c || '#ffffff'); x.fillRect(0, y, w, 1); }
-    for (let i = 0; i < 44; i++) { const cx = R.r(0, w), y = R.i(0, h - 1), l = R.r(10, 60), al = R.r(0.15, 0.55), c = R.chance(0.5) ? p.b : (p.c || '#ffffff'); txRep(x, w, h, () => { x.globalAlpha = al; x.fillStyle = c; x.fillRect(cx, y, l, 1); }); }
+    for (let y = 0; y < h; y += 0.35) { x.globalAlpha = R.r(0.04, 0.42); x.fillStyle = R.chance(0.5) ? p.b : (p.c || '#ffffff'); x.fillRect(0, y, w, 0.36); }
+    for (let i = 0; i < 150; i++) { const cx = R.r(0, w), y = R.r(0, h), l = R.r(8, 60), al = R.r(0.1, 0.42), c = R.chance(0.5) ? p.b : (p.c || '#ffffff'); txRep(x, w, h, () => { x.globalAlpha = al; x.fillStyle = c; x.fillRect(cx, y, l, R.r(0.2, 0.5)); }); }
   }],
   // Parkerised: a flat grainy coat.
   parker: [64, 64, (x, w, h, R, p) => { txBg(x, w, h, p.a); for (let i = 0; i < 620; i++) { x.globalAlpha = R.r(0.2, 0.7); x.fillStyle = R.chance(0.55) ? p.b : (p.c || p.a); x.fillRect(R.i(0, w - 1), R.i(0, h - 1), R.chance(0.25) ? 2 : 1, 1); } }],
@@ -511,9 +529,9 @@ const PAT_KINDS = {
   }],
   // Liquid chrome: bands of sky and ground bent as if seen in a wobbling mirror. hi: 1 gives the bright streaks only.
   chromet: [128, 96, (x, w, h, R, p) => {
-    const img = x.createImageData(w, h), d = img.data, ramp = [[0, [16, 21, 27]], [0.18, [74, 85, 96]], [0.4, [201, 211, 220]], [0.5, [255, 255, 255]], [0.54, [226, 240, 255]], [0.6, [120, 162, 200]], [0.76, [42, 58, 76]], [0.9, [12, 16, 22]], [1, [16, 21, 27]]];
-    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
-      const u = px / w, v = py / h, o = (py * w + px) * 4;
+    const res = x.getTransform().a || 1, W = Math.round(w * res), H = Math.round(h * res), img = x.createImageData(W, H), d = img.data, ramp = [[0, [16, 21, 27]], [0.18, [74, 85, 96]], [0.4, [201, 211, 220]], [0.5, [255, 255, 255]], [0.54, [226, 240, 255]], [0.6, [120, 162, 200]], [0.76, [42, 58, 76]], [0.9, [12, 16, 22]], [1, [16, 21, 27]]];
+    for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+      const u = px / W, v = py / H, o = (py * W + px) * 4;
       const f = p.hi ? v * 2 + 0.3 * Math.sin(TAU * (u * 2 + 0.4 * Math.sin(TAU * v))) + 0.15 * Math.sin(TAU * (u - 2 * v)) : v * 3 + 0.33 * Math.sin(TAU * (u + 0.5 * Math.sin(TAU * v))) + 0.2 * Math.sin(TAU * (2 * u - v)) + 0.08 * Math.sin(TAU * (3 * u + 2 * v));
       const t = f - Math.floor(f);
       if (p.hi) { const e = (t - 0.5) / 0.07; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = 255 * Math.exp(-e * e); continue; }
@@ -555,7 +573,7 @@ function tileKey(p) {
 function paintTile(p) {
   const kind = p && PAT_KINDS[p.pat];
   if (!kind) return null;
-  return patTile(tileKey(p), kind[0], kind[1], (x, w, h, R, res) => kind[2](x, w, h, R, p, res), p.seed === undefined ? undefined : p.pat + ':' + p.seed, kind[3] && kind[3].res);
+  return patTile(tileKey(p), kind[0], kind[1], (x, w, h, R, res) => kind[2](x, w, h, R, p, res), p.seed === undefined ? undefined : p.pat + ':' + p.seed, (kind[3] && kind[3].res) || 3);
 }
 
 // ---- moving paints ----
@@ -578,9 +596,18 @@ const ANIM_PAINTS = {
   // Two nets of light on water crossing each other.
   caustic: (p) => ({ pat: 'caustic', a: p.deep ? '#0b5f9a' : '#11a5b5', b: p.deep ? '#b8f0ff' : '#eafff6', drift: [4, 2], over: { pat: 'caustic', a: 'none', b: '#ffffff', seed: 'c2', drift: [-5, 3], blend: 'lighter', alpha: 0.6 } }),
 };
+// Paints whose own picture changes from frame to frame (the recipes are in 11c_skins2.js).
+Object.assign(ANIM_PAINTS, {
+  living: (p) => ({ cyc: 'living', off: p.off, s: p.s }),
+  crucible: (p) => ({ cyc: 'crucible', off: p.off, s: p.s }),
+  ink: (p) => ({ cyc: 'ink', off: p.off, s: p.s }),
+  opal: (p) => ({ cyc: 'opal', off: p.off, s: p.s }),
+  clockwork: (p) => ({ cyc: 'clockwork', off: p.off, s: p.s }),
+  // The northern lights: a night sky with stars, and two curtains of light swaying past each other.
+  aurora: (p) => ({ pat: 'nightsky', over: { pat: 'curtain', a: 'none', cols: ['#1fe0a0', '#2ad0c8', '#5a8cff'], seed: 'c1', drift: [3.5, 0], blend: 'lighter', pulse: [0.75, 1, 0.11], over: { pat: 'curtain', a: 'none', cols: ['#7a5cff', '#d05cff', '#1fe0a0'], seed: 'c2', drift: [-5, 0], blend: 'lighter', pulse: [0.35, 0.85, 0.16] } } }),
+});
 // Moving paints that are a blend of colours rather than a tile.
 const ANIM_GRADS = {
-  aurora: (ctx, p, b, t) => { const g = ctx.createLinearGradient(b.x0, -14, b.x1, 14); t *= 0.12; const cols = ['#0b2a3a', '#19d3a2', '#4a7dff', '#b05cff', '#19d3a2', '#0b2a3a']; cols.forEach((c, i) => g.addColorStop(((i / (cols.length - 1)) * 0.6 + t) % 1, c)); return g; },
   // A slow rainbow sweeping down the rifle on a slant, like foil tilted in the light.
   holo: (ctx, p, b, t) => { const span = b.x1 - b.x0, g = ctx.createLinearGradient(b.x0, -span * 0.35, b.x1, span * 0.35), n = 30, cyc = p.cycles || 3.4, sat = p.sat || 90, lit = p.lit || 68; for (let i = 0; i <= n; i++) { const u = i / n, hue = (((u * cyc - t * (p.speed || 0.2)) % 1) + 1) % 1; g.addColorStop(u, 'hsl(' + Math.round(hue * 360) + ',' + sat + '%,' + Math.round(lit + 9 * Math.sin(u * cyc * TAU * 2.5 + t)) + '%)'); } return g; },
 };
@@ -613,7 +640,7 @@ function paintFill(ctx, p, bounds, time) {
   if (p.col) return p.col;
   if (p.grad) { const g = ctx.createLinearGradient(bounds.x0, 0, bounds.x1, 0); p.grad.forEach((c, i) => g.addColorStop(i / (p.grad.length - 1), c)); return g; }
   if (p.anim && ANIM_GRADS[p.anim]) return ANIM_GRADS[p.anim](ctx, p, bounds, time || 0);
-  const tile = paintTile(p);
+  const tile = p.cyc ? cycTile(p, time || 0) : paintTile(p);
   if (!tile) return p.a || '#444';
   const pt = ctx.createPattern(tile, 'repeat');
   if (pt.setTransform) {
@@ -683,7 +710,7 @@ function roundPts(pts, r, steps) {
 // A shape's zone is 'furn', 'metal', 'acc' (painted by the skin), one of the fixed zones in
 // drawGun ('rubber', 'bag', 'carbon', 'glass', 'coil'), or a '#rrggbb' colour that no skin changes
 // (leather, brass, wood of a part that is not the rifle's own).
-function gunShapes(gunId, cfg) {
+function gunShapesRaw(gunId, cfg) {
   const A = GUN_ART[gunId] || GUN_ART.fenwick, g = GUN_BY_ID[gunId] || GUN_BY_ID.fenwick;
   cfg = cfg || defaultConfig(gunId);
   const sh = [];
@@ -698,240 +725,405 @@ function gunShapes(gunId, cfg) {
   // built-in suppressors come in more than one length
   const canLen = A.can ? A.can * (muzzle === 'mz_wh_short' ? 0.62 : muzzle === 'mz_hs_short' ? 0.66 : 1) : 0;
   const modLen = A.mod ? A.mod * (muzzle === 'mz_rt_long' ? 1.75 : 1) : 0, modR = muzzle === 'mz_rt_long' ? 1.85 : 1.55;
-  const by = -3.4; // barrel centre line
+  const by = -3.4, scId0 = cfg.scope || g.scope; // barrel centre line
   let rx1 = 24, hgEnd = 24, stockBack = -36;
   let foreBot = 2.4, cuff = null, sling = null; // underside of the fore-end; where spare rounds ride; the two sling swivels
 
+  const K = (q, d) => sh.push({ t: 'k', q, d }); // small parts, drawn only when a unit is at least q pixels
+  const S3 = gdSoft, guard = (y, s2) => Ln('#15171a', gdOpen([1.7, y, 0, 2.3, y + 3.1 * s2, 1.2, 8.6, y + 3.1 * s2, 1.4, 9.6, y, 0]), 0.62);
+  const blade = (x, y, h) => Ln('#1b1e22', gdOpen([x, y, 0, x + 0.15, y + h * 0.62, 1.2, x - 0.75, y + h, 0]), 0.55);
+  const mark = GUN_MARKS[gunId], bolt = act === 'ac_slick';
   if (A.type === 'rail') {
     // Stormglass: twin rails with coils between, capacitor under, angular stock
-    P('furn', [0, -6.5, -8, -6.5, -34, -4.5, -37, -3.5, -37, 8, -32, 8.5, -22, 1.5, -8, 2, -6, 9.5, -1, 9.5, 2, 2, 22, 2.5, 22, -6.5]);
     Rc('metal', 20, -7, bLen, 2, 0.4); Rc('metal', 20, -2.2, bLen, 2, 0.4);
+    K(2.3, (c) => { gdGroove(c, [24, -5.5, 19 + bLen, -5.5], 0.16, 0.6); gdGroove(c, [24, -0.75, 19 + bLen, -0.75], 0.16, 0.6); for (let x = 27.5; x < 17 + bLen; x += 9) { gdScrew(c, x + 6.5, -6.2, 0.36, 'torx'); gdScrew(c, x + 6.5, -1.4, 0.36, 'torx'); } });
+    P('furn', S3([1.5, -6.5, 0, -8, -6.5, 3, -34, -4.7, 1.5, -37, -3.7, 0.3, -37, 8, 0.4, -32, 8.5, 1.5, -22, 1.5, 3, -8, 2, 2.4, -6.2, 9.5, 1.2, -1, 9.5, 1.4, 1.6, 2.2, 2.2, 22, 2.5, 0.8, 22, -0.2, 0.3, 20.4, -0.9, 0.3, 20.4, -4.4, 0.3, 22, -5.2, 0.3, 22, -6.5, 0.4]), stock === 'st_skel' ? { hole: roundPts([-33.4, -1.6, -13.4, -2.6, -22.6, -0.4, -33.4, 6.0], 1.4, 4) } : null);
+    if (stock === 'st_cheek' || stock === 'st_chassis') { P('acc', S3([-28.6, -4.9, 0.3, -27.6, -7.8, 1.2, -13, -8.6, 1.2, -11.6, -6.0, 0.3])); K(4, (c) => { gdScrew(c, -24.6, -6.2, 0.42, 'torx'); gdScrew(c, -15.4, -6.9, 0.42, 'torx'); }); }
+    if (stock === 'st_chassis' && support !== 'sp_bag') { Rc('metal', -35.4, 7.6, 1.5, 5.2, 0.4, { mono: 1 }); Rc('rubber', -36.1, 12.2, 2.8, 0.9, 0.3); }
     const dense = barrelPart === 'cl_dense', step = dense ? 6.2 : 9, cw = dense ? 4.1 : 5;
     for (let x = 26; x < 20 + bLen - 6; x += step) {
-      Rc('coil', x, -5, cw, 2.8, 0.5, { glow: true }); Rc('metal', x - 0.6, -5.4, 0.9, 3.6, 0.2); Rc('metal', x + cw - 0.3, -5.4, 0.9, 3.6, 0.2);
-      if (dense) for (let k = 0.9; k < cw - 0.5; k += 0.8) Ln('rgba(150,80,30,0.85)', [x + k, -4.9, x + k, -2.3], 0.28);
+      Rc('coil', x, -5, cw, 2.8, 0.5, { glow: true });
+      const n = dense ? 0.55 : 0.8; for (let k = n; k < cw - 0.4; k += n) Ln('rgba(150,80,30,0.75)', [x + k, -4.95, x + k, -2.25], dense ? 0.24 : 0.2);
+      Rc('metal', x - 0.6, -5.4, 0.9, 3.6, 0.2); Rc('metal', x + cw - 0.3, -5.4, 0.9, 3.6, 0.2);
     }
-    Rc('metal', 20 + bLen - 2, -7.6, 3, 8, 0.6);
+    Rc('metal', 20 + bLen - 2, -7.6, 3, 8, 0.6); K(4, (c) => { gdScrew(c, 20 + bLen - 0.5, -6.6, 0.42, 'torx'); gdScrew(c, 20 + bLen - 0.5, -0.7, 0.42, 'torx'); gdSlot(c, 20 + bLen - 1.3, -4.9, 1.6, 2.6, 0.3, '#0b1b22'); });
     if (act === 'cp_fast') { // a deeper capacitor bank with two charge strips
-      P('metal', [4, 2.3, 33, 2.3, 31, 9.0, 6, 9.0]); Rc('coil', 9, 3.5, 19, 1.1, 0.5, { glow: true }); Rc('coil', 9, 6.0, 19, 1.1, 0.5, { glow: true });
-      for (let x = 10; x < 28; x += 2.4) Ln('rgba(0,0,0,0.45)', [x, 7.6, x, 8.6], 0.5);
-    } else { P('metal', [6, 2.3, 30, 2.3, 28, 7, 8, 7]); Rc('coil', 11, 3.4, 14, 1.2, 0.5, { glow: true }); }
-    Rc('rubber', -38.2, -3.5, 1.4, 11.5, 0.5);
-    P('metal', [-1, 2, 7, 2, 7, 5, 5, 6, 1, 6]);
+      P('metal', S3([4, 2.0, 0, 33, 2.0, 0, 31, 9.0, 1, 6, 9.0, 1])); Rc('coil', 9, 3.5, 19, 1.1, 0.5, { glow: true }); Rc('coil', 9, 6.0, 19, 1.1, 0.5, { glow: true });
+      K(4, (c) => gdCuts(c, 10, 28, 7.6, 1.0, 1.2, 0, 0.4));
+    } else { P('metal', S3([6, 2.0, 0, 30, 2.0, 0, 28, 7, 1, 8, 7, 1])); Rc('coil', 11, 3.4, 14, 1.2, 0.5, { glow: true }); K(4, (c) => { gdCuts(c, 11.5, 24.5, 5.3, 0.9, 1.3, 0, 0.36); gdScrew(c, 9, 4.0, 0.4, 'torx'); gdScrew(c, 27, 4.0, 0.4, 'torx'); }); }
+    Rc('rubber', -38.2, -3.7, 1.4, 11.8, 0.5);
+    P('metal', S3([-1, 1.9, 0, 7, 1.9, 0, 7, 5, 0.8, 5, 6, 0.8, 1, 6, 0.8]));
+    K(4, (c) => { gdSlot(c, 0.9, 2.7, 4.9, 2.4, 0.7); c.fillStyle = '#59626c'; gdPath(c, gdSoft([3.0, 2.6, 0, 4.1, 2.6, 0, 3.9, 4.0, 1, 3.2, 4.9, 0.2, 2.6, 4.8, 0.2, 3.2, 3.8, 1]), true); c.fill(); });
+    // lab-built panels: seams, a service hatch, vents, status lamps, a bus cable, a warning triangle
+    K(2.3, (c) => {
+      const cut = stock === 'st_skel'; gdGroove(c, cut ? [19.2, -3.3, 9.2, -3.3, 7.4, -1.4, -9.4, -1.4] : [19.2, -3.3, 9.2, -3.3, 7.4, -1.4, -10, -1.4, -13.5, -3.2, -34, -2.4], 0.2, 0.42); gdGroove(c, [-9.5, -6.2, -9.5, -1.6], 0.16, 0.36); if (!cut) gdGroove(c, [-22.5, 1.4, -24.5, -2.7], 0.16, 0.36);
+      gdRR(c, -6.8, -5.4, 10.6, 3.1, 0.5); c.fillStyle = gdK(0.07); c.fill(); c.strokeStyle = gdK(0.4); c.lineWidth = 0.16; c.stroke(); [[-6.1, -4.8], [3.1, -4.8], [-6.1, -2.9], [3.1, -2.9]].forEach((q) => gdScrew(c, q[0], q[1], 0.3, 'torx'));
+      if (!cut) for (let i = 0; i < 5; i++) gdSlot(c, -20.4 + i * 1.7, -1.3, 0.95, 2.0, 0.4);
+      gdStipple(c, gdSoft([-6.7, 3.2, 0.8, -1.5, 3.2, 0.8, -1.7, 8.7, 0.8, -5.6, 8.7, 0.8]), 0.55, 3);
+      if (!cut) { c.fillStyle = '#f2b632'; c.beginPath(); c.moveTo(-30.6, 4.6); c.lineTo(-27.4, 4.6); c.lineTo(-29, 1.8); c.closePath(); c.fill(); c.strokeStyle = '#17181a'; c.lineWidth = 0.22; c.lineJoin = 'round'; c.stroke(); c.fillStyle = '#17181a'; c.beginPath(); c.moveTo(-28.8, 2.6); c.lineTo(-29.4, 3.7); c.lineTo(-29.0, 3.7); c.lineTo(-29.2, 4.4); c.lineTo(-28.5, 3.4); c.lineTo(-28.9, 3.4); c.closePath(); c.fill(); gdText(c, -26, -3.35, 0.85, 'PROTOTYPE 003'); }
+      gdText(c, -5.2, -3.35, 1.15, 'AUREL X1'); gdText(c, 10, -4.0, 0.8, 'COIL BUS 1200 V');
+      ['#6fe3ff', '#6fe3ff', '#6fe3ff', '#2c4a58'].forEach((q, i) => { gdSlot(c, 10.2 + i * 1.5, -1.9, 1.0, 0.6, 0.3, q); });
+    });
     rx1 = 20; hgEnd = 44; foreBot = -0.2; cuff = { x: -31, y: 0.4, len: 6.2 };
   } else if (A.type === 'classic') {
     const s = big;
-    const pg = stock === 'st_chassis', thumb = stock === 'st_thumb';
+    const pg = stock === 'st_chassis', thumb = stock === 'st_thumb', skel = stock === 'st_skel';
     // the one-piece stock
-    const fore = Math.min(44, 24 + bLen * 0.38) * s;
-    let pts = [fore, -2.0, 24, -2.2, 0, -2.4, -6, -1.6, -13, -3.6, -34 * s, -2.4, -36 * s, -2.0, -36.4 * s, 9.6 * s, -34 * s, 10 * s, -15, 4.4, -8, 6.2, -4, 5.4, -2, 2.6, 1, 2.3, 14, 2.5, 24, 2.3, fore, 0.9, fore + 1.2, -0.5], hole = null, padTop = -2.1;
-    if (stock === 'st_skel') pts = [fore, -2.0, 24, -2.2, 0, -2.4, -6, -1.6, -13, -3.2, -34 * s, -2.6, -36 * s, -2.0, -36.4 * s, 9.2 * s, -33.5 * s, 9.4 * s, -30 * s, 1.2, -14, 1.0, -9, 7.2, -4.5, 6.6, -2, 2.6, 1, 2.3, 14, 2.5, 24, 2.3, fore, 0.9, fore + 1.2, -0.5];
+    const fore = Math.min(44, 24 + bLen * 0.38) * s, back = [-36 * s, -2.0, 0.2, -36.4 * s, 9.6 * s, 0.3, -34 * s, 10 * s, 1.5], front = [14, 2.5, 0, 24, 2.3, 6, fore - 1, 0.9, 2.4, fore + 1.2, -0.5, 0.9, fore - 0.2, -2.0, 0.6, 24, -2.2, 0, 0, -2.4, 0];
+    let pts, hole = null, padTop = -2.1;
     if (thumb) { // a raised comb, an upright grip and a hole for the thumb
-      pts = [fore, -2.0, 24, -2.2, 0, -2.4, -6, -1.6, -10.5, -3.8, -14, -4.5, -33 * s, -4.0, -36 * s, -3.4, -36.4 * s, 9.6 * s, -34 * s, 10 * s, -16.5, 5.2, -8, 7.6, -4, 6.6, -2, 2.6, 1, 2.3, 14, 2.5, 24, 2.3, fore, 0.9, fore + 1.2, -0.5];
+      pts = S3([-5, -1.7, 3, -10.5, -3.9, 3, -14, -4.5, 2, -33 * s, -4.0, 1.5, -36 * s, -3.4, 0.2, -36.4 * s, 9.6 * s, 0.3, -34 * s, 10 * s, 1.5, -16.5, 5.2, 4, -8, 7.8, 1.8, -4, 6.8, 1.8, -2, 2.6, 2.4, 1, 2.3, 1.5].concat(front));
       hole = roundPts([-16.4, 0.7, -10.6, -0.7, -8.8, 3.7, -14.6, 4.8], 1.6, 4); padTop = -3.5;
-    }
+    } else if (skel) pts = S3([-6, -1.6, 4, -13, -3.2, 4, -34 * s, -2.6, 3, -36 * s, -2.0, 0.2, -36.4 * s, 9.2 * s, 0.3, -33.5 * s, 9.4 * s, 1.2, -30.6 * s, 1.2, 2.4, -14, 1.0, 3, -9, 7.2, 1.6, -4.5, 6.6, 1.8, -2, 2.6, 2.4, 1, 2.3, 1.5].concat(front));
+    else pts = S3([-6, -1.6, 4, -13, -3.6, 4.5, -34 * s, -2.4, 3].concat(back, [-15, 4.4, 5, -8, 6.3, 2.0, -4.4, 5.4, 2.4, -2, 2.6, 2.4, 1, 2.3, 1.5], front));
     P('furn', pts, hole ? { hole } : null);
-    if (stock === 'st_cheek') P('acc', [-27, -5.6, -12, -6.0, -11, -3.4, -28, -2.9]);
+    K(3, (c) => { // where the action sits in the stock, and the grip
+      gdGroove(c, [-1.5, -1.35, 25, -1.2, fore - 1.5, -1.0], 0.16, 0.34);
+      const wood = gunId === 'fenwick' || gunId === 'kessler' || gunId === 'ratter';
+      const wrist = skel || thumb ? [-10.6, 3.0, -8.6, 6.3, -5.0, 5.7, -3.2, 2.9] : [-11.6, 0.6, -13.0, 3.8, -8.2, 5.4, -5.2, 4.6, -3.1, 1.6, -5.4, -0.3];
+      const fend = [27.5, 0.2, 25.6, 1.0, 27.2, 1.75, fore - 6, 0.95, fore - 4.4, 0.15, fore - 6.4, -0.5];
+      if (gunId === 'fenwick') { gdChecker(c, wrist, 0.6); gdChecker(c, fend, 0.6); }
+      else if (gunId === 'ratter') gdChecker(c, wrist, 0.8, 0.5);
+      else if (gunId === 'kessler') { gdGroove(c, [26.5, 0.7, fore - 3, 0.2], 0.5, 0.36); }
+      else if (!wood) { gdStipple(c, S3(wrist.reduce((a, v, i) => (a.push(v), i & 1 && a.push(1.2), a), [])), gunId === 'marrow' ? 0.46 : 0.6, 5); if (fore > 38) gdStipple(c, S3(fend.reduce((a, v, i) => (a.push(v), i & 1 && a.push(0.7), a), [])), gunId === 'marrow' ? 0.46 : 0.6, 6); }
+    });
+    if (gunId === 'fenwick') { P('#21150e', S3([fore - 3.4, -2.05, 0, fore - 0.2, -2.0, 0.6, fore + 1.2, -0.5, 0.9, fore - 1, 0.9, 2.2, fore - 3.4, 1.1, 0])); Ln('#e8dfc8', [fore - 3.45, -1.95, fore - 3.45, 1.0], 0.3); }
+    if (stock === 'st_cheek') { P('acc', S3([-28, -2.7, 0.4, -27, -5.6, 1.2, -12.6, -6.0, 1.2, -11, -3.0, 0.4])); K(4, (c) => { gdGroove(c, [-26.6, -4.1, -12.6, -4.4], 0.16, 0.4); gdScrew(c, -24.4, -3.5, 0.4, 'hex'); gdScrew(c, -14.6, -3.8, 0.4, 'hex'); }); }
     if (stock === 'st_k_pad') { // laced leather cheek pad
-      P('#6b4426', [-28.6, -2.55, -27.8, -5.5, -14.9, -5.2, -14, -3.4]);
+      P('#6b4426', S3([-28.6, -2.3, 0.4, -27.8, -5.5, 1.2, -14.9, -5.2, 1.2, -14, -3.1, 0.4]));
       const lace = []; for (let x = -27.2, k = 0; x < -15; x += 1.5, k++) lace.push(x, k % 2 ? -3.15 : -5.05);
       Ln('#e6d3a4', lace, 0.26); Ln('rgba(0,0,0,0.35)', [-27.9, -4.1, -14.6, -4.0], 0.2);
     }
-    if (pg) { Rc('metal', -30 * s, 9.6 * s, 1.3, 4.5, 0.4, { mono: 1 }); Rc('metal', 4, 2.4, fore - 6, 0.9, 0.3); P('acc', [-27, -5.2, -13, -5.6, -12, -3.4, -28, -2.9]); }
-    Rc('rubber', -37.8 * s, padTop, 1.6, 11.9 * s + (-2.1 - padTop), 0.6);
+    if (pg) { if (support !== 'sp_bag') Rc('metal', -30 * s, 9.6 * s, 1.3, 4.5, 0.4, { mono: 1 }); Rc('metal', 19.9, 2.0, fore - 25, 1.1, 0.3); K(4, (c) => { for (let x = 22; x < fore - 4; x += 3.2) gdSlot(c, x, 2.35, 1.9, 0.5, 0.25); }); P('acc', S3([-28, -2.7, 0.4, -27, -5.2, 1, -13, -5.6, 1, -12, -3.0, 0.4])); K(4, (c) => { [-24, -15.6].forEach((x) => gdScrew(c, x, -3.9, 0.42, 'hex')); }); }
+    Rc('rubber', -37.8 * s, padTop - 0.1, 1.7, 12.1 * s + (-2.1 - padTop), 0.6);
+    K(4, (c) => { const x = -37.8 * s, h = 12.1 * s + (-2.1 - padTop); c.fillStyle = gunId === 'fenwick' ? '#e8dfc8' : gdW(0.12); c.fillRect(x + 1.42, padTop, 0.26, h - 0.3); if (gunId === 'kessler') { gdScrew(c, x + 0.75, padTop + 1.6, 0.36, 'slot', 0); gdScrew(c, x + 0.75, padTop + h - 2, 0.36, 'slot', 0); } else for (let y = padTop + 1.4; y < padTop + h - 1.6; y += 1.25) { c.fillStyle = gdW(0.1); c.fillRect(x + 0.1, y, 1.0, 0.3); } });
     stockBack = -37.8 * s;
-    // action
-    Rc('metal', -1, -5.2, 26, 3.4, 1.5);
-    if (A.military) { Rc('metal', 21, -6.3, 5, 1.4, 0.3); P('furn', [fore + 1, -2.0, fore + 14, -2.4, fore + 14, -0.9, fore + 1, 0.2]); Rc('metal', fore + 13, -4.9, 1.6, 4.4, 0.3); Rc('metal', fore + 5, -4.6, 1.2, 4, 0.3); }
+    // action: the cocking piece behind, the receiver, the port with the bolt in it
+    P('metal', S3([-1, -4.7, 0.2, -2.6, -4.6, 0.5, -3.9, -3.9, 0.6, -3.9, -3.0, 0.6, -2.4, -2.3, 0.4, -1, -2.2, 0.2]));
+    P('metal', S3([-1.2, -4.9, 0.8, 1, -5.25, 1, 24.4, -5.2, 0.6, 25.2, -4.8, 0.5, 25.2, -1.8, 0.4, -1.2, -1.8, 0.8]));
+    K(2.3, (c) => {
+      gdGroove(c, [-1.0, -2.55, 24.8, -2.5], 0.13, 0.36);
+      if (A.semi) { gdPort(c, 11.4, -4.65, 5.4, 1.5, { open: 0.9 }); c.fillStyle = gdK(0.5); c.fillRect(16.9, -4.2, 3.6, 0.42); }
+      else { gdPort(c, 8.2, -4.75, 7.6, 1.7, { flute: gunId === 'marrow' || bolt, brass: 0, open: 0.8 }); gdGroove(c, [3.2, -4.5, 6.0, -4.5], 0.3, 0.4); }
+      gdCuts(c, -3.3, -2.0, -4.2, 1.5, 0.45, 0, 0.18);
+      if (A.semi) gdScrew(c, 2.6, -3.6, 0.42, 'pin'); else { gdSlot(c, 0.4, -4.4, 1.7, 0.7, 0.3, '#4e555d'); c.fillStyle = '#d2452f'; c.beginPath(); c.arc(2.75, -4.05, 0.2, 0, TAU); c.fill(); } // the safety, with its red dot showing
+      gdScrew(c, 22.9, -3.6, 0.4, A.military ? 'slot' : 'hex');
+    });
+    if (A.military) {
+      Rc('metal', 20.6, -6.3, 5.6, 1.4, 0.3); K(4, (c) => { gdCuts(c, 21.3, 25.4, -6.2, 0.5, 0.5, 0, 0.16); gdScrew(c, 25, -5.5, 0.28, 'pin'); }); // the old open sight
+      P('furn', S3([fore - 0.4, -2.1, 0, fore + 14, -2.5, 0.4, fore + 14, -0.9, 0.5, fore - 0.4, 0.75, 0]));
+      Rc('metal', fore + 13, -4.9, 1.8, 4.5, 0.3); Rc('metal', fore + 1.6, -4.9, 1.4, 5.7, 0.3); Ln('#2a2d31', [fore + 14.6, -1.2, fore + 19.5, -1.35], 0.5, { under: true });
+      K(4, (c) => { gdScrew(c, fore + 13.9, -1.4, 0.34, 'slot', 0.4); gdScrew(c, fore + 2.3, -0.1, 0.34, 'slot', -0.6); gdSwivel(c, fore + 2.3, 0.6); });
+    } else if (support !== 'sp_sling') K(4, (c) => { c.fillStyle = '#767e87'; [[fore - 5, 1.55], [-27 * s, 0]].forEach((q, i) => { if (i && (skel || support === 'sp_bag' || support === 'sp_rearbag')) return; const y = i ? 7.6 * s : q[1]; gdSwivel(c, q[0], y); }); });
     // trigger guard and floorplate
-    Ln('#0c0d0f', [1.5, 2.4, 2.4, 5.4, 8.6, 5.4, 9.6, 2.4], 0.7);
-    if (trig === 'tr_set') { Ln('#0c0d0f', [4.6, 2.5, 4.1, 4.3], 0.5); Ln('#0c0d0f', [7.3, 2.5, 7.0, 4.9], 0.75); } // the set trigger in front, the setting trigger behind it
-    else Ln('#0c0d0f', [5.6, 2.5, 5.0, 4.4], 0.6);
+    guard(2.4, 1);
+    if (trig === 'tr_set') { Ln('#1b1e22', gdOpen([4.6, 2.5, 0, 4.6, 3.6, 0.8, 4.0, 4.4, 0]), 0.45); blade(7.4, 2.5, 2.3); } // the set trigger in front, the setting trigger behind it
+    else blade(5.75, 2.4, 2.2);
     if (A.semi) {
-      Rc('metal', 10, 2.3, 7, 1.3, 0.4); C('acc', 14, -3.4, 0.7);
       if (magPart === 'mg_ext') Rc('acc', 10.6, 2.8, 5.6, 4.6, 0.5);
       if (magPart === 'mg_quick') { Rc('acc', 11.0, 3.2, 4.4, 2.0, 0.5); Ln('#d6a12a', [11.9, 3.7, 13.2, 4.7, 14.5, 3.7], 0.5); } // the quick-change magazine's release block, with its yellow mark
+      Rc('metal', 10, 2.2, 7, 1.4, 0.4); K(4, (c) => { gdScrew(c, 16.1, 2.9, 0.34, 'slot'); gdCuts(c, 11, 14.4, 2.55, 0.7, 0.5, 0, 0.16); if (magPart === 'mg_ext') gdCuts(c, 11.4, 15.6, 5.6, 1.4, 0.7, 0, 0.2); });
+      Rc('acc', 13.3, -4.0, 0.75, 1.5, 0.3);
     } else {
-      Rc('metal', 10.5, 2.3, 9, magPart === 'mg_ext' ? 2.0 : 0.8, 0.3);
+      const dp = magPart === 'mg_ext' ? 2.2 : 0.95; Rc('metal', 10.3, 2.15, 9.4, dp, 0.35);
+      K(4, (c) => { gdScrew(c, 18.9, 2.15 + dp / 2, 0.3, gunId === 'fenwick' || A.military ? 'slot' : 'hex'); gdGroove(c, [11.2, 2.2, 11.2, 2.0 + dp], 0.16, 0.5); if (dp > 2) gdGroove(c, [12, 3.4, 18, 3.4], 0.2, 0.4); });
       if (magPart === 'mg_quick') { Rc('acc', 12.8, 2.7, 4.4, 2.0, 0.5); Ln('#d6a12a', [13.7, 3.2, 15, 4.2, 16.3, 3.2], 0.5); }
       if (magPart === 'mg_k_trench') { // the old twenty-round drum, hung under the rifle
         Rc('metal', 11.2, 2.6, 6.6, 3.2, 0.4); C('metal', 14.6, 8.2, 3.7); C('acc', 14.6, 8.2, 1.3); Rc('metal', 17.6, 7.4, 2.4, 1.6, 0.4);
+        K(4, (c) => { c.strokeStyle = gdK(0.4); c.lineWidth = 0.2; c.beginPath(); c.arc(14.6, 8.2, 2.9, 0, TAU); c.stroke(); gdDial(c, 14.6, 8.2, 1.3, 10); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; gdScrew(c, 14.6 + Math.cos(a) * 3.3, 8.2 + Math.sin(a) * 3.3, 0.22, 'pin'); } });
         Ln('rgba(255,255,255,0.14)', [12.2, 5.6, 17.0, 5.6], 0.3);
       }
+      const kn = act === 'ac_k_bent' ? [2.1, 2.3, 1.0] : [2.2, 0.7, 1.15];
+      if (act === 'ac_k_bent') Ln('#23262b', gdOpen([4.6, -3.8, 0, 4.1, -1.4, 1.5, 2.5, 1.7, 0]), 0.95); // bent down out of the scope's way
+      else Ln('#23262b', gdOpen([4.6, -3.9, 0, 4.0, -2.6, 1, 2.4, 0.2, 0]), 0.95);
+      K(4, (c) => { c.fillStyle = '#3a3f46'; gdRR(c, 3.6, -4.5, 1.9, 1.3, 0.5); c.fill(); c.strokeStyle = gdK(0.5); c.lineWidth = 0.16; c.stroke(); });
+      C('metal', kn[0], kn[1], kn[2]); K(4, (c) => { if (gunId === 'marrow' || gunId === 'whisper') gdDial(c, kn[0], kn[1], kn[2], 14); c.fillStyle = gdW(0.5); c.beginPath(); c.ellipse(kn[0] - kn[2] * 0.35, kn[1] - kn[2] * 0.42, kn[2] * 0.26, kn[2] * 0.16, -0.7, 0, TAU); c.fill(); });
     }
-    if (!A.semi) {
-      if (act === 'ac_k_bent') { Ln('#101114', [4.6, -3.8, 4.1, -1.4, 2.5, 1.7], 1.0); C('metal', 2.1, 2.3, 1.0); } // bent down out of the scope's way
-      else { Ln('#101114', [4.5, -3.8, 2.4, 0.2], 1.0); C('metal', 2.2, 0.7, 1.15); }
-    }
-    hgEnd = fore; foreBot = 2.4;
+    if (mark) K(5, (c) => mark(c, { s, fore, stock }));
+    hgEnd = fore; foreBot = 1.9;
     cuff = { x: -31.6 * s, y: 0.7, len: 6.4 * s };
-    sling = [fore - 5, 2.4, -27 * s, 9.6 * s];
+    sling = [fore - 5, 1.5, -27 * s, 7.4 * s];
   } else if (A.type === 'chassis') {
-    const s = big, hg = (A.hg || 32) * s;
-    Rc('metal', 0, -5.6 * s, 26, 6.6 * s, 0.8);
-    Rc('acc', 1, -6.5 * s, 24, 1.0, 0.2); // top rail
+    const s = big, hg = Math.min((A.hg || 32) * s, bLen - 9);
+    // magazine first: it goes up into its well
+    if (!A.take) {
+      const ml = (magPart === 'mg_ext' ? 12.5 : 8.5) * s, q = [10, 0.6, 18.5, 0.6, 17.6, 1 + ml, 9.4, 1 + ml];
+      P('acc', S3([q[0], q[1], 0, q[2], q[3], 0, q[4], q[5], 0.5, q[6], q[7], 0.5])); Rc('acc', 9.0, 0.7 + ml, 9.1, 0.95, 0.35);
+      K(3, (c) => { const n = magPart === 'mg_ext' ? 6 : 4; if (A.amr) { gdPath(c, [11.4, 3.4, 16.8, 3.4, 16.3, ml - 0.6, 11.0, ml - 0.6, 11.4, 3.4]); c.strokeStyle = gdK(0.45); c.lineWidth = 0.24; c.stroke(); gdGroove(c, [11.5, 3.6, 16.2, ml - 0.8], 0.24, 0.4); gdGroove(c, [16.6, 3.6, 11.2, ml - 0.8], 0.24, 0.4); } else gdRibs(c, q, 0.36, 0.86, n, 0.14, 0.26); gdText(c, 10.2, 0.45 + ml, 0.7, A.elr ? '7' : A.big ? '5' : gunId === 'vantage' ? '4' : '5'); });
+      if (magPart === 'mg_quick') Ln('#d6a12a', [11.5, ml - 1.6, 13.5, ml - 0.2, 15.5, ml - 1.6], 0.6);
+    }
+    // grip
+    P('furn', S3([-2.6, 0.4, 0.3, 3.4, 0.4, 0.3, 2.6, 3.2, 1.6, 1.9, 6.2 * s, 2.5, 1.3, 10.3 * s, 0.9, -5.2, 10.7 * s, 1.1, -4.6, 7 * s, 3, -2.7, 3.4, 2]));
+    K(4, (c) => { gdStipple(c, S3([-2.0, 3.6, 0.8, 1.7, 3.6, 0.8, 1.3, 6.4 * s, 1, 0.7, 9.3 * s, 0.7, -4.0, 9.6 * s, 0.7, -3.6, 6.8 * s, 1.4]), 0.58, 9); gdScrew(c, -1.0, 2.2, 0.38, 'hex'); });
+    // adjustable stock
+    const thin = stock === 'st_skel', bx = -31 * s, chk = (stock === 'st_cheek' ? -7.8 : -6.6) * s, chh = (stock === 'st_cheek' ? 3.0 : 1.9) * s;
+    if (!thin) P('furn', S3([-29.4 * s, 6.2 * s, 0.4, -29.4 * s, 8.3 * s, 0.4, -1.4, 1.5, 0.3, -1.4, -0.3, 0.3])); else Ln('#1c1f23', [-28.8 * s, 7.5 * s, -1.6, 0.4], 0.9);
+    if (support !== 'sp_bag' && support !== 'sp_rearbag' && (stock === 'st_chassis' || A.amr || A.elr)) { Rc('metal', -30.6 * s, 8.0 * s, 1.5, 4.9, 0.4, { mono: 1 }); Rc('rubber', -31.3 * s, 12.6 * s, 2.8, 0.9, 0.3); }
+    [-19.4 * s, -12.4 * s].forEach((x) => Rc('metal', x, chk + chh - 0.6, 0.9, -4.2 * s - chk - chh + 1.0, 0.2)); // the two posts under the cheek rest
+    Rc('furn', bx, -4.2 * s, 29 * s, thin ? 1.5 : 2.4, 0.5);
+    K(4, (c) => { if (!thin) for (let i = 0; i < 6; i++) gdSlot(c, -26 * s + i * 2.9 * s, -3.4 * s, 1.5, 0.75, 0.35); gdScrew(c, -7.4 * s, -3.2 * s, 0.42, 'hex'); });
+    Rc('acc', -22 * s, chk, 13 * s, chh, 0.8); K(4, (c) => { gdGroove(c, [-21 * s, chk + chh * 0.66, -10 * s, chk + chh * 0.66], 0.16, 0.42); });
+    P('furn', S3([bx, -5.2 * s, 0.4, -28.6 * s, -5.2 * s, 0.6, -28.6 * s, 8.4 * s, 0.6, bx, 8.4 * s, 0.4]));
+    K(4, (c) => { const x = -29.8 * s; [-3.6, 6.8].forEach((y) => gdScrew(c, x, y * s, 0.45, 'hex')); gdSlot(c, x - 0.5, -0.6 * s, 1.0, 4.2 * s, 0.5); });
+    Rc('rubber', -32.6 * s, -5.4 * s, 1.8, 14 * s, 0.6); K(4, (c) => { for (let y = -4.4 * s; y < 7.6 * s; y += 1.3) { c.fillStyle = gdW(0.1); c.fillRect(-32.5 * s, y, 1.1, 0.3); } });
+    stockBack = -32.6 * s;
+    Rc('metal', -3.2, -4.4 * s, 3.8, 5.4, 0.5); K(4, (c) => { gdScrew(c, -1.4, -3.3 * s, 0.5, 'pin'); gdScrew(c, -1.4, -0.3, 0.5, 'pin'); gdGroove(c, [-2.9, -1.7 * s, -0.1, -1.7 * s], 0.18, 0.5); });
+    Rc('metal', -2.6, -5.4 * s, 3.2, 1.9 * s, 0.7); K(4, (c) => gdCuts(c, -2.0, -0.5, -5.1 * s, 1.3 * s, 0.5, 0, 0.18)); // the back of the bolt
     // forend tube with slots
     Rc('furn', 26, -6.0 * s, hg, 5.4 * s, 0.9);
-    for (let x = 30; x < 26 + hg - 5; x += 6.5) Rc('rubber', x, -3.9 * s, 4, 1.1 * s, 0.5);
-    hgEnd = 26 + hg; foreBot = -0.6 * s;
-    // grip
-    P('furn', [-2.5, 1, 3.2, 1, 1, 10.5 * s, -5.5, 10.5 * s]);
-    // adjustable stock
-    const thin = stock === 'st_skel';
-    Rc('metal', -3, -4.2 * s, 3.4, 5, 0.5);
-    Rc('furn', -31 * s, -4.2 * s, 28.5 * s, thin ? 1.5 : 2.4, 0.5);
-    Rc('acc', -22 * s, (stock === 'st_cheek' ? -7.8 : -6.6) * s, 13 * s, (stock === 'st_cheek' ? 3.8 : 2.6) * s, 0.7);
-    P('furn', [-31 * s, -5.2 * s, -28.6 * s, -5.2 * s, -28.6 * s, 8.4 * s, -31 * s, 8.4 * s]);
-    if (!thin) P('furn', [-28.8 * s, 6.5 * s, -28.8 * s, 8.3 * s, -4, 1.6, -4, 0.2]); else Ln('#15171a', [-28.8 * s, 7.5 * s, -4, 0.8], 0.9);
-    if (stock === 'st_chassis' || A.amr || A.elr) { Rc('metal', -27 * s, 8.3 * s, 1.4, 4.6, 0.4, { mono: 1 }); Rc('rubber', -27.6 * s, 12.6 * s, 2.6, 0.9, 0.3); }
-    Rc('rubber', -32.6 * s, -5.4 * s, 1.7, 14 * s, 0.6);
-    stockBack = -32.6 * s;
-    Ln('#0c0d0f', [2.5, 1.0, 3.2, 4.4, 8.8, 4.4, 9.8, 1.0], 0.7); Ln('#0c0d0f', [6, 1.2, 5.4, 3.4], 0.6);
-    if (!A.take) { Ln('#101114', [20, -3.2, 17.6, 1.2], 1.0 * s); C('metal', 17.4, 1.8, 1.2 * s); }
-    else {
-      Ln('#101114', [8, -3.2, 6.6, -0.2], 0.9); C('metal', 6.4, 0.3, 1.0); Rc('acc', 24.5, -6.4, 2.2, 7.6, 0.5);
-      if (act === 'ac_ib_breech') { Ln('#2a2e34', [10.2, 1.0, 11.0, 5.6, 8.6, 7.6, 2.4, 6.2, 2.0, 4.6], 0.9); C('#d6a12a', 10.4, 1.6, 0.55); } // the long loading lever round the trigger guard
+    const pitch = gunId === 'northwind' ? 5.2 : 6.5;
+    K(2.3, (c) => gdGroove(c, [27, -1.55 * s, 25.4 + hg, -1.55 * s], 0.16, 0.36));
+    for (let x = 30, i = 0; x < 26 + hg - 5; x += pitch, i++) {
+      if (gunId === 'aria') P('rubber', S3([x + 1.0, -5.0 * s, 0.5, x + 5.4, -5.0 * s, 0.5, x + 4.4, -2.2 * s, 0.5, x, -2.2 * s, 0.5]));
+      else if (gunId === 'northwind') { const yy = (i % 2 ? -3.0 : -4.2) * s; P('rubber', S3([x, yy, 0.15, x + 0.8, yy - 0.95, 0.15, x + 3.2, yy - 0.95, 0.15, x + 4, yy, 0.15, x + 3.2, yy + 0.95, 0.15, x + 0.8, yy + 0.95, 0.15])); }
+      else if (gunId === 'vantage') P('rubber', S3([x + 0.9, -4.5 * s, 0.4, x + 4.6, -4.5 * s, 0.4, x + 3.7, -3.0 * s, 0.4, x, -3.0 * s, 0.4]));
+      else if (gunId === 'anvil') C('rubber', x + 2, -3.4 * s, 1.15);
+      else Rc('rubber', x, -4.1 * s, 4.2, 1.3 * s, 0.6);
     }
-    if (A.amr) { P('metal', [4, -6.5 * s, 8, -10.5 * s, 18, -10.5 * s, 22, -6.5 * s, 20.5, -6.5 * s, 17, -9.3 * s, 9, -9.3 * s, 5.5, -6.5 * s]); }
-    // magazine
-    if (!A.take) { const ml = (magPart === 'mg_ext' ? 12.5 : 8.5) * s; P('acc', [10, 1, 18.5, 1, 17.6, 1 + ml, 9.4, 1 + ml]); if (magPart === 'mg_quick') Ln('#d6a12a', [11.5, ml - 1.6, 13.5, ml - 0.2, 15.5, ml - 1.6], 0.6); }
+    K(3, (c) => {
+      const e = 26 + hg; if (A.amr) for (let x = 30.4; x < e; x += 6.5) { gdScrew(c, x - 1.6, -5.4 * s, 0.4, 'hex'); gdScrew(c, x - 1.6, -1.1 * s, 0.4, 'hex'); }
+      else { gdScrew(c, 27.6, -1.0 * s, 0.36, 'torx'); gdScrew(c, e - 1.5, -1.0 * s, 0.36, 'torx'); gdScrew(c, e - 1.5, -5.2 * s, 0.36, 'torx'); }
+      if (A.elr) { c.fillStyle = '#c9a24a'; c.fillRect(e - 0.75, -5.8 * s, 0.4, 5.0 * s); }
+      if (gunId === 'vantage' || gunId === 'aria' || gunId === 'northwind') gdRail(c, 36, e - 2, -0.95 * s, 0.55, 1.6);
+    });
+    hgEnd = 26 + hg; foreBot = -0.6 * s;
+    guard(1.0, 1.05); blade(6.15, 0.8, 2.5);
+    P('metal', A.take ? S3([0, -5.6 * s, 0.9, 26, -5.6 * s, 0.5, 26, 1.0 * s, 0.7, 0, 1.0 * s, 0.7]) : S3([0, -5.6 * s, 0.9, 26, -5.6 * s, 0.5, 26, 0.6 * s, 0.7, 20.2, 1.0 * s, 0.4, 19.5, 2.2, 0.3, 9.1, 2.2, 0.3, 8.6, 1.0 * s, 0.5, 0, 1.0 * s, 0.7]));
+    Rc('acc', 1, -6.5 * s, 24, 1.15, 0.2); // top rail
+    K(2.3, (c) => {
+      gdRail(c, 1.4, 24.8, -6.5 * s, 1.0); gdGroove(c, [0.4, -1.45 * s, 25.7, -1.45 * s], 0.18, 0.5);
+      if (A.take) { gdPort(c, 11, -4.7 * s, 8.4, 2.0 * s, { open: 0.5, brass: 1 }); }
+      else { gdPort(c, 10.2, -4.75 * s, 7.8, 2.1 * s, { flute: A.big || gunId === 'vantage' || bolt }); c.fillStyle = gdK(0.6); gdRR(c, 18.4, -3.75 * s, 4.2, 0.9 * s, 0.4); c.fill(); }
+      gdScrew(c, 2.6, -3.6 * s, 0.52, 'hex'); gdScrew(c, 24.2, -3.6 * s, 0.52, 'hex'); gdScrew(c, 24.2, -0.4, 0.46, 'torx');
+      gdGroove(c, [5.4, -5.2 * s, 5.4, -1.7 * s], 0.14, 0.3); gdSlot(c, 6.6, -2.7 * s, 1.9, 0.7, 0.3, '#50575f'); c.fillStyle = '#d2452f'; c.beginPath(); c.arc(8.95, -2.35 * s, 0.22, 0, TAU); c.fill();
+      if (!A.take) { gdGroove(c, [9.6, 1.1, 19.0, 1.1], 0.16, 0.4); c.fillStyle = '#4a515a'; gdRR(c, 8.1, 0.1, 0.8, 1.5, 0.3); c.fill(); c.strokeStyle = gdK(0.6); c.lineWidth = 0.14; c.stroke(); }
+    });
+    if (A.take) { // the collar that lets the barrel off: a knurled ring with a cam lever and lining-up marks
+      Rc('acc', 24.3, -6.6, 2.8, 7.9, 0.5); K(3, (c) => { gdKnurl(c, 24.4, -6.4, 2.6, 7.5, 15); c.fillStyle = '#c9a24a'; c.fillRect(24.3, -2.9, 2.8, 0.34); }); Rc('metal', 27.4, -1.6, 5.2, 1.0, 0.45); K(4, (c) => gdScrew(c, 28.2, -1.1, 0.34, 'hex'));
+    }
+    if (A.amr) { P('metal', S3([4, -6.5 * s, 0, 8, -10.5 * s, 1.6, 18, -10.5 * s, 1.6, 22, -6.5 * s, 0, 20.5, -6.5 * s, 0, 17, -9.3 * s, 1, 9, -9.3 * s, 1, 5.5, -6.5 * s, 0])); K(4, (c) => gdCuts(c, 9.6, 16.8, -10.4 * s, 0.9, 0.9, 0, 0.24)); }
+    if (mark) K(5, (c) => mark(c, { s, hgEnd: 26 + hg, stock }));
+    if (!A.take) { Ln('#2b2f35', gdOpen([20, -3.2, 0, 19.2, -1.2, 1.4, 17.7, 1.2, 0]), 1.0 * s); C('metal', 17.4, 1.8, 1.25 * s); K(4, (c) => { if (A.big) gdDial(c, 17.4, 1.8, 1.25 * s, 14); c.fillStyle = gdW(0.5); c.beginPath(); c.ellipse(17.0, 1.25, 0.34, 0.2, -0.7, 0, TAU); c.fill(); gdScrew(c, 20, -3.25, 0.5, 'pin'); }); }
+    else {
+      Ln('#2b2f35', gdOpen([8, -3.2, 0, 7.6, -1.6, 1, 6.6, -0.2, 0]), 0.9); C('metal', 6.4, 0.3, 1.0); K(4, (c) => { gdDial(c, 6.4, 0.3, 1.0, 12); gdScrew(c, 8, -3.2, 0.46, 'pin'); });
+      if (act === 'ac_ib_breech') { Ln('#3a3f46', gdOpen([10.2, 1.0, 0, 11.0, 5.6, 1.6, 8.6, 7.6, 2, 2.4, 6.2, 1.4, 2.0, 4.6, 0]), 0.9); C('#d6a12a', 10.4, 1.6, 0.55); } // the long loading lever round the trigger guard
+    }
     rx1 = 26;
     cuff = { x: 1.8, y: -4.4 * s, len: 6.6 };
   } else if (A.type === 'ar') {
-    const s = big, hg = (A.hg || 30) * s;
-    Rc('metal', 0, -5.8 * s, 21, 4.6 * s, 0.6); Rc('acc', 1, -6.6 * s, 19.5 + hg, 0.9, 0.2);
-    P('metal', [0, -1.3 * s, 21, -1.3 * s, 21, 1.4 * s, 16, 2.6 * s, 2, 2.6 * s, 0, 1.2 * s]);
-    Rc('rubber', 8.5, -4.6 * s, 6, 1.6 * s, 0.4); C('rubber', 18.6, -0.2, 0.7);
-    Rc('furn', 21, -5.9 * s, hg, 5.2 * s, 0.9);
-    for (let x = 24.5; x < 21 + hg - 5; x += 6) Rc('rubber', x, -3.9 * s, 3.8, 1.0 * s, 0.5);
-    hgEnd = 21 + hg; foreBot = -0.7 * s;
-    P('furn', [-1.5, 2.4 * s, 3.4, 2.4 * s, 0.8, 11 * s, -5, 11 * s]);
-    // buffer tube and stock
-    Rc('metal', -22 * s, -4.6 * s, 22.5 * s, 2.3, 1.0);
-    const thin = stock === 'st_skel';
-    P('furn', thin ? [-27 * s, -5.4 * s, -10, -5.4 * s, -10, -1.8 * s, -24 * s, -1.4 * s, -24.5 * s, 5.8 * s, -27 * s, 5.8 * s] : [-27 * s, -5.6 * s, -9, -5.6 * s, -9, -1.4 * s, -14, -1.0 * s, -23 * s, 6 * s, -27 * s, 6 * s]);
-    if (stock === 'st_cheek') Rc('acc', -22 * s, -7.6 * s, 11, 2.2, 0.6);
-    if (stock === 'st_chassis') { Rc('metal', -24 * s, 6 * s, 1.3, 4.6, 0.4, { mono: 1 }); Rc('acc', -22 * s, -7.2 * s, 11, 1.8, 0.6); }
-    Rc('rubber', -28.4 * s, -5.7 * s, 1.6, 11.8 * s, 0.6);
-    stockBack = -28.4 * s;
-    Ln('#0c0d0f', [3.4, 2.7 * s, 4.2, 5.6 * s, 9, 5.6 * s, 9.4, 2.7 * s], 0.7); Ln('#0c0d0f', [6.6, 2.8 * s, 6.1, 4.6 * s], 0.6);
+    const s = big, hg = Math.min((A.hg || 30) * s, bLen - 9);
+    // magazine first: it goes up into its well
     if (magPart === 'mg_drum') { // a round drum under a short neck
-      Rc('acc', 10.2, 2.5 * s, 7, 3.4 * s, 0.4); C('acc', 13.7, 2.5 * s + 8.0, 5.0); C('rubber', 13.7, 2.5 * s + 8.0, 1.5); Rc('metal', 13.2, 2.5 * s + 2.6, 1.0, 1.4, 0.3);
-      Ln('rgba(255,255,255,0.12)', [10.2, 2.5 * s + 8.0, 17.2, 2.5 * s + 8.0], 0.3);
+      Rc('acc', 10.2, 2.0 * s, 7, 3.9 * s, 0.4); C('acc', 13.7, 2.5 * s + 8.0, 5.0); C('rubber', 13.7, 2.5 * s + 8.0, 1.5); Rc('metal', 13.2, 2.5 * s + 2.6, 1.0, 1.4, 0.3);
+      K(4, (c) => { const y = 2.5 * s + 8.0; c.strokeStyle = gdK(0.4); c.lineWidth = 0.22; [4.2, 2.6].forEach((r) => { c.beginPath(); c.arc(13.7, y, r, 0, TAU); c.stroke(); }); for (let i = 0; i < 10; i++) { const a = i * TAU / 10; gdGroove(c, [13.7 + Math.cos(a) * 2.8, y + Math.sin(a) * 2.8, 13.7 + Math.cos(a) * 4.0, y + Math.sin(a) * 4.0], 0.3, 0.4); } gdScrew(c, 13.7, y, 0.6, 'hex'); });
     } else {
-      const ml = (magPart === 'mg_ext' ? 14 : 10) * s;
-      if (A.mag === 'curved') P('acc', [10, 2.5 * s, 16, 2.5 * s, 18.2, 2.5 * s + ml, 12.4, 2.5 * s + ml + 0.8]);
-      else P('acc', [10, 2.5 * s, 17, 2.5 * s, 17.6, 2.5 * s + ml * 0.85, 10.8, 2.5 * s + ml * 0.85]);
+      const ml = (magPart === 'mg_ext' ? 14 : 10) * s, y0 = 2.5 * s;
+      if (A.mag === 'curved') { // a polymer magazine: a gentle curve, a window that shows the brass
+        const L = [], Rr = [], at = (t) => 0.55 * t + 0.45 * t * t; for (let i = 0; i <= 8; i++) { const t = i / 8, u = at(t); L.push(10 + 2.4 * u, y0 + (ml + 0.8) * t); Rr.unshift([16.3 + 2.1 * u, y0 + ml * t]); }
+        P('acc', [10, 1.2 * s, ...L, ...Rr.flat(), 16.3, 1.2 * s]); P('acc', S3([11.9, y0 + ml + 0.2, 0.4, 18.7, y0 + ml - 0.7, 0.4, 19.0, y0 + ml + 0.3, 0.4, 12.1, y0 + ml + 1.3, 0.4]));
+        K(3, (c) => { for (let i = 0; i < 6; i++) { const t = 0.52 + i * 0.07, u = at(t); gdGroove(c, [10.9 + 2.4 * u, y0 + (ml + 0.7) * t, 15.6 + 2.1 * u, y0 + (ml + 0.1) * t], 0.3, 0.45); }
+          for (let i = 0; i < 4; i++) { const t = 0.16 + i * 0.075, u = at(t), x = 14.1 + 2.1 * u, y = y0 + ml * t; gdSlot(c, x, y, 1.5, 0.62, 0.2, '#15110a'); c.fillStyle = '#c9973c'; c.fillRect(x + 0.12, y + 0.16, 1.1, 0.34); } gdGroove(c, [11.6 + 0.3, y0 + 1.4, 12.2 + 0.5, y0 + ml * 0.5], 0.2, 0.35); });
+      } else {
+        const q = [10, y0 - 1.2 * s, 17, y0 - 1.2 * s, 17.6, y0 + ml * 0.85, 10.8, y0 + ml * 0.85]; P('acc', S3([q[0], q[1], 0, q[2], q[3], 0, q[4], q[5], 0.4, q[6], q[7], 0.4])); Rc('acc', 10.4, y0 + ml * 0.85 - 0.3, 7.7, 0.9, 0.3);
+        K(3, (c) => { [[11.6, 12.0], [13.6, 14.0], [15.5, 15.9]].forEach((x) => gdGroove(c, [x[0], y0 + 1.6, x[1], y0 + ml * 0.85 - 1.2], 0.5, 0.42)); for (let i = 0; i < 4; i++) { c.fillStyle = gdK(0.7); c.beginPath(); c.arc(16.75, y0 + 2.6 + i * 1.5, 0.22, 0, TAU); c.fill(); } });
+      }
       if (magPart === 'mg_quick') Ln('#d6a12a', [12.5, ml - 0.2, 14.5, ml + 1.2, 16.5, ml - 0.2], 0.6);
     }
+    P('furn', S3([-1.7, 2.0 * s, 0, 3.4, 2.0 * s, 0, 2.9, 4.0 * s, 1.4, 1.8, 6.6 * s, 2, 1.0, 10.7 * s, 0.9, -4.9, 11.1 * s, 1.0, -4.2, 7.4 * s, 3, -2.7, 4.4 * s, 1.4]));
+    K(4, (c) => { gdStipple(c, S3([-2.1, 4.8 * s, 0.7, 1.7, 4.8 * s, 0.7, 1.0, 7 * s, 1, 0.4, 9.7 * s, 0.7, -3.8, 10.0 * s, 0.7, -3.3, 7.4 * s, 1.4]), 0.58, 9); });
+    // buffer tube and stock
+    Rc('metal', -22 * s, -4.6 * s, 22.5 * s, 2.3, 1.0); K(4, (c) => { for (let x = -8.2 * s; x < -2.5; x += 1.5) gdSlot(c, x, -3.3 * s, 0.65, 0.65, 0.33); gdKnurl(c, -1.7, -4.7 * s, 1.2, 2.5, 7); });
+    const thin = stock === 'st_skel';
+    P('furn', thin ? S3([-27 * s, -5.4 * s, 0.3, -10, -5.4 * s, 0.8, -10, -1.8 * s, 1, -23 * s, -1.4 * s, 1.6, -24.4 * s, 5.8 * s, 0.6, -27 * s, 5.8 * s, 0.3]) : S3([-27 * s, -5.6 * s, 0.3, -9, -5.6 * s, 1, -9, -1.4 * s, 0.9, -14, -1.0 * s, 3, -22.6 * s, 6 * s, 1.4, -27 * s, 6 * s, 0.3]));
+    K(4, (c) => {
+      if (!thin) { gdGroove(c, [-25.6 * s, -1.4 * s, -15, -1.9 * s, -10.2, -2.2 * s], 0.2, 0.45); for (let i = 0; i < 4; i++) gdGroove(c, [-25.2 * s, (0.4 + i * 1.3) * s, (-17.0 - i * 1.55) * s, (0.4 + i * 1.3) * s], 0.34, 0.4); gdSlot(c, -13.4, -4.6 * s, 1.3, 1.3, 0.65, '#3b4148'); gdScrew(c, -20.4 * s, -3.6 * s, 0.42, 'hex'); }
+      else { for (let i = 0; i < 4; i++) gdSlot(c, -22.4 * s + i * 2.8, -4.4 * s, 1.8, 1.6 * s, 0.4); gdScrew(c, -25.6 * s, 4.4 * s, 0.42, 'hex'); }
+    });
+    if (stock === 'st_cheek') { Rc('acc', -22 * s, -7.6 * s, 11, 2.4 * s, 0.7); K(4, (c) => { [-20.6 * s, -13.6 * s].forEach((x) => gdScrew(c, x, -6.2 * s, 0.4, 'hex')); }); }
+    if (stock === 'st_chassis') { if (support !== 'sp_bag') Rc('metal', -26 * s, 5.6 * s, 1.4, 5.0, 0.4, { mono: 1 }); Rc('acc', -22 * s, -7.2 * s, 11, 1.9 * s, 0.6); K(4, (c) => { [-20.6 * s, -13.6 * s].forEach((x) => gdScrew(c, x, -6.2 * s, 0.4, 'hex')); }); }
+    Rc('rubber', -28.4 * s, -5.7 * s, 1.7, 11.8 * s, 0.6); K(4, (c) => { for (let y = -4.8 * s; y < 5.2 * s; y += 1.25) { c.fillStyle = gdW(0.1); c.fillRect(-28.3 * s, y, 1.0, 0.3); } });
+    stockBack = -28.4 * s;
+    guard(2.6 * s, 0.98 * s); blade(6.75, 2.4 * s, 2.3 * s);
+    // the fore-end, with its slots
+    Rc('furn', 21, -5.9 * s, hg, 5.2 * s, 0.9);
+    const lark = A.mag === 'curved';
+    for (let x = 24.5; x < 21 + hg - 5; x += 6) { Rc('rubber', x, (lark ? -3.7 : -4.2) * s, 3.8, 1.0 * s, 0.5); if (!lark) Rc('rubber', x + 0.7, -2.3 * s, 2.4, 0.7 * s, 0.35); }
+    K(3, (c) => { const e = 21 + hg; gdGroove(c, [22, -5.0 * s, e - 0.6, -5.0 * s], 0.15, 0.34); gdGroove(c, [22, -1.4 * s, e - 0.6, -1.4 * s], 0.15, 0.34); gdScrew(c, 22.5, -1.05 * s, 0.34, 'torx'); gdScrew(c, 22.5, -5.4 * s, 0.3, 'torx'); gdScrew(c, e - 1.3, -1.05 * s, 0.34, 'torx'); if (lark) for (let x = 24.9; x < e - 5; x += 6) gdCuts(c, x, x + 3, -2.3 * s, 0.6, 0.5, 0, 0.18, 0.4); });
+    // upper and lower receivers
+    P('metal', S3([0, -1.3 * s, 0, 21, -1.3 * s, 0, 21, 0.9 * s, 0.6, 18.2, 1.5 * s, 0.6, 17.8, 3.3 * s, 0.3, 9.6, 3.3 * s, 0.3, 9.3, 2.7 * s, 0.3, 2, 2.6 * s, 1.2, -0.6, 2.3 * s, 0.4, 0, 0.8 * s, 0.8]));
+    Rc('metal', -1.6, -5.7 * s, 2.6, 1.2 * s, 0.3); // charging handle
+    P('metal', S3([0, -5.8 * s, 0.6, 21, -5.8 * s, 0.4, 21, -1.2 * s, 0.3, 0, -1.2 * s, 0.6]));
+    Rc('acc', 1, -6.6 * s, 19.5 + hg, 1.0, 0.2);
+    K(2.3, (c) => {
+      gdRail(c, 1.3, 20.2 + hg, -6.6 * s, 0.95); gdPort(c, 8.4, -4.7 * s, 6.4, 1.85 * s, { open: 0.86 });
+      gdPath(c, S3([8.6, -2.5 * s, 0.1, 14.6, -2.5 * s, 0.1, 14.4, -1.6 * s, 0.3, 8.8, -1.6 * s, 0.3]), true); c.fillStyle = gdK(0.28); c.fill(); c.strokeStyle = gdW(0.14); c.lineWidth = 0.12; c.stroke(); // the dust cover, hanging open
+      gdPath(c, S3([7.9, -4.4 * s, 0.2, 7.9, -2.7 * s, 0.2, 6.6, -2.9 * s, 0.6, 7.0, -4.2 * s, 0.4]), true); c.fillStyle = gdW(0.1); c.fill(); c.strokeStyle = gdK(0.45); c.lineWidth = 0.15; c.stroke(); // throws the brass clear
+      c.beginPath(); c.arc(4.4, -3.4 * s, 1.05, 0, TAU); c.fillStyle = '#434a52'; c.fill(); c.strokeStyle = gdK(0.6); c.lineWidth = 0.2; c.stroke(); gdDial(c, 4.4, -3.4 * s, 1.0, 14); gdScrew(c, 4.4, -3.4 * s, 0.42, 'pin');
+      gdGroove(c, [17.4, -5.4 * s, 17.4, -1.6 * s], 0.16, 0.4); gdScrew(c, 1.5, -0.45 * s, 0.5, 'pin'); gdScrew(c, 19.3, -0.35 * s, 0.55, 'pin');
+      gdSlot(c, 9.6, -0.8 * s, 1.6, 0.9, 0.3, '#50575f'); gdCuts(c, 9.9, 10.9, -0.7 * s, 0.7, 0.3, 0, 0.1); // magazine release
+      gdScrew(c, 3.6, 0.7 * s, 0.6, 'pin'); c.fillStyle = '#7b838d'; c.strokeStyle = gdK(0.6); c.lineWidth = 0.12; gdRR(c, 3.4, 0.45 * s, 2.5, 0.52, 0.25); c.fill(); c.stroke(); c.fillStyle = '#d2452f'; c.beginPath(); c.arc(5.3, -0.35 * s, 0.2, 0, TAU); c.fill(); c.fillStyle = gdW(0.6); c.beginPath(); c.arc(2.0, 0.75 * s, 0.17, 0, TAU); c.fill();
+      gdCuts(c, -1.3, -0.4, -5.4 * s, 0.8 * s, 0.35, 0, 0.13); gdCuts(c, 10.4, 17.0, 2.55 * s, 0.55 * s, 0.8, 0, 0.2, 0.4);
+    });
+    if (mark) K(5, (c) => mark(c, { s, stock }));
+    hgEnd = 21 + hg; foreBot = -0.7 * s;
     rx1 = 21;
     cuff = { x: -25.6 * s, y: -4.9 * s, len: 6.6 };
   } else if (A.type === 'svd') {
     const sk = stock === 'st_skel';
+    const ol20 = magPart === 'mg_ol_20', ml = magPart === 'mg_ext' ? 12 : ol20 ? 13.6 : 8.5, mq = [10.5, 0.6, 18, 0.6, 20.2 + (ol20 ? 2 : 0), 1.2 + ml, 13 + (ol20 ? 1.8 : 0), 1.6 + ml];
+    { const L = [], Rr = [], e = (t) => 0.5 * t + 0.5 * t * t; for (let i = 0; i <= 8; i++) { const t = i / 8, u = e(t); L.push(lerp(mq[0], mq[6], u), lerp(mq[1], mq[7], t)); Rr.unshift([lerp(mq[2], mq[4], u), lerp(mq[3], mq[5], t)]); } P('acc', L.concat(Rr.flat()));
+      const pt = (a, t) => { const u = e(t); return [lerp(lerp(mq[0], mq[6], u), lerp(mq[2], mq[4], u), a), lerp(lerp(mq[1], mq[7], t), lerp(mq[3], mq[5], t), a)]; };
+      K(3, (c) => { // pressed ribs, as on a stamped steel magazine
+        const n = ol20 ? 5 : magPart === 'mg_ext' ? 4 : 3; for (let i = 0; i < n; i++) { const a = 0.26 + i * (0.62 / n), p = pt(0.16, a), q = pt(0.84, a - 0.02); gdGroove(c, [p[0], p[1], q[0], q[1]], 0.62, 0.4); }
+        const f = []; for (let i = 0; i <= 6; i++) { const p = pt(0.9, 0.2 + i * 0.12); f.push(p[0], p[1]); } gdGroove(c, f, 0.18, 0.4); const g0 = pt(0, 0.93), g1 = pt(1, 0.93); gdGroove(c, [g0[0], g0[1], g1[0], g1[1]], 0.2, 0.55); });
+      if (magPart === 'mg_quick') Ln('#d6a12a', [14, ml - 0.9, 16, ml + 0.6, 18.4, ml - 1.0], 0.6); }
     if (stock === 'st_ol_fold') {
       // a steel tube stock folding along the side: separate pistol grip, top tube, lower strut, butt plate
-      P('poly', [-1.2, 1.4, 1.4, 1.4, -2.8, 9.4, -7.8, 9.6, -6.0, 1.2]);
-      Ln('#1f2226', [-6.6, 2.4, -32.4, 7.0], 1.15);
-      Rc('metal', -33.6, -3.4, 33.4, 1.5, 0.7);
-      Rc('acc', -27.5, -4.8, 10.5, 1.5, 0.6);
-      P('acc', [-35.4, -3.8, -32.6, -3.8, -32.2, 8.4, -35.0, 8.8]);
-      C('metal', -0.4, -1.2, 1.2);
-      Rc('rubber', -36.6, -3.6, 1.4, 12.4, 0.5);
+      P('poly', S3([-1.0, 1.0, 0, 1.6, 1.0, 0, 0.6, 4, 1.5, -2.4, 9.3, 0.9, -7.8, 9.7, 0.9, -6.6, 5, 2, -5.6, 1.0, 0.6])); K(4, (c) => { gdStipple(c, S3([-5.0, 3.2, 0.7, -0.6, 3.2, 0.7, -2.9, 8.6, 0.7, -6.8, 8.9, 0.7]), 0.58, 4); });
+      Ln('#1f2226', [-6.6, 2.4, -33.4, 7.0], 1.15); Ln('#1f2226', [-6.2, 2.6, -5.2, 0.6], 1.0);
+      Rc('metal', -33.9, -3.4, 34.2, 1.5, 0.7);
+      Rc('acc', -27.5, -4.8, 10.5, 1.7, 0.6); K(4, (c) => { gdCuts(c, -26.6, -18, -4.5, 0.8, 0.9, 0, 0.2); });
+      P('acc', S3([-35.4, -3.8, 0.4, -32.6, -3.8, 0.5, -32.2, 8.4, 0.6, -35.0, 8.8, 0.4]));
+      C('metal', -0.4, -1.2, 1.3); K(4, (c) => { gdScrew(c, -0.4, -1.2, 0.7, 'slot'); gdScrew(c, -33.8, -2.6, 0.36, 'slot'); gdScrew(c, -33.5, 7.2, 0.36, 'slot'); });
+      Rc('rubber', -36.6, -3.6, 1.6, 12.4, 0.5);
       stockBack = -36.6;
-      cuff = { x: -31.2, y: -1.5, len: 5.4 }; // strapped under the top tube
+      cuff = { x: -31.2, y: -1.7, len: 5.4 }; // strapped under the top tube
     } else if (stock === 'st_ol_poly') {
       // the later black stock: a smaller thumbhole, a cheek riser on two screws, a thick rubber butt
-      P('poly', [0, -2.2, -9, -1.4, -15, -2.5, -33, -2.9, -36, -2.9, -36.4, 8.3, -33, 8.7, -20, 4.6, -14.6, 3.8, -8.5, 9.6, -3.6, 9.0, -1.2, 1.6], { hole: roundPts([-28.6, -0.3, -16.8, 0.1, -17.4, 2.6, -29.4, 5.0], 1.2, 3) });
-      P('acc', [-30.4, -2.85, -29.9, -6.1, -16.9, -5.8, -16.3, -2.55]); C('metal', -27.4, -4.4, 0.45); C('metal', -19.6, -4.2, 0.45);
-      Rc('rubber', -38.4, -3.2, 2.2, 12.0, 0.7);
+      P('poly', S3([0.6, -2.2, 0, -9, -1.4, 5, -15, -2.5, 3, -33, -2.9, 0, -36.6, -2.9, 0.2, -36.6, 8.3, 0.3, -33, 8.7, 1.4, -20, 4.6, 3, -14.6, 3.8, 2, -8.5, 9.6, 1.3, -3.6, 9.0, 1.2, -1.2, 1.6, 1.6, 0.6, 1.2, 0]), { hole: roundPts([-28.6, -0.3, -16.8, 0.1, -17.4, 2.6, -29.4, 5.0], 1.2, 3) });
+      P('acc', S3([-30.6, -2.6, 0.3, -29.9, -6.1, 1, -16.9, -5.8, 1, -16.0, -2.3, 0.3])); K(4, (c) => { gdScrew(c, -27.4, -4.4, 0.5, 'slot'); gdScrew(c, -19.6, -4.2, 0.5, 'slot'); });
+      Rc('rubber', -38.4, -3.2, 2.3, 12.0, 0.7);
       stockBack = -38.4;
       cuff = { x: -35.4, y: 1.2, len: 5.4 };
     } else {
       // thumbhole wooden stock with a cut-out
-      P('furn', [0, -2.2, -9, -1.4, -34, -3.4, -36, -3.0, -36.4, 8.2, -33, 8.6, -13, 3.8, -8.5, 9.6, -3.6, 9.0, -1.2, 1.6], { hole: sk ? [-29, -0.6, -14, -0.2, -15, 2.8, -30, 5.4] : [-27, 0.2, -15, 0.4, -16, 2.6, -28, 4.6] });
-      if (stock === 'st_cheek' || stock === 'st_chassis') P('acc', [-29, -6.0, -15, -5.6, -14, -3.0, -30, -3.3]);
-      if (stock === 'st_chassis') Rc('metal', -31, 8.3, 1.3, 4.4, 0.4, { mono: 1 });
-      Rc('rubber', -37.8, -3.1, 1.6, 11.6, 0.6);
+      P('furn', S3([0.6, -2.2, 0, -9, -1.4, 6, -34, -3.4, 0, -36.4, -3.2, 0.2, -36.6, 8.2, 0.3, -33, 8.6, 1.4, -13, 3.8, 2.6, -8.5, 9.6, 1.3, -3.6, 9.0, 1.2, -1.2, 1.6, 1.6, 0.6, 1.2, 0]), { hole: roundPts(sk ? [-29, -0.6, -14, -0.2, -15, 2.8, -30, 5.4] : [-27, 0.2, -15, 0.4, -16, 2.6, -28, 4.6], 1, 4) });
+      if (stock === 'st_cheek' || stock === 'st_chassis') { P('acc', S3([-30.2, -2.9, 0.3, -29, -6.0, 1.1, -15, -5.6, 1.1, -13.8, -2.0, 0.3])); K(4, (c) => { gdScrew(c, -26.4, -4.2, 0.42, 'slot'); gdScrew(c, -17.6, -3.9, 0.42, 'slot'); }); }
+      if (stock === 'st_chassis' && support !== 'sp_bag') Rc('metal', -31, 8.3, 1.3, 4.4, 0.4, { mono: 1 });
+      Rc('rubber', -37.8, -3.3, 1.7, 11.9, 0.6);
       stockBack = -37.8;
       cuff = { x: -35.2, y: 1.2, len: 5.4 };
     }
-    P('metal', [0, -5.2, 3, -6.2, 22, -6.2, 26, -5.0, 26, 1.2, 0, 1.2]);
-    Ln('#0c0d0f', [3, 1.3, 3.8, 4.4, 9.2, 4.4, 10, 1.3], 0.7); Ln('#0c0d0f', [6.6, 1.4, 6.0, 3.4], 0.6);
-    if (A.short) { Rc('furn', 26, -5.4, 12, 4.6, 0.8); hgEnd = 38; foreBot = -0.8; }
-    else { Rc('furn', 26, -5.6, 24, 4.6, 0.8); for (let x = 30; x < 48; x += 4.5) Rc('rubber', x, -4.3, 2.6, 0.9, 0.4); Rc('metal', 26, -6.6, 22, 1.1, 0.5); hgEnd = 50; foreBot = -1.0; }
-    const ol20 = magPart === 'mg_ol_20', ml = magPart === 'mg_ext' ? 12 : ol20 ? 13.6 : 8.5;
-    P('acc', [10.5, 1.2, 18, 1.2, 20.2 + (ol20 ? 2 : 0), 1.2 + ml, 13 + (ol20 ? 1.8 : 0), 1.6 + ml]);
-    if (ol20) for (let i = 1; i < 5; i++) { const f = i / 5; Ln('rgba(0,0,0,0.35)', [10.5 + 2.6 * f * f, 1.2 + ml * f, 18 + 3.6 * f * f, 1.2 + ml * f], 0.3); }
-    if (magPart === 'mg_quick') Ln('#d6a12a', [14, ml - 0.9, 16, ml + 0.6, 18.4, ml - 1.0], 0.6);
-    C('metal', 22, -2.2, 0.8);
-    if (support === 'sp_hs_grip') { Rc('metal', 29.8, -1.3, 5.4, 0.9, 0.3); P('acc', [30.5, -0.6, 34.4, -0.6, 33.8, 7.6, 31.0, 7.6]); for (let y = 1.8; y < 7; y += 1.3) Ln('rgba(0,0,0,0.35)', [31.0, y, 33.9, y], 0.3); }
+    if (stock !== 'st_ol_fold') K(4, (c) => { gdChecker(c, [-7.9, 8.6, -9.6, 6.2, -7.2, 4.0, -3.0, 3.6, -4.1, 8.1], 0.72, 0.6); for (let y = -1.6; y < 7.4; y += 1.3) { c.fillStyle = gdW(0.1); c.fillRect(stockBack + 0.1, y, 1.0, 0.3); } });
+    guard(1.1, 1.05); blade(6.75, 0.9, 2.5);
+    P('metal', S3([0, -5.2, 0.6, 3, -6.2, 0.8, 22, -6.2, 0.8, 26, -5.0, 0.5, 26, 1.0, 0.4, 20.2, 1.2, 0.2, 20, 2.0, 0.2, 9.6, 2.0, 0.2, 9.4, 1.2, 0.2, 0, 1.2, 0.5]));
+    K(2.3, (c) => {
+      gdGroove(c, [0.4, -3.75, 25.6, -3.75], 0.2, 0.55); for (let x = 4.4; x < 11; x += 1.35) gdGroove(c, [x, -5.8, x, -4.5], 0.34, 0.36); // the pressed cover over the action
+      gdPort(c, 12.6, -5.5, 8.2, 1.55, { open: 0.86 }); c.fillStyle = '#7b838d'; gdRR(c, 18.6, -5.35, 1.0, 1.9, 0.4); c.fill(); c.strokeStyle = gdK(0.65); c.lineWidth = 0.16; c.stroke();
+      // the big safety lever: down is fire
+      gdPath(c, S3([4.6, -3.2, 0.4, 5.8, -3.4, 0.5, 14.9, -2.2, 0.5, 15.1, -1.55, 0.3, 6, -2.1, 0.6, 4.8, -2.3, 0.4]), true); c.fillStyle = '#5a616a'; c.fill(); c.strokeStyle = gdK(0.65); c.lineWidth = 0.16; c.stroke(); gdScrew(c, 5.3, -2.8, 0.4, 'pin'); gdCuts(c, 13.2, 14.6, -2.2, 0.55, 0.36, 0, 0.12);
+      [[1.4, -2.8], [1.4, 0.2], [8.2, 0.3], [21.8, 0.2], [24.6, -2.6]].forEach((q) => gdScrew(c, q[0], q[1], 0.38, 'pin')); gdGroove(c, [9.4, 0.9, 20.2, 0.9], 0.14, 0.4); c.fillStyle = '#4a515a'; gdRR(c, 8.4, 0.7, 0.8, 1.4, 0.3); c.fill(); c.strokeStyle = gdK(0.6); c.lineWidth = 0.14; c.stroke();
+    });
+    if (scId0 !== 'pso') K(4, (c) => gdRail(c, 4, 21, -6.2, 0.7));
+    if (A.short) {
+      Rc('furn', 25.8, -5.6, 12.2, 5.0, 0.9); K(4, (c) => { [28, 31.4, 34.8].forEach((x) => gdGroove(c, [x, -4.4, x, -1.7], 0.5, 0.42)); gdScrew(c, 36.8, -3.0, 0.36, 'slot'); }); hgEnd = 38; foreBot = -0.8;
+    } else {
+      Rc('metal', 26, -6.6, 22, 1.3, 0.5); Rc('furn', 26, -5.6, 24, 4.6, 0.8); for (let x = 30; x < 48; x += 4.5) Rc('rubber', x, -4.4, 2.8, 1.0, 0.5);
+      K(4, (c) => { gdGroove(c, [26.6, -2.6, 49.4, -2.6], 0.18, 0.4); gdGroove(c, [27.6, -5.3, 27.6, -1.3], 0.16, 0.4); gdScrew(c, 28.6, -1.8, 0.32, 'slot'); }); hgEnd = 50; foreBot = -1.0;
+    }
+    if (mark) K(5, (c) => { c.save(); c.translate(0, 1.0); mark(c, { stock }); c.restore(); });
+    if (support === 'sp_hs_grip') { Rc('metal', 29.8, -1.3, 5.4, 0.9, 0.3); P('acc', S3([30.5, -0.6, 0, 34.4, -0.6, 0, 33.8, 7.6, 0.8, 31.0, 7.6, 0.8])); K(4, (c) => { for (let y = 1.4; y < 7; y += 1.1) gdGroove(c, [31.2, y, 33.7, y], 0.3, 0.45); }); }
     rx1 = 26;
-    sling = [hgEnd - 6, foreBot, -29.4, 8.6];
+    sling = [hgEnd - 6, foreBot, -29.4, 7.2];
   }
 
   // barrel
   let tip;
   if (A.type !== 'rail') {
-    const bx0 = rx1 - 0.5, r0 = bR * 1.25, r1 = barrelPart === 'br_heavy' || barrelPart === 'br_carbon' ? bR * 1.2 : bR * 0.88;
-    tip = bx0 + bLen;
-    P(barrelPart === 'br_carbon' ? 'carbon' : 'metal', [bx0, by - r0, tip, by - r1, tip, by + r1, bx0, by + r0], { under: true });
-    if ((A.heavy || 1) > 1.25 || barrelPart === 'br_heavy') for (let i = 0; i < 3; i++) Ln('rgba(0,0,0,0.35)', [hgEnd + 3, by - r1 * 0.5 + i * r1 * 0.5, tip - 4, by - r1 * 0.5 + i * r1 * 0.5], 0.3);
-    if (barrelPart === 'br_flute') { [-0.45, 0.2].forEach((f) => Ln('rgba(0,0,0,0.45)', [hgEnd + 3, by + r1 * f, tip - 5, by + r1 * f], 0.32)); Ln('rgba(255,255,255,0.16)', [hgEnd + 3, by - r1 * 0.12, tip - 5, by - r1 * 0.12], 0.25); }
+    const bx0 = rx1 - 0.5, r0 = bR * 1.25, r1 = barrelPart === 'br_heavy' || barrelPart === 'br_carbon' ? bR * 1.2 : bR * 0.88, B0 = sh.length; // (what is pushed from here to B1 lies under the rest)
+    tip = bx0 + bLen; const tp = tip, flutes = (A.heavy || 1) > 1.25 || barrelPart === 'br_heavy' || gunId === 'halden' || gunId === 'marrow' && barrelPart !== 'br_carbon';
+    P(barrelPart === 'br_carbon' ? 'carbon' : 'metal', A.can || A.type === 'svd' ? [bx0, by - r0, tip, by - r1, tip, by + r1, bx0, by + r0] : [bx0, by - r0, hgEnd + 1.6, by - r0 * 0.99, hgEnd + 2.6, by - r1 * 1.06, tip - 0.3, by - r1, tip, by - r1 * 0.82, tip, by + r1 * 0.82, tip - 0.3, by + r1, hgEnd + 2.6, by + r1 * 1.06, hgEnd + 1.6, by + r0 * 0.99, bx0, by + r0], { under: true });
+    K(2.3, (c) => {
+      c.fillStyle = gdW(0.1); c.fillRect(hgEnd + 3, by - r1 * 0.62, Math.max(0, tp - hgEnd - 5.6), r1 * 0.2);
+      if (flutes && barrelPart !== 'br_carbon' && !A.can && barrelPart !== 'br_flute') gdFlutes(c, hgEnd + 4, tp - 6, [by - r1 * 0.3, by + r1 * 0.42], r1 * 0.34);
+      if (barrelPart === 'br_flute') { for (let x = hgEnd + 3; x < tp - 7; x += 2.3) gdGroove(c, [x, by + r1 * 0.8, x + 2.6, by - r1 * 0.8], 0.42, 0.5); }
+      if (!A.can && !A.mod && muzzle === 'mz_none' && !A.amr && !A.military && A.type !== 'svd') { gdKnurl(c, tp - 2.3, by - r1 * 0.95, 1.9, r1 * 1.9, 9); gdGroove(c, [tp - 2.5, by - r1, tp - 2.5, by + r1], 0.18, 0.6); }
+      if (A.military) gdGroove(c, [tp - 0.8, by - r1, tp - 0.8, by + r1], 0.16, 0.5);
+    }); sh[sh.length - 1].under = true;
+    if (A.military) { Rc('metal', tip - 5.2, by - r1 * 1.25, 3.4, r1 * 2.5, 0.3); P('metal', S3([tip - 4.4, by - r1, 0, tip - 3.6, by - r1 - 1.9, 0.3, tip - 2.9, by - r1 - 1.9, 0.3, tip - 2.5, by - r1, 0])); K(4, (c) => gdScrew(c, tp - 3.5, by, 0.3, 'pin')); }
     if (barrelPart === 'br_k_select') { Rc('#c9a24a', bx0 + 2.2, by - r0 * 1.06, 0.9, r0 * 2.12, 0.2); Rc('#c9a24a', bx0 + 3.6, by - r0 * 1.04, 0.45, r0 * 2.08, 0.15); } // the armourer's rings
     if (barrelPart === 'br_long') { Rc('metal', tip - bLen * 0.15, by - r1 * 1.3, 1.6, r1 * 2.6, 0.4); Ln('rgba(255,255,255,0.22)', [tip - bLen * 0.15 + 0.4, by - r1 * 1.1, tip - bLen * 0.15 + 0.4, by + r1 * 0.2], 0.3); } // the collar where the extra length starts
-    if (A.type === 'svd' && !A.short) { Rc('metal', tip - 13, by - 3.8, 1.6, 5.2, 0.3); Rc('metal', 48.5, by - 2.6, 2.4, 4.2, 0.3); }
-    if (A.can) { Rc('metal', tip - 0.5, by - 2.15, canLen, 4.3, 1.4); for (let x = tip + 3; x < tip + canLen - 2; x += 5) Ln('rgba(255,255,255,0.08)', [x, by - 2.1, x, by + 2.1], 0.4); if (canLen < A.can) Rc('metal', tip + canLen - 2.4, by - 2.35, 1.8, 4.7, 0.5); tip += canLen - 0.5; }
-    if (A.mod) { Rc('metal', tip - modLen, by - modR, modLen, modR * 2, 1.0); if (modLen > A.mod) { Ln('rgba(0,0,0,0.4)', [tip - A.mod, by - modR, tip - A.mod, by + modR], 0.3); for (let x = tip - modLen + 2; x < tip - 1.5; x += 2.2) Ln('rgba(255,255,255,0.1)', [x, by - modR + 0.2, x, by + modR - 0.2], 0.3); } }
+    if (A.type === 'svd' && !A.short) { // the front sight on its tower, and the gas block
+      P('metal', S3([tip - 14.2, by + 1.3, 0.2, tip - 13.6, by - 2.6, 0.6, tip - 13.2, by - 4.0, 0.3, tip - 11.6, by - 4.0, 0.3, tip - 11.0, by - 1.4, 0.8, tip - 9.8, by + 1.3, 0.2])); K(4, (c) => { gdScrew(c, tp - 12.4, by - 0.1, 0.36, 'pin'); gdSlot(c, tp - 12.9, by - 3.5, 1.0, 1.2, 0.4); });
+      P('metal', S3([48.3, by - 2.9, 0.4, 51.4, by - 2.9, 0.6, 52.6, by - 1.2, 0.5, 52.6, by + 1.5, 0.3, 48.3, by + 1.7, 0.3])); K(4, (c) => gdScrew(c, 49.6, by - 1.9, 0.4, 'slot'));
+    }
+    if (A.can) {
+      const cx0 = tip - 0.5; Rc('metal', cx0, by - 2.15, canLen, 4.3, 1.4, { under: !!A.short });
+      const cd = (c) => { const a = Math.max(cx0, A.short ? hgEnd : cx0); gdKnurl(c, a + 0.8, by - 2.05, 2.0, 4.1, 11); for (let x = a + 5.2; x < cx0 + canLen - 4; x += 5) gdGroove(c, [x, by - 2.1, x, by + 2.1], 0.22, 0.5); if (!A.short) for (let x = a + 6.6; x < cx0 + canLen - 5; x += 5) for (let i = 0; i < 2; i++) { c.fillStyle = gdK(0.5); c.beginPath(); c.arc(x + i * 1.6, by - 0.75 + i * 1.5, 0.36, 0, TAU); c.fill(); } if (A.short) gdText(c, a + 5.8, by + 1.6, 0.75, 'VSK-9'); c.fillStyle = gdW(0.08); c.fillRect(a + 1, by - 1.5, cx0 + canLen - a - 2, 0.4); gdGroove(c, [cx0 + canLen - 1.4, by - 2, cx0 + canLen - 1.4, by + 2], 0.2, 0.5); };
+      K(2.3, cd); if (A.short) sh[sh.length - 1].under = true;
+      if (canLen < A.can) Rc('metal', tip + canLen - 2.4, by - 2.35, 1.8, 4.7, 0.5); tip += canLen - 0.5;
+    }
+    if (A.mod) { const t2 = tip; Rc('metal', tip - modLen, by - modR, modLen, modR * 2, 1.0); K(3, (c) => { gdKnurl(c, t2 - modLen + 0.6, by - modR, 1.6, modR * 2, 9); for (let x = t2 - modLen + 3.4; x < t2 - 1.6; x += 1.7) { c.fillStyle = gdK(0.5); c.beginPath(); c.arc(x, by - modR * 0.3, 0.3, 0, TAU); c.arc(x + 0.85, by + modR * 0.35, 0.3, 0, TAU); c.fill(); } gdGroove(c, [t2 - 1.0, by - modR, t2 - 1.0, by + modR], 0.18, 0.5); if (modLen > A.mod) gdGroove(c, [t2 - A.mod, by - modR, t2 - A.mod, by + modR], 0.26, 0.6); }); }
     if (act === 'ac_gas') { // the regulator collar where the gas is taken off, with its gold dial on top
       const gr = Math.max(bR * 1.9, A.can ? 2.6 : 0), gx = A.can ? hgEnd - 0.5 : hgEnd - 0.2;
       Rc('metal', gx, by - gr, 2.8, gr * 2, 0.5); C('#d6a12a', gx + 1.4, by - gr - 0.25, 0.6);
     }
     // muzzle device
-    if (muzzle === 'mz_flash' || (A.type === 'svd' && !A.short && muzzle === 'mz_none')) { Rc('acc', tip, by - r1 * 1.25, 5, r1 * 2.5, 0.4); for (let i = 0; i < 3; i++) Ln('rgba(0,0,0,0.6)', [tip + 1.2, by - r1 * 0.7 + i * r1 * 0.7, tip + 4.4, by - r1 * 0.7 + i * r1 * 0.7], 0.3); tip += 5; }
-    else if (muzzle === 'mz_brake' || (A.amr && muzzle === 'mz_none')) { const k = A.amr ? 1.5 : 1; P('acc', [tip, by - r1, tip + 2 * k, by - r1 * 2.1 * k, tip + 7 * k, by - r1 * 2.1 * k, tip + 7 * k, by + r1 * 2.1 * k, tip + 2 * k, by + r1 * 2.1 * k, tip, by + r1]); Rc('rubber', tip + 2.6 * k, by - r1 * 1.2 * k, 1.3 * k, r1 * 2.4 * k, 0.3); Rc('rubber', tip + 4.8 * k, by - r1 * 1.2 * k, 1.3 * k, r1 * 2.4 * k, 0.3); tip += 7 * k; }
-    else if (muzzle === 'mz_supl') { Rc('acc', tip - 1, by - 1.75, 17, 3.5, 1.2); Ln('rgba(255,255,255,0.1)', [tip + 2, by - 1.7, tip + 2, by + 1.7], 0.4); Ln('rgba(255,255,255,0.1)', [tip + 13, by - 1.7, tip + 13, by + 1.7], 0.4); tip += 16; }
-    else if (muzzle === 'mz_suph') { Rc('acc', tip - 1, by - 2.3, 25, 4.6, 1.4); for (let x = tip + 3; x < tip + 22; x += 4.5) Ln('rgba(255,255,255,0.09)', [x, by - 2.2, x, by + 2.2], 0.4); tip += 24; }
-    else if (muzzle === 'mz_comp') { const R = Math.max(r1 * 1.35, 1.3); Rc('acc', tip, by - R, 6, R * 2, 0.5); for (let i = 0; i < 3; i++) Rc('rubber', tip + 1.0 + i * 1.65, by - R - 0.05, 0.9, R * 0.9, 0.3); tip += 6; }
-    else if (muzzle === 'mz_ol_can') { Rc('acc', tip - 1, by - 2.05, 25, 4.1, 1.3); Rc('metal', tip - 1.4, by - 2.45, 3.4, 4.9, 0.6); for (let x = tip + 6; x < tip + 23; x += 5.5) Ln('rgba(255,255,255,0.09)', [x, by - 2.0, x, by + 2.0], 0.4); tip += 24; }
-    else if (muzzle === 'mz_rad') { const R = r1 * 1.55; Rc('acc', tip, by - R, 9, R * 2, 0.6); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) C('rubber', tip + 1.6 + i * 1.9, by - R * 0.55 + j * R * 0.55, 0.38); tip += 9; }
-    else if (muzzle === 'mz_av_hammer') { const H = r1 * 2.5; Rc('acc', tip - 0.5, by - r1 * 1.1, 14.5, r1 * 2.2, 0.4); [0, 7.3].forEach((dx) => { Rc('acc', tip + dx, by - H, 6.6, H * 2, 0.7); Rc('rubber', tip + dx + 1.3, by - H * 0.72, 4, H * 1.44, 0.8); }); tip += 14; }
-    else if (muzzle === 'mz_av_cone') { Rc('acc', tip - 0.5, by - r1 * 1.3, 2.6, r1 * 2.6, 0.4); P('acc', [tip + 1.8, by - r1 * 1.15, tip + 12.5, by - r1 * 2.7, tip + 12.5, by + r1 * 2.7, tip + 1.8, by + r1 * 1.15]); Ln('rgba(255,255,255,0.12)', [tip + 6, by - r1 * 1.85, tip + 6, by + r1 * 1.85], 0.35); tip += 12.5; }
+    const m0 = tip, wrench = (c) => gdCuts(c, m0 + 0.35, m0 + 0.95, by - r1 * 0.9, r1 * 1.8, 0.4, 0, 0.14);
+    if (muzzle === 'mz_flash' || (A.type === 'svd' && !A.short && muzzle === 'mz_none')) { Rc('acc', tip, by - r1 * 1.25, 5, r1 * 2.5, 0.4); K(2.3, (c) => { [-0.72, 0, 0.72].forEach((f) => gdSlot(c, m0 + 1.5, by + r1 * f - r1 * 0.2, 3.0, r1 * 0.4, 0.2)); wrench(c); }); tip += 5; }
+    else if (muzzle === 'mz_brake' || (A.amr && muzzle === 'mz_none')) { const k = A.amr ? 1.5 : 1, r0 = r1; { const r1 = Math.min(r0, 1.75); P('acc', S3([tip - 0.3, by - r1, 0, tip + 2 * k, by - r1 * 2.1 * k, 0.8, tip + 7 * k, by - r1 * 2.1 * k, 0.5, tip + 7 * k, by + r1 * 2.1 * k, 0.5, tip + 2 * k, by + r1 * 2.1 * k, 0.8, tip - 0.3, by + r1, 0])); K(2.3, (c) => { [2.6, 4.7].forEach((x) => gdSlot(c, m0 + x * k, by - r1 * 1.35 * k, 1.4 * k, r1 * 2.7 * k, 0.4)); gdScrew(c, m0 + 1.5 * k, by, 0.3 * k, 'hex'); gdGroove(c, [m0 + 6.45 * k, by - r1 * 2 * k, m0 + 6.45 * k, by + r1 * 2 * k], 0.18, 0.4); }); } tip += 7 * k; }
+    else if (muzzle === 'mz_supl') { Rc('acc', tip - 1, by - 1.75, 17, 3.5, 1.2); K(2.3, (c) => { gdKnurl(c, m0 - 0.3, by - 1.65, 2.2, 3.3, 10); [2.4, 13.4].forEach((x) => gdGroove(c, [m0 + x, by - 1.7, m0 + x, by + 1.7], 0.2, 0.5)); for (let x = 14; x < 15.6; x += 0.5) gdGroove(c, [m0 + x, by - 1.3, m0 + x, by + 1.3], 0.16, 0.4); gdText(c, m0 + 4, by + 0.4, 0.95, 'FEATHERWEIGHT'); }); tip += 16; }
+    else if (muzzle === 'mz_suph') { Rc('acc', tip - 1, by - 2.3, 25, 4.6, 1.4); K(2.3, (c) => { gdKnurl(c, m0 - 0.2, by - 2.2, 2.6, 4.4, 12); for (let x = 3.4; x < 20; x += 6) gdFlutes(c, m0 + x + 0.4, m0 + x + 5, [by - 1.2, by + 1.2], 0.55); for (let x = 3.2; x < 23; x += 6) gdGroove(c, [m0 + x, by - 2.2, m0 + x, by + 2.2], 0.2, 0.5); gdText(c, m0 + 9.8, by + 0.42, 0.95, 'MONOLITH'); }); tip += 24; }
+    else if (muzzle === 'mz_comp') { const R = Math.max(r1 * 1.35, 1.3); Rc('acc', tip, by - R, 6, R * 2, 0.5); K(2.3, (c) => { for (let i = 0; i < 3; i++) gdSlot(c, m0 + 1.3 + i * 1.5, by - R + 0.02, 0.85, R * 1.0, 0.3); wrench(c); }); tip += 6; }
+    else if (muzzle === 'mz_ol_can') { Rc('acc', tip - 1, by - 2.05, 25, 4.1, 1.3); Rc('metal', tip - 1.4, by - 2.45, 3.4, 4.9, 0.6); K(2.3, (c) => { gdKnurl(c, m0 - 1.2, by - 2.35, 3.0, 4.7, 12); for (let x = 6; x < 23; x += 5.5) gdGroove(c, [m0 + x, by - 2.0, m0 + x, by + 2.0], 0.24, 0.5); gdText(c, m0 + 12, by + 0.4, 0.9, 'OA-74'); }); tip += 24; }
+    else if (muzzle === 'mz_rad') { const R = r1 * 1.55; Rc('acc', tip, by - R, 9, R * 2, 0.6); K(2.3, (c) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const y = by - R * 0.72 + j * R * 0.48; c.fillStyle = gdW(0.2); c.beginPath(); c.arc(m0 + 1.9 + i * 1.75 + (j & 1) * 0.8, y + 0.1, 0.38, 0, TAU); c.fill(); c.fillStyle = '#08090b'; c.beginPath(); c.arc(m0 + 1.9 + i * 1.75 + (j & 1) * 0.8, y, 0.36, 0, TAU); c.fill(); } gdKnurl(c, m0 + 0.15, by - R, 0.8, R * 2, 9); }); tip += 9; }
+    else if (muzzle === 'mz_av_hammer') { const H = r1 * 2.5; Rc('acc', tip - 0.5, by - r1 * 1.1, 14.5, r1 * 2.2, 0.4); [0, 7.3].forEach((dx) => { Rc('acc', tip + dx, by - H, 6.6, H * 2, 0.7); }); K(2.3, (c) => [0, 7.3].forEach((dx) => { gdSlot(c, m0 + dx + 1.4, by - H * 0.72, 3.8, H * 1.44, 0.8); c.fillStyle = gdW(0.12); c.fillRect(m0 + dx + 1.4, by - 0.2, 3.8, 0.4); [-0.86, 0.86].forEach((f) => gdScrew(c, m0 + dx + 0.75, by + H * f * 0.95, 0.3, 'hex')); })); tip += 14; }
+    else if (muzzle === 'mz_av_cone') { Rc('acc', tip - 0.5, by - r1 * 1.3, 2.6, r1 * 2.6, 0.4); P('acc', [tip + 1.8, by - r1 * 1.15, tip + 12.5, by - r1 * 2.7, tip + 12.5, by + r1 * 2.7, tip + 1.8, by + r1 * 1.15]); K(2.3, (c) => { [[4, 1.5], [8, 2.08], [11.6, 2.58]].forEach((q) => gdGroove(c, [m0 + q[0], by - r1 * q[1], m0 + q[0], by + r1 * q[1]], 0.26, 0.5)); gdKnurl(c, m0 - 0.3, by - r1 * 1.2, 1.8, r1 * 2.4, 9); }); tip += 12.5; }
   } else {
     tip = 20 + bLen + 1;
     if (muzzle === 'mz_sg_damper') { const x = 20 + bLen + 0.4; Rc('acc', x, -9.4, 4.4, 11.6, 1.2); Rc('coil', x + 1.3, -4.9, 1.8, 2.6, 0.4, { glow: true }); Rc('metal', x + 0.4, -9.0, 3.6, 1.2, 0.4); Rc('metal', x + 0.4, 0.6, 3.6, 1.2, 0.4); tip = x + 5.4; }
   }
 
   // scope
-  const scId = cfg.scope || g.scope, sy = (A.type === 'classic' ? -9.3 : A.type === 'rail' ? -11 : -10.6) * (A.big ? 1.06 : 1);
+  const scId = scId0, sy = (A.type === 'classic' ? -9.3 : A.type === 'rail' ? -11 : -10.6) * (A.big ? 1.06 : 1);
   const SC = { hunter: [28, 1.5, 2.5, 2.1], zf4: [22, 1.15, 1.5, 1.5], ranger: [30, 1.6, 2.9, 2.2], bdc: [30, 1.6, 2.7, 2.2], pso: [21, 1.9, 2.4, 2.3], tac: [34, 1.8, 3.3, 2.5], night: [26, 2.6, 3.4, 2.6], lrf: [34, 1.8, 3.2, 2.5], tree: [36, 1.9, 3.5, 2.6], comp: [41, 1.9, 3.9, 2.6], oracle: [31, 2.7, 3.3, 2.8] }[scId] || [28, 1.5, 2.5, 2.1];
   const sx0 = (A.type === 'classic' ? -3 : 0) + (scId === 'comp' ? -2 : 0), sL = SC[0], tr = SC[1], obj = SC[2], ocu = SC[3], sx1 = sx0 + sL;
   const boxy = scId === 'night' || scId === 'oracle';
-  // mounts
-  const mTop = sy + tr, mBot = A.type === 'classic' ? -5.2 : A.type === 'rail' ? -7 : (A.type === 'ar' ? -6.6 : -6.5) * (A.big ? 1.12 : 1);
-  [sx0 + sL * 0.3, sx0 + sL * 0.62].forEach((mx) => Rc('rubber', mx - 1, mTop - 0.4, 2, mBot - mTop + 0.6, 0.3));
+  // mounts: a wide foot on the rifle, a post, and (below) a ring clamped round the tube
+  const mTop = sy + tr, mBot = A.type === 'classic' ? -5.2 : A.type === 'rail' ? -6.5 : (A.type === 'ar' ? -6.6 : A.type === 'svd' ? -6.2 : -6.5) * (A.big ? 1.12 : 1), mxs = [sx0 + sL * 0.3, sx0 + sL * 0.62];
+  mxs.forEach((mx) => { P('rubber', S3([mx - 1.15, mTop - 0.4, 0, mx + 1.15, mTop - 0.4, 0, mx + 1.15, mBot - 0.7, 0.5, mx + 2.1, mBot - 0.5, 0.3, mx + 2.1, mBot + 0.3, 0.2, mx - 2.1, mBot + 0.3, 0.2, mx - 2.1, mBot - 0.5, 0.3, mx - 1.15, mBot - 0.7, 0.5])); K(4, (c) => { gdScrew(c, mx + 1.35, mBot - 0.1, 0.28, 'hex'); gdScrew(c, mx - 1.35, mBot - 0.1, 0.28, 'hex'); }); });
   if (boxy) {
     Rc('acc', sx0 + 2, sy - tr, sL - 8, tr * 2, 0.8);
-    P('acc', [sx1 - 7, sy - tr, sx1, sy - obj, sx1, sy + obj, sx1 - 7, sy + tr]); Rc('acc', sx0, sy - ocu * 0.8, 4, ocu * 1.6, 0.8);
-    if (scId === 'oracle') { Rc('rubber', sx0 + 8, sy - tr - 1.6, 9, 1.8, 0.4); C('glass', sx0 + 10.5, sy - tr - 0.7, 0.5, { glow: true }); Ln('#1a1c20', [sx0 + 18, sy - tr, sx0 + 19.5, sy - tr - 3.4], 0.4); }
-    else { Rc('rubber', sx0 + 9, sy - tr - 1.3, 5, 1.5, 0.4); C('rubber', sx0 + 16, sy + tr + 0.4, 1.3); }
+    P('acc', S3([sx1 - 7.4, sy - tr, 1, sx1 - 0.4, sy - obj, 0.5, sx1, sy - obj, 0.3, sx1, sy + obj, 0.3, sx1 - 0.4, sy + obj, 0.5, sx1 - 7.4, sy + tr, 1])); Rc('acc', sx0, sy - ocu * 0.8, 4, ocu * 1.6, 0.8); Rc('rubber', sx0 - 0.7, sy - ocu * 0.86, 1.5, ocu * 1.72, 0.6);
+    K(3, (c) => { gdGroove(c, [sx0 + 4.2, sy + tr * 0.35, sx1 - 7.6, sy + tr * 0.35], 0.18, 0.5); gdKnurl(c, sx0 + 1.4, sy - ocu * 0.76, 1.8, ocu * 1.52, 10); [[sx0 + 5, -0.7], [sx1 - 9, -0.7], [sx0 + 5, 0.75], [sx1 - 9, 0.75]].forEach((q) => gdScrew(c, q[0], sy + tr * q[1], 0.34, 'torx')); gdGroove(c, [sx1 - 1.3, sy - obj * 0.96, sx1 - 1.3, sy + obj * 0.96], 0.2, 0.5); });
+    if (scId === 'oracle') { Rc('rubber', sx0 + 8, sy - tr - 1.6, 9, 1.8, 0.4); C('glass', sx0 + 10.5, sy - tr - 0.7, 0.5, { glow: true }); Ln('#1a1c20', [sx0 + 18, sy - tr, sx0 + 19.5, sy - tr - 3.4], 0.4); K(4, (c) => { gdSlot(c, sx0 + 7.4, sy - 1.6, 6.4, 1.9, 0.3, '#0d2530'); c.fillStyle = '#ffb84a'; [0.55, 0.85, 0.4, 0.7].forEach((w, i) => c.fillRect(sx0 + 7.9, sy - 1.35 + i * 0.4, w * 5, 0.16)); [15, 16.6, 18.2].forEach((x) => gdSlot(c, sx0 + x, sy - 1.1, 1.1, 0.9, 0.4, '#3d444c')); gdText(c, sx0 + 8, sy + 2.1, 0.85, 'ORACLE'); }); }
+    else { Rc('rubber', sx0 + 9, sy - tr - 1.3, 5, 1.5, 0.4); C('acc', sx0 + 16, sy - 0.4, 1.5); K(4, (c) => { gdDial(c, sx0 + 16, sy - 0.4, 1.5, 14); gdText(c, sx0 + 6.6, sy - 0.3, 0.95, 'NIGHTJAR'); c.fillStyle = '#5fe08a'; c.beginPath(); c.arc(sx0 + 13.6, sy - 1.2, 0.26, 0, TAU); c.fill(); gdCuts(c, sx0 + 9.6, sx0 + 13.4, sy - tr - 1.1, 0.7, 0.5, 0, 0.16); }); }
   } else {
     Rc('acc', sx0 + 4, sy - tr, sL - 10, tr * 2, tr * 0.5);
-    P('acc', [sx0, sy - ocu, sx0 + 5, sy - ocu, sx0 + 8, sy - tr, sx0 + 8, sy + tr, sx0 + 5, sy + ocu, sx0, sy + ocu]);
-    P('acc', [sx1 - 12, sy - tr, sx1 - 7, sy - obj, sx1, sy - obj, sx1, sy + obj, sx1 - 7, sy + obj, sx1 - 12, sy + tr]);
+    P('acc', S3([sx0, sy - ocu, 0.3, sx0 + 5, sy - ocu, 1.6, sx0 + 8, sy - tr, 1.6, sx0 + 8.4, sy - tr, 0, sx0 + 8.4, sy + tr, 0, sx0 + 8, sy + tr, 1.6, sx0 + 5, sy + ocu, 1.6, sx0, sy + ocu, 0.3]));
+    P('acc', S3([sx1 - 12.4, sy - tr, 0, sx1 - 11.6, sy - tr, 2, sx1 - 7, sy - obj, 2, sx1, sy - obj, 0.3, sx1, sy + obj, 0.3, sx1 - 7, sy + obj, 2, sx1 - 11.6, sy + tr, 2, sx1 - 12.4, sy + tr, 0]));
     const tx = sx0 + sL * 0.46, big2 = scId === 'tac' || scId === 'tree' || scId === 'comp' || scId === 'lrf';
-    if (scId !== 'zf4') { Rc('acc', tx - 1.6, sy - tr - (big2 ? 3 : 1.8), 3.2, big2 ? 3 : 1.8, 0.4); if (big2) Ln('rgba(255,255,255,0.18)', [tx - 1.6, sy - tr - 1.5, tx + 1.6, sy - tr - 1.5], 0.25); C('acc', tx, sy, tr * 0.95); }
-    if (scId === 'pso') { Rc('rubber', sx0 - 3, sy - ocu * 0.9, 3.4, ocu * 1.8, 0.8); Rc('acc', tx - 3, sy + tr, 6, 2.2, 0.4); }
-    if (scId === 'lrf') { Rc('rubber', tx + 3, sy - tr - 2.6, 9, 2.4, 0.5); C('glass', tx + 11.6, sy - tr - 1.4, 0.7); }
-    if (scId === 'comp') Rc('rubber', sx1, sy - obj, 6, obj * 2, 0.5);
+    K(2.3, (c) => { // eyepiece, power ring, seams, the ring round the front glass
+      gdKnurl(c, sx0 + 0.9, sy - ocu, 1.7, ocu * 2, 11); gdGroove(c, [sx0 + 3.2, sy - ocu, sx0 + 3.2, sy + ocu], 0.18, 0.55); gdKnurl(c, sx0 + 6.7, sy - tr * 1.05, 1.3, tr * 2.1, 9);
+      gdGroove(c, [sx1 - 1.5, sy - obj * 0.98, sx1 - 1.5, sy + obj * 0.98], 0.2, 0.55); gdGroove(c, [sx1 - 6.6, sy - obj * 0.97, sx1 - 6.6, sy + obj * 0.97], 0.14, 0.34); c.fillStyle = gdW(0.1); c.fillRect(sx0 + 9, sy - tr * 0.66, sL - 21.6, 0.24);
+      if (scId !== 'zf4' && scId !== 'pso') gdText(c, sx1 - 5.9, sy + 0.3, 0.8, { hunter: '3-9', ranger: '4-12', bdc: '3-12', tac: '5-20', lrf: '4-16', tree: '6-24', comp: '8-32' }[scId] || '', {}); if (big2) { c.fillStyle = scId === 'tree' ? '#c9a24a' : gdW(0.35); c.fillRect(sx1 - 2.2, sy - obj * 0.98, 0.32, obj * 1.96); }
+    });
+    if (scId !== 'zf4') {
+      const th = big2 ? 3 : 1.8, tw = big2 ? 3.6 : 3.2; Rc('acc', tx - 2.1, sy - tr - 0.35, 4.2, tr * 2 + 0.7, 0.7); Rc('acc', tx - tw / 2, sy - tr - th, tw, th, 0.4); C('acc', tx, sy, tr * 0.95);
+      K(3, (c) => { gdKnurl(c, tx - tw / 2, sy - tr - th + 0.3, tw, th * (big2 ? 0.5 : 0.62), big2 ? 12 : 9, true); if (big2) { c.fillStyle = gdW(0.5); for (let i = 0; i < 7; i++) c.fillRect(tx - 1.35 + i * 0.42, sy - tr - 1.15, 0.1, i % 3 ? 0.35 : 0.6); } gdDial(c, tx, sy, tr * 0.95, 16); c.fillStyle = gdW(0.55); c.fillRect(tx - 0.07, sy - tr * 0.6, 0.14, tr * 0.4); });
+    } else K(4, (c) => { gdScrew(c, tx, sy - 0.1, 0.5, 'slot'); gdText(c, tx + 1.6, sy + 0.35, 0.7, 'ZF 4'); });
+    if (scId === 'pso') { Rc('rubber', sx0 - 3, sy - ocu * 0.9, 3.4, ocu * 1.8, 0.8); K(4, (c) => { for (let i = 0; i < 4; i++) { c.fillStyle = gdW(0.1); c.fillRect(sx0 - 2.5 + i * 0.75, sy - ocu * 0.86, 0.22, ocu * 1.72); } }); Rc('acc', tx - 3, sy + tr, 6, 2.2, 0.4); K(4, (c) => { gdScrew(c, tx - 1.9, sy + tr + 1.2, 0.36, 'slot'); gdScrew(c, tx + 1.9, sy + tr + 1.2, 0.36, 'slot'); }); }
+    if (scId === 'lrf') { Rc('rubber', tx + 3, sy - tr - 2.6, 9, 2.9, 0.5); K(4, (c) => { gdText(c, tx + 3.8, sy - tr - 0.8, 0.8, 'LASER', { col: '#9aa4b0' }); [7.4, 8.9].forEach((x) => gdSlot(c, tx + x, sy - tr - 1.7, 0.9, 0.9, 0.4, '#59626c')); }); C('glass', tx + 11.6, sy - tr - 1.4, 0.7); }
+    if (scId === 'comp') { Rc('rubber', sx1 - 0.2, sy - obj, 6, obj * 2, 0.5); K(4, (c) => gdGroove(c, [sx1 + 5, sy - obj * 0.96, sx1 + 5, sy + obj * 0.96], 0.2, 0.5)); }
   }
-  C('glass', sx1 - 0.1, sy, obj * 0.82, { lens: true, squash: 0.3 });
+  mxs.forEach((mx) => { if (boxy) return; Rc('rubber', mx - 1.15, sy - tr - 0.32, 2.3, tr * 2 + 0.64, 0.4); K(4, (c) => { c.fillStyle = gdW(0.13); c.fillRect(mx - 0.95, sy - tr - 0.12, 1.9, 0.26); gdGroove(c, [mx - 1.1, sy + 0.1, mx + 1.1, sy + 0.1], 0.18, 0.7); gdScrew(c, mx, sy - tr * 0.52, 0.32, 'torx'); gdScrew(c, mx, sy + tr * 0.62, 0.32, 'torx'); }); });
+  C('glass', scId === 'comp' ? sx1 + 5.7 : sx1 - 0.1, sy, obj * 0.82, { lens: true, squash: 0.3 });
 
   // support
   const fx = Math.min(hgEnd - 5, rx1 + 16);
-  const bipod = (fat) => { const w = fat ? 1.35 : 1.0; Rc('rubber', fx - 1.5, -0.8, 3, 1.6, 0.4); Ln('#17191c', [fx, 0.6, fx - 5.5, 15.5], w); Ln('#17191c', [fx, 0.6, fx + 3.5, 15.8], w); Ln('#2a2d31', [fx - 5.5, 15.5, fx - 7.5, 15.8], 1.3 * w); Ln('#2a2d31', [fx + 3.5, 15.8, fx + 5.5, 15.9], 1.3 * w); if (fat) { Ln('#8d949c', [fx - 6.6, 15.7, fx - 6.9, 16.6], 0.35); Ln('#8d949c', [fx + 4.5, 15.9, fx + 4.6, 16.7], 0.35); } };
+  const bipod = (fat) => { // a clamp on the fore-end, two legs that slide, rubber feet
+    const w = fat ? 1.35 : 1.0, top = foreBot - 0.3; P('rubber', gdSoft([fx - 2.4, top, 0.2, fx + 2.4, top, 0.2, fx + 1.8, top + 1.7, 0.5, fx - 1.8, top + 1.7, 0.5]));
+    [[-5.5, 15.5, -1], [3.5, 15.8, 1]].forEach((q) => { const x0 = fx + q[2] * 0.8, y0 = top + 1.2, mx = lerp(x0, fx + q[0], 0.52), my = lerp(y0, q[1], 0.52); Ln('#5c646d', [mx, my, fx + q[0], q[1]], 0.72 * w); Ln('#1f2226', [x0, y0, mx, my], 1.15 * w); Ln('#4b525a', [lerp(x0, mx, 0.86), lerp(y0, my, 0.86), lerp(x0, mx, 0.97), lerp(y0, my, 0.97)], 1.45 * w); Ln('#17191c', [fx + q[0] - 0.9, q[1] + 0.2, fx + q[0] + 0.9, q[1] + 0.2], 1.15 * w); });
+    K(4, (c) => { gdScrew(c, fx, top + 0.75, 0.42, 'hex'); [[-5.5, 15.5, -1], [3.5, 15.8, 1]].forEach((q) => { const x0 = fx + q[2] * 0.8, y0 = top + 1.2; for (let t = 0.62; t < 0.93; t += 0.075) { c.fillStyle = gdK(0.7); c.beginPath(); c.arc(lerp(x0, fx + q[0], t), lerp(y0, q[1], t), 0.17, 0, TAU); c.fill(); } }); });
+    if (fat) { Ln('#8d949c', [fx - 5.6, 16.2, fx - 5.8, 16.9], 0.35); Ln('#8d949c', [fx + 3.6, 16.4, fx + 3.7, 17], 0.35); } };
   if (support === 'sp_bag') { P('bag', [stockBack + 3, 10.5, stockBack + 13, 9.6, stockBack + 14.5, 14.5, stockBack + 2, 14.8], { rest: 'bag' }); Ln('rgba(0,0,0,0.25)', [stockBack + 8, 10, stockBack + 8.4, 14.6], 0.3); }
   else if (support === 'sp_bipod' || (A.amr && (support === 'sp_none' || support === 'sp_av_mono'))) bipod(support === 'sp_av_mono');
-  else if (support === 'sp_tripod') { const hx2 = rx1 - 6; Rc('rubber', hx2 - 3.5, 2.2, 7, 2.2, 0.6); C('metal', hx2, 5.4, 1.5); Ln('#17191c', [hx2, 6, hx2 - 13, 26], 1.1); Ln('#17191c', [hx2, 6, hx2 + 12, 26], 1.1); Ln('#22252a', [hx2, 6, hx2 + 1.5, 26.5], 1.1); Ln('#17191c', [hx2 - 6.5, 16, hx2 + 6, 16], 0.5); }
+  else if (support === 'sp_tripod') { // a clamp round the rifle, a ball head, three carbon legs in two sections
+    const hx2 = A.type === 'rail' ? 38 : rx1 + (A.type === 'classic' ? 3 : 8), y0 = foreBot, C2 = [hx2, 6.4]; const legs = [[-13, 26, '#1f2226'], [12, 26, '#1f2226'], [1.5, 26.5, '#2a2e33']];
+    legs.forEach((q) => { const e = [hx2 + q[0], q[1]], m = [lerp(C2[0], e[0], 0.55), lerp(C2[1], e[1], 0.55)]; Ln('#6b737c', [m[0], m[1], e[0], e[1]], 0.75); Ln(q[2], [C2[0], C2[1], m[0], m[1]], 1.25); Ln('#59616a', [lerp(C2[0], m[0], 0.92), lerp(C2[1], m[1], 0.92), m[0], m[1]], 1.55); Ln('#101214', [e[0] - 0.4, e[1], e[0] + 0.4, e[1]], 1.2); });
+    Rc('metal', hx2 - 1.0, y0 + 1.4, 2.0, 3.6, 0.4); C('metal', hx2, 5.6, 1.6); Rc('rubber', hx2 - 3.8, y0 - 0.2, 7.6, 2.3, 0.6);
+    K(4, (c) => { gdScrew(c, hx2 - 2.7, y0 + 0.95, 0.4, 'hex'); gdScrew(c, hx2 + 2.7, y0 + 0.95, 0.4, 'hex'); gdDial(c, hx2, 5.6, 1.6, 16); gdScrew(c, hx2, 5.6, 0.5, 'hex'); });
+  }
   else if (support === 'sp_sticks') { // two crossed poles; the fore-end lies in the fork
     const yc = foreBot + 1.6, sx = fx - 1, wood = '#8a6a44';
     [-1, 1].forEach((d) => { const x0 = sx + d * 6.2, y0 = 16, x1 = sx - d * 6.2 * 0.3, y1 = yc - (y0 - yc) * 0.3; Ln(wood, [x0, y0, x1, y1], 0.75, { under: true }); Ln('#1a1c1f', [x0, y0, x0 + d * 0.25, y0 + 0.7], 0.9); });
@@ -945,8 +1137,8 @@ function gunShapes(gunId, cfg) {
     P(gc, [x0, 16, x0 + 12.5, 16, x0 + 12.8, 12.0, x0 + 11.6, 9.9, x0 + 9.6, 11.6, x0 + 3.2, 11.6, x0 + 1.2, 9.9, x0 - 0.2, 12.0], { rest: 'ears', mid: x0 + 6.4 });
     Ln('rgba(0,0,0,0.3)', [x0 + 0.6, 13.6, x0 + 12, 13.6], 0.3); Ln('rgba(230,225,190,0.45)', [x0 + 2, 15, x0 + 10.5, 15], 0.22);
   }
-  if (support === 'sp_av_mono') { // a long screw-down leg under the butt
-    const mx = -27.4 * big; Rc('metal', mx, 8.3 * big, 1.8, 15.4 - 8.3 * big, 0.4, { mono: 1 }); C('acc', mx + 0.9, 11.6, 1.2); Rc('rubber', mx - 1.2, 15.2, 4.2, 1.1, 0.4);
+  if (support === 'sp_av_mono') { for (let i = sh.length - 1; i >= 0; i--) if (sh[i].t === 'r' && (sh[i].mono || Math.abs(sh[i].y - 12.6 * big) < 1e-6 && sh[i].x < -30)) sh.splice(i, 1); // a long screw-down leg under the butt
+    const mx = -30.8 * big; Rc('metal', mx, 8.0 * big, 1.8, 15.4 - 8.0 * big, 0.4, { mono: 1 }); C('acc', mx + 0.9, 11.6, 1.2); Rc('rubber', mx - 1.2, 15.2, 4.2, 1.1, 0.4);
   }
 
   // spare rounds: a leather cuff of three (or the Kessler's clip of five), showing which load is in the rifle
@@ -974,7 +1166,7 @@ function gunShapes(gunId, cfg) {
   const under = (xq) => {
     let y = -Infinity;
     for (const q of sh) {
-      if (q.t === 'l' || q.mono || q.rest || q.zone === 'bag') continue;
+      if (q.t === 'l' || q.t === 'k' || q.mono || q.rest || q.zone === 'bag') continue;
       if (q.t === 'r') { if (xq >= q.x && xq <= q.x + q.w && q.y + q.h > y) y = q.y + q.h; }
       else if (q.t === 'c') { const dx = xq - q.x; if (Math.abs(dx) < q.r) y = Math.max(y, q.y + Math.sqrt(q.r * q.r - dx * dx)); }
       else for (let i = 0, n = q.pts.length; i < n; i += 2) { const ax = q.pts[i], ay = q.pts[i + 1], bx = q.pts[(i + 2) % n], by2 = q.pts[(i + 3) % n]; if ((ax - xq) * (bx - xq) <= 0 && ax !== bx) y = Math.max(y, ay + ((xq - ax) / (bx - ax)) * (by2 - ay)); }
@@ -983,10 +1175,40 @@ function gunShapes(gunId, cfg) {
   };
   for (const q of sh) {
     if (q.mono) { const top = under(q.x + q.w / 2); if (isFinite(top) && top < q.y + q.h - 1) { const bot = q.y + q.h; q.y = top - 0.4; q.h = bot - q.y; } }
-    else if (q.rest === 'bag') { for (let i = 0; i < q.pts.length; i += 2) if (q.pts[i + 1] < 12) { const top = under(q.pts[i]); if (isFinite(top) && top < 13.5) q.pts[i + 1] = top + 0.1; } }
+    else if (q.rest === 'bag') { for (let i = 0; i < q.pts.length; i += 2) if (q.pts[i + 1] < 12) { const top = under(q.pts[i]); if (isFinite(top) && top < 13.5) q.pts[i + 1] = top + 0.1; } if (q.pts[3] < q.pts[1] - 2.6) q.pts[3] = q.pts[1] - 2.6; }
     else if (q.rest === 'ears') { const top = under(q.mid); if (isFinite(top) && top < 14) { const dy = top + 0.1 - 11.6; for (let i = 1; i < q.pts.length; i += 2) if (q.pts[i] < 13) q.pts[i] += dy; } }
   }
   return { sh, x0: stockBack - 1, x1: tip + 1, art: A };
+}
+
+// The shapes of a rifle, kept for the last few rifles asked for (a moving skin asks every frame). Also
+// works out, once: the order of drawing, and the skinned pieces gathered into as few fills as possible.
+const _gunMemo = new Map();
+function gunPartsKey(gunId, cfg) { return cfg ? gunId + '|' + cfg.scope + '|' + cfg.muzzle + '|' + cfg.barrel + '|' + cfg.stock + '|' + cfg.support + '|' + cfg.ammo + '|' + cfg.trigger + '|' + cfg.action + '|' + cfg.mag : gunId; }
+function gunShapes(gunId, cfg) {
+  const key = gunPartsKey(gunId, cfg); let G = _gunMemo.get(key);
+  if (G) { _gunMemo.delete(key); _gunMemo.set(key, G); return G; }
+  G = gunShapesRaw(gunId, cfg); G.key = key; G.order = G.sh.filter((s) => s.under).concat(G.sh.filter((s) => !s.under));
+  _gunMemo.set(key, G); if (_gunMemo.size > 40) _gunMemo.delete(_gunMemo.keys().next().value);
+  return G;
+}
+// One shape as a path with a steady winding, so that overlapping pieces join instead of cutting holes.
+function shapeP2(s, into) {
+  let q = s; if (s.t === 'p') { let a = 0; for (let i = 0, n = s.pts.length; i < n; i += 2) a += s.pts[i] * s.pts[(i + 3) % n] - s.pts[(i + 2) % n] * s.pts[i + 1]; if (a < 0) { const r = []; for (let i = s.pts.length - 2; i >= 0; i -= 2) r.push(s.pts[i], s.pts[i + 1]); q = Object.assign({}, s, { pts: r }); } }
+  shapeTrace(into, q);
+}
+const SKIN_ZONE = { furn: 1, metal: 1, acc: 1, poly: 1 };
+function gunRuns(G) {
+  if (G.runs) return G.runs;
+  const R = [], all = new Path2D(); let cur = null;
+  for (const s of G.order) {
+    if (s.t === 'l' || s.t === 'k') continue;
+    if (s.zone !== 'rubber' && s.zone !== 'glass') shapeP2(s, all);
+    if (!SKIN_ZONE[s.zone]) continue;
+    if (!cur || cur.zone !== s.zone || s.hole || cur.hole) { cur = { zone: s.zone, path: new Path2D(), hole: !!s.hole }; R.push(cur); }
+    shapeP2(s, cur.path);
+  }
+  G.all = all; return (G.runs = R);
 }
 
 // Add one shape to the current path, so several shapes can be outlined in one go (used for the glow).
@@ -1008,6 +1230,62 @@ function skinPaints(skin, A) {
   return { furn: fac ? A.furn : skin.furn, metal: fac ? A.metal : skin.metal, acc: fac ? A.acc : (skin.acc || A.acc) };
 }
 
+// Everything on a rifle that its skin does not move: shade, outlines, glass, screws and seams, rubber
+// and brass. E: { fills, line, lineW, lens, px (screen pixels to a rifle unit), cut }. With cut, the
+// skinned pieces are left as holes, so that the skin's paint can be drawn underneath this layer.
+function drawGunBody(ctx, G, E) {
+  const px = E.px, fine = px >= 4, fills = E.fills;
+  for (let i = 0; i < G.order.length; i++) {
+    const s = G.order[i];
+    if (s.t === 'k') { if (px >= s.q) { ctx.save(); s.d(ctx); ctx.restore(); } continue; }
+    if (s.t === 'l') {
+      gdPath(ctx, s.pts); ctx.strokeStyle = s.col; ctx.lineWidth = s.w; ctx.stroke();
+      if (fine && s.w > 0.4 && s.col[0] === '#') { ctx.save(); ctx.translate(-s.w * 0.17, -s.w * 0.17); ctx.strokeStyle = 'rgba(255,255,255,0.17)'; ctx.lineWidth = s.w * 0.24; gdPath(ctx, s.pts); ctx.stroke(); ctx.restore(); } // a round bar catches a line of light
+      continue;
+    }
+    const skinned = SKIN_ZONE[s.zone], rule = s.hole ? 'evenodd' : 'nonzero';
+    shapePath(ctx, s);
+    if (skinned && E.cut) { ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; ctx.fill(rule); ctx.globalCompositeOperation = 'source-over'; }
+    else if (s.zone === 'coil' || (s.glow && s.zone === 'glass')) { ctx.fillStyle = s.zone === 'coil' ? 'rgb(111,227,255)' : 'rgb(255,170,60)'; ctx.fill(); if (!E.cut) gunCoil(ctx, s, E.time); }
+    else fillLayers(ctx, fills[s.zone] || (s.zone && s.zone[0] === '#' ? gunSolid(s.zone) : gunSolid('#333')), s.hole ? 'evenodd' : null);
+    if (s.lens) { const L = E.lens, lg = ctx.createLinearGradient(s.x, s.y - s.r, s.x, s.y + s.r); lg.addColorStop(0, L[0]); lg.addColorStop(0.5, L[1]); lg.addColorStop(1, L[2]); ctx.fillStyle = lg; ctx.fill(); if (fine) { ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(s.x - s.r * 0.1, s.y - s.r * 0.5, s.r * 0.12, s.r * 0.3, 0.2, 0, TAU); ctx.fill(); ctx.restore(); shapePath(ctx, s); } }
+    // light from above, shade below, on every piece
+    if (s.zone !== 'coil' && !s.lens) {
+      let y0 = 1e9, y1 = -1e9; if (s.t === 'r') { y0 = s.y; y1 = s.y + s.h; } else if (s.t === 'c') { y0 = s.y - s.r; y1 = s.y + s.r; } else for (let k = 1; k < s.pts.length; k += 2) { y0 = Math.min(y0, s.pts[k]); y1 = Math.max(y1, s.pts[k]); }
+      const k = s.zone === 'rubber' ? 0.5 : 1, sg = ctx.createLinearGradient(0, y0, 0, y1);
+      sg.addColorStop(0, 'rgba(255,255,255,' + 0.2 * k + ')'); sg.addColorStop(0.25, 'rgba(255,255,255,0.03)'); sg.addColorStop(0.7, 'rgba(0,0,0,0.05)'); sg.addColorStop(1, 'rgba(0,0,0,' + 0.38 * k + ')');
+      ctx.fillStyle = sg; ctx.fill(rule);
+      // the edges themselves: a bright hairline inside the upper left, a dark one inside the lower right
+      if (fine && Math.min(y1 - y0, s.w || 9) > 0.7) {
+        ctx.save(); ctx.clip(rule); const d = 0.2 + E.lineW * 0.5;
+        ctx.translate(d, d); shapePath(ctx, s); ctx.strokeStyle = 'rgba(255,255,255,' + 0.2 * k + ')'; ctx.lineWidth = 0.2; ctx.stroke();
+        ctx.translate(-d * 2, -d * 2); shapePath(ctx, s); ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 0.26; ctx.stroke(); ctx.restore(); shapePath(ctx, s);
+      }
+    }
+    ctx.strokeStyle = E.line; ctx.lineWidth = E.lineW; ctx.stroke();
+  }
+}
+const _solids = {}, gunSolid = (c) => _solids[c] || (_solids[c] = [{ fill: c, alpha: 1, blend: 'source-over' }]);
+// The breathing halo of a glowing part (wide faint strokes laid on as light: no blur, which is slow on phones).
+function gunCoil(ctx, s, time) {
+  const coil = s.zone === 'coil', p = coil ? 0.7 + 0.3 * Math.sin((time || 0) * 4 + s.x) : 0.85;
+  shapePath(ctx, s); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(' + (coil ? '111,227,255' : '255,170,60') + ',' + (0.16 * p).toFixed(3) + ')';
+  ctx.lineWidth = 2.6; ctx.stroke(); ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
+}
+// Pictures of finished layers, kept while they are in use: the body of a rifle that is drawn again and
+// again at one size (a moving skin, the inspection view), and the halo of a glowing skin.
+const _gunLay = new Map(), _gunNear = { k: '', L: null }; let _gunLayPx = 0;
+function gunLayer(key, w, h, make) {
+  let L = _gunLay.get(key);
+  if (L) { _gunLay.delete(key); _gunLay.set(key, L); }
+  else { L = { cv: null, n: 0 }; _gunLay.set(key, L); }
+  if (!L.cv && (++L.n > 1 || make.now)) { // only worth it from the second time it is asked for
+    const cv = document.createElement('canvas'); cv.width = Math.ceil(w); cv.height = Math.ceil(h); make(cv.getContext('2d')); L.cv = cv; _gunLayPx += cv.width * cv.height;
+  }
+  for (const k of _gunLay.keys()) { if (_gunLayPx < 11e6 && _gunLay.size < 160 || k === key) break; const o = _gunLay.get(k); if (o.cv) { _gunLayPx -= o.cv.width * o.cv.height; o.cv.width = 0; } _gunLay.delete(k); }
+  return L;
+}
+
 // Draw a rifle centred in the box (cx, cy, w, h).
 function drawGun(ctx, gunId, cfg, cx, cy, w, h, o) {
   o = o || {};
@@ -1019,58 +1297,44 @@ function drawGun(ctx, gunId, cfg, cx, cy, w, h, o) {
   const sc = Math.min(w / span, h / (bot - top)) * (o.fit || 0.96);
   const ox = cx - ((G.x0 + G.x1) / 2) * sc, oy = cy - ((top + bot) / 2) * sc;
   ctx.save(); ctx.translate(ox, oy); ctx.scale(sc, sc);
-  const bounds = { x0: G.x0, x1: G.x1 }, solid = (c) => [{ fill: c, alpha: 1, blend: 'source-over' }], fac = !skin || skin.kind === 'factory';
-  const fills = { furn: zoneLayers(ctx, paints.furn, bounds, o.time), metal: zoneLayers(ctx, paints.metal, bounds, o.time), acc: zoneLayers(ctx, paints.acc, bounds, o.time), rubber: solid(skin.rubber || '#0d0e10'), bag: solid('#b9a27e'), carbon: zoneLayers(ctx, { pat: 'carbon', a: '#2b2f35', b: '#14161a' }, bounds), glass: solid('#27384a') };
-  fills.poly = fac ? solid('#25282d') : fills.furn; // black plastic furniture: black on the factory finish, the skin's furniture paint otherwise
-  const lineCol = skin.line || 'rgba(0,0,0,0.55)', lineW = skin.lineW || 0.28, lens = skin.lens || ['#8fd0ff', '#2a4a6a', '#b06cff'];
+  const m = ctx.getTransform(), px = Math.hypot(m.a, m.b), upright = Math.abs(m.b) < 1e-6 && Math.abs(m.c) < 1e-6 && m.a > 0;
+  const bounds = { x0: G.x0, x1: G.x1 }, fac = !skin || skin.kind === 'factory', time = o.time || 0;
+  const fills = { furn: zoneLayers(ctx, paints.furn, bounds, o.time), metal: zoneLayers(ctx, paints.metal, bounds, o.time), acc: zoneLayers(ctx, paints.acc, bounds, o.time) };
+  fills.poly = fac ? gunSolid('#2b2f35') : fills.furn; // black plastic furniture: black on the factory finish, the skin's furniture paint otherwise
+  const own = () => { fills.rubber = gunSolid(skin.rubber || '#15171a'); fills.bag = gunSolid('#b9a27e'); fills.glass = gunSolid('#27384a'); fills.carbon = zoneLayers(ctx, { pat: 'carbon', a: '#2b2f35', b: '#14161a' }, bounds); return fills; };
+  const E = { fills, line: skin.line || 'rgba(0,0,0,0.55)', lineW: skin.lineW || 0.28, lens: skin.lens || ['#8fd0ff', '#2a4a6a', '#b06cff'], px, time: o.time, cut: false };
   if (o.shadow !== false) { // soft ground shadow
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse((G.x0 + G.x1) / 2, bot - 1.2, span * 0.46, 1.5, 0, 0, TAU); ctx.fill();
   }
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  const order = G.sh.filter((s) => s.under).concat(G.sh.filter((s) => !s.under));
-  // glow: a soft halo behind the rifle, built from a few wide faint outlines (no blur needed), breathing slowly
+  const X0 = G.x0 - 6, Y0 = -22, LW = span + 12, LH = bot + 5 - Y0;
+  // glow: a soft halo behind the rifle, built once from many faint outlines (no blur needed), breathing slowly
   if (skin.glow) {
-    const k = 0.78 + 0.22 * Math.sin((o.time || 0) * 2.1);
-    ctx.beginPath(); for (let i = 0; i < order.length; i++) if (order[i].t !== 'l') shapeTrace(ctx, order[i]);
-    ctx.strokeStyle = skin.glow;
-    for (const q of [[4.8, 0.06], [2.8, 0.1], [1.3, 0.2]]) { ctx.globalAlpha = q[1] * k; ctx.lineWidth = q[0]; ctx.stroke(); }
-    ctx.globalAlpha = 1;
+    const q = Math.min(px, 5), mk = (g) => { g.scale(q, q); g.translate(-X0, -Y0); g.lineJoin = 'round'; g.strokeStyle = skin.glow; gunRuns(G); for (let i = 0; i < 12; i++) { g.globalAlpha = 0.04; g.lineWidth = 0.6 + i * 0.44; g.stroke(G.all); } }; mk.now = 1;
+    ctx.globalAlpha = 0.72 + 0.28 * Math.sin(time * 1.6); ctx.drawImage(gunLayer(G.key + '|glow' + skin.glow + q.toFixed(2), LW * q, LH * q, mk).cv, X0, Y0, LW, LH); ctx.globalAlpha = 1;
   }
-  for (let i = 0; i < order.length; i++) {
-    const s = order[i];
-    if (s.t === 'l') { ctx.strokeStyle = s.col; ctx.lineWidth = s.w; ctx.beginPath(); ctx.moveTo(s.pts[0], s.pts[1]); for (let k = 2; k < s.pts.length; k += 2) ctx.lineTo(s.pts[k], s.pts[k + 1]); ctx.stroke(); continue; }
-    shapePath(ctx, s);
-    // glowing parts: a flat fill with a soft halo of wide faint strokes laid on with 'lighter' (no blur, which is slow on phones)
-    if (s.zone === 'coil' || (s.glow && s.zone === 'glass')) {
-      const col = s.zone === 'coil' ? '111,227,255' : '255,170,60', p = s.zone === 'coil' ? 0.7 + 0.3 * Math.sin((o.time || 0) * 4 + s.x) : 0.85;
-      ctx.fillStyle = 'rgb(' + col + ')'; ctx.fill();
-      ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(' + col + ',' + (0.16 * p).toFixed(3) + ')';
-      ctx.lineWidth = 2.6; ctx.stroke(); ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
-    } else fillLayers(ctx, fills[s.zone] || (s.zone && s.zone[0] === '#' ? solid(s.zone) : solid('#333')), s.hole ? 'evenodd' : null);
-    if (s.lens) { const lg = ctx.createLinearGradient(s.x, s.y - s.r, s.x, s.y + s.r); lg.addColorStop(0, lens[0]); lg.addColorStop(0.5, lens[1]); lg.addColorStop(1, lens[2]); ctx.fillStyle = lg; ctx.fill(); }
-    // light from above, shade below, on every piece
-    if (s.zone !== 'rubber' && s.zone !== 'coil' && !s.lens) {
-      const bb = s.t === 'r' ? [s.y, s.y + s.h] : s.t === 'c' ? [s.y - s.r, s.y + s.r] : (() => { let a = 1e9, b = -1e9; for (let k = 1; k < s.pts.length; k += 2) { a = Math.min(a, s.pts[k]); b = Math.max(b, s.pts[k]); } return [a, b]; })();
-      const sg = ctx.createLinearGradient(0, bb[0], 0, bb[1]);
-      sg.addColorStop(0, 'rgba(255,255,255,0.20)'); sg.addColorStop(0.25, 'rgba(255,255,255,0.03)'); sg.addColorStop(0.7, 'rgba(0,0,0,0.05)'); sg.addColorStop(1, 'rgba(0,0,0,0.38)');
-      ctx.fillStyle = sg; if (s.hole) ctx.fill('evenodd'); else ctx.fill();
-    }
-    ctx.strokeStyle = lineCol; ctx.lineWidth = lineW; ctx.stroke();
+  let L = null;
+  if (upright && LW * px * LH * px < 6.5e6) {
+    const fx = (m.e + X0 * px) - Math.floor(m.e + X0 * px), fy = (m.f + Y0 * px) - Math.floor(m.f + Y0 * px); // (kept, so that a still rifle lands exactly on the pixels)
+    const look = G.key + E.line + E.lineW + (skin.rubber || '') + (skin.lens || '') + (fac ? 'f' : '');
+    if (o.zooming && _gunNear.k === look && _gunNear.L.cv && _gunNear.L.cv.width) L = _gunNear.L; // on its way in or out: stretch the last picture, and draw a sharp one on arrival
+    else L = gunLayer(look + px.toFixed(3), LW * px + 2, LH * px + 2, (g) => { g.translate(fx, fy); g.scale(px, px); g.translate(-X0, -Y0); g.lineJoin = 'round'; g.lineCap = 'round'; const keep = ctx; ctx = g; own(); ctx = keep; drawGunBody(g, G, Object.assign({}, E, { cut: true })); });
+    if (L.cv && L.fx === undefined) { L.fx = fx; L.fy = fy; L.px = px; } if (L.cv && !o.zooming) { _gunNear.k = look; _gunNear.L = L; }
   }
+  if (L && L.cv) {
+    const R = gunRuns(G);
+    for (let i = 0; i < R.length; i++) { const Q = fills[R[i].zone]; for (let k = 0; k < Q.length; k++) { const q = Q[k]; ctx.globalAlpha = q.alpha; ctx.globalCompositeOperation = q.blend; ctx.fillStyle = q.fill; ctx.fill(R[i].path, R[i].hole ? 'evenodd' : 'nonzero'); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    ctx.save(); ctx.scale(1 / L.px, 1 / L.px); ctx.drawImage(L.cv, X0 * L.px - L.fx, Y0 * L.px - L.fy); ctx.restore();
+    for (let i = 0; i < G.order.length; i++) { const s = G.order[i]; if (s.zone === 'coil' || (s.glow && s.zone === 'glass')) gunCoil(ctx, s, time); }
+  } else { own(); drawGunBody(ctx, G, E); }
   // legendary sheen: every few seconds a thin, soft streak of light slides along part of the rifle
   // (a different stretch each time, never the whole length), fading in and out as it goes
   if (skin.shimmer && o.time !== undefined) {
-    const per = 3.6, k = Math.floor(o.time / per), u = (o.time - k * per) / 1.5;
-    { // a very faint gloss that breathes all the time, so the finish is never quite still
-      ctx.save(); ctx.beginPath(); for (let i = 0; i < order.length; i++) { const s = order[i]; if (s.t === 'l' || s.zone === 'rubber' || s.zone === 'glass') continue; shapeTrace(ctx, s); }
-      ctx.clip(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.03 + 0.025 * Math.sin(o.time * 1.3); ctx.fillStyle = skin.shimmer; ctx.fillRect(G.x0 - 2, -20, span + 4, 50); ctx.restore();
-    }
+    const per = 6.5, k = Math.floor(time / per), u = (time - k * per) / 1.5;
     if (u < 1) {
       const h1 = (hashStr('sh' + k) % 1000) / 1000, a0 = 0.05 + 0.5 * h1, a1 = a0 + 0.35, bx = G.x0 + span * lerp(a0, a1, u), al = Math.sin(u * Math.PI);
-      ctx.save(); ctx.beginPath();
-      for (let i = 0; i < order.length; i++) { const s = order[i]; if (s.t === 'l' || s.zone === 'rubber' || s.zone === 'glass') continue; if (s.t === 'p') { ctx.moveTo(s.pts[0], s.pts[1]); for (let k2 = 2; k2 < s.pts.length; k2 += 2) ctx.lineTo(s.pts[k2], s.pts[k2 + 1]); ctx.closePath(); } else if (s.t === 'r') ctx.rect(s.x, s.y, s.w, s.h); else ctx.arc(s.x, s.y, s.r, 0, TAU); }
-      ctx.clip();
-      const g2 = ctx.createLinearGradient(bx - 3.2, 0, bx + 3.2, 0); g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.5, rgba(skin.shimmer, 0.38 * al)); g2.addColorStop(1, 'rgba(255,255,255,0)');
+      gunRuns(G); ctx.save(); ctx.clip(G.all);
+      const g2 = ctx.createLinearGradient(bx - 3.2, 0, bx + 3.2, 0); g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.5, rgba(skin.shimmer, 0.3 * al)); g2.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g2; ctx.transform(1, 0, -0.45, 1, 0, 0); ctx.fillRect(bx - 5, -40, 18, 90);
       ctx.restore();
     }
