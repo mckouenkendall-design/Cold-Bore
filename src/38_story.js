@@ -99,7 +99,7 @@ const STORY_ART = {
     6: [{ m: 'c6m1' }, { m: 'c6m6' }],
     7: [{ m: 'c7m3', who: 'pip' }, { m: 'c7m1' }],
   },
-  outro: { 1: { m: 'c1m7', who: 'marlow' }, 2: { m: 'c2m7', who: 'aurel' }, 3: { m: 'c3m7', who: 'aurel' }, 4: { m: 'c4m7', who: 'pip' }, 5: { m: 'c5m7', who: 'rook' }, 6: { m: 'c6m6' }, 7: { m: 'c7m6', who: 'pip' } },
+  outro: { 1: { m: 'c1m7', who: 'marlow' }, 2: { m: 'c2m7', who: 'aurel' }, 3: { m: 'c3m7', who: 'aurel' }, 4: { m: 'c4m7', who: 'pip' }, 5: { m: 'c5m7', who: 'rook' }, 6: { m: 'c6m6' }, 7: [{ m: 'c7m5' }, { m: 'c7m3', who: 'pip' }] },
 };
 
 const CH1_AFTER = {

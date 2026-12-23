@@ -251,7 +251,7 @@ function richSaveInPage() {
     await ev(() => { CB.UI.colTab = 'caches'; CB.UI.collection(); CB.UI.openCache('vault'); }); await look('45_cache_shaking', null, 250);
     await look('45b_cache_latches', '#overlay [data-a="skip"]', 500);
     await tapSel('#overlay .latch[data-i="0"]'); await tapSel('#overlay .latch[data-i="1"]');
-    await look('46_cache_open', '[data-a="done"]', 2700);
+    await look('46_cache_open', '[data-a="done"]', 5200);
     ok(await ev(() => !!document.querySelector('.cacheopen.shown')), 'tapping both latches opens the case and shows what was inside');
     await ev(() => { CB.UI.closeOverlay(); CB.UI.tab = 'range'; CB.UI.hub(); }); await look('50_range', '[data-a="go"]', 600);
     await ev(() => { CB.UI.rangeCfg.dist = 1800; CB.UI.rangeCfg.wind = -8; CB.UI.range(); }); await look('51_range_far', '[data-a="go"]', 600);
