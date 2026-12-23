@@ -124,7 +124,7 @@ const GUNS = [
     action: 'charge', mag: 3, reload: 4.5, cycle: 2.4, v0: 2600, k: 0.00022, disp: 0.05, sway: 0.7, recoil: 5,
     handling: 0.45, noise: 950, supp: false, eff: 2200, pen: 3.2, zero: 300, scope: 'tac',
     price: 0, rank: 1, special: 'story',
-    blurb: 'A prototype that was never supposed to leave the Aurel lab. Magnets instead of powder. The slug barely drops and barely needs lead. It needs two seconds to charge and cracks like lightning.',
+    blurb: 'A prototype that was never supposed to leave the Aurel lab. Magnets instead of powder. The slug barely drops and barely needs lead. It needs most of a second to charge and cracks like lightning.',
   },
 ];
 

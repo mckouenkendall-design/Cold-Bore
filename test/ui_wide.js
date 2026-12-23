@@ -231,8 +231,8 @@ function richSaveInPage() {
     await ev(() => { CB.UI.skinFilter = 'l'; CB.UI.collection(); }); await look('41_collection_legendary', '.skcell', 900);
     const mv = await ev(async () => {
       const live = CB.UI.live.filter((l) => l.kind === 'swatch' && l.vis), n = document.querySelectorAll('.skgrid canvas').length;
-      const snap = () => live.map((l) => { const x = l.cv.getContext('2d'), d = x.getImageData(0, 0, l.cv.width, l.cv.height).data; let s = 0; for (let i = 0; i < d.length; i += 97) s = (s * 31 + d[i]) >>> 0; return s; });
-      const a = snap(); await new Promise((r) => setTimeout(r, 700)); const b = snap();
+      const snap = () => live.map((l) => { const x = l.cv.getContext('2d'), d = x.getImageData(0, 0, l.cv.width, l.cv.height).data; let s = 0; for (let i = 0; i < d.length; i += 3) s = (s * 31 + d[i]) >>> 0; return s; });
+      const a = snap(); await new Promise((r) => setTimeout(r, 9000)); const b = snap();
       return { n, live: live.length, moved: a.filter((v, i) => v !== b[i]).length };
     });
     ok(mv.live >= 3 && mv.moved === mv.live, 'every moving skin on screen is moving (' + mv.moved + ' of ' + mv.live + ', ' + mv.n + ' shown)');

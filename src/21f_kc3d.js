@@ -633,6 +633,7 @@ function kc3Body(E, K, V, dt) {
   const h1 = K.dmg.skin0 !== undefined, h2 = K.dmg.skin1 !== undefined, exi = kcTrack(K, pl.sOut, [0, 0, 0]);
   kc3U('4f', 'uHole1', ent[0] - c.x, ent[1] - c.y, ent[2] - c.z, h1 ? 0.001 : 0); kc3U('4f', 'uHole2', exi[0] - c.x, exi[1] - c.y, exi[2] - c.z, h2 ? 0.001 : 0); K.hole3 = [ent, exi, h1, h2];
   if (gone < 0.02 || back > 0.98) return null;
+  const part2 = gone < 0.999 && !back; if (part2) { kc3U('1f', 'uSweepW', -1); kc3U('1f', 'uSweep', 2.2 * gone * gone); } // what is inside shows only where the coat has gone
   const org = [], put = (n, m, X, Y, Z, p) => kc3Put(E, n, m, X, Y, Z, p[0], p[1], p[2]), Sx = kc3S(tor.S, sc * bw), Ux = kc3S(tor.U, kb), Fx = kc3S(tor.F, sc), hs = kc3S(hd.S, ss), hu = kc3S(hd.U, ss), hf = kc3S(hd.F, ss);
   if (K.gore) { org.push(['brain', 1, hs, hu, hf, P.head, 'brain']); kcOrgans.forEach((g) => { const q = KC3_ORG[g.id], p = kcLoc(tor, g.a * sc * bw, g.b * tor.L, g.c * sc, [0, 0, 0]), s = g.id === 'kidR' ? -1 : 1; org.push([q[0], q[1], kc3S(Sx, s), kc3S(tor.U, sc), Fx, p, g.id]); }); org.push(['gut', 7, Sx, kc3S(tor.U, sc), Fx, kcLoc(tor, 0, 0.165 * tor.L, 0.02 * sc, [0, 0, 0]), 'gut']); }
   const beat = 1 + 0.03 * Math.sin(K.T * 5) * (hit ? 0 : 1), hitBy = {}; pl.evs.forEach((e) => { if (e.kind === 'organ') hitBy[e.ref] = 1; });
@@ -658,6 +659,7 @@ function kc3Body(E, K, V, dt) {
   kc3U('3f', 'uBrV', a1, K.burst && K.dmg.burst !== undefined && K.ct > K.dmg.burst ? K.ct - K.dmg.burst : a2, K.burst ? 0.7 : 0.30 + 0.25 * K.gx); kc3U('4f', 'uCr', a1 >= 0 ? 0.13 * (1 - Math.exp(-a1 * 2.6)) * (0.5 + 0.7 * K.gk) : 0, a2 >= 0 ? 0.17 * (1 - Math.exp(-a2 * 3)) * (0.5 + 0.7 * K.gk) : 0, h1 ? K.ct - K.dmg.skin0 : 0, h2 ? K.ct - K.dmg.skin1 : 0);
   { const q = kcLoc(hd, 0, 0.04 * ss, -0.022 * ss, [0, 0, 0]); K.spl3 = [q[0] - c.x, q[1] - c.y, q[2] - c.z]; kc3U('4f', 'uSpl', ...K.spl3, 0); }
   put('skull', M.skull, hs, hu, hf, P.head); K.skull3 = [hs, hu, hf, P.head]; put('jaw', M.bone, hs, hu, hf, P.head);
+  if (part2) kc3U('1f', 'uSweepW', 0);
   // the ring in the air as it goes in, and as it comes out
   const ri = (t0, p, k) => { const a = K.ct - t0; if (a < 0 || a > 0.75 || !kcProj(c, p[0], p[1], p[2], kcQ)) return null; return [kcQ[0], kcQ[1], (0.02 + 0.42 * easeOut(a / 0.75)) * kcQ[2], 9 * k * (1 - a / 0.75) * (1 - a / 0.75)]; }; return (h2 && ri(K.dmg.skin1, exi, 1)) || (h1 && ri(K.dmg.skin0, ent, 0.8)) || null;
 }
